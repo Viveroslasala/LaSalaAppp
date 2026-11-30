@@ -348,7 +348,7 @@
     return oldShard?oldShard(item):null;
   };
 
-  async function cargarEstadosPreinjertoDelSlice(type){
+  async function cargarEstadosPreinjertoDelSlice(type,force=false){
     if(!['preinjerto_patron','preinjerto_variedad'].includes(type))return true;
     const groups=new Map();
     controlChecksData.filter(record=>record.tipo===type&&Number.isInteger(record.dia))
@@ -356,9 +356,16 @@
         if(!groups.has(record.dia))groups.set(record.dia,[]);
         groups.get(record.dia).push(record);
       });
-    const results=await Promise.all([...groups.entries()].map(([day,records])=>
-      window.cargarEstadosQCDia(type,day,records)
-    ));
+    const results=await Promise.all([...groups.entries()].map(([day,records])=>{
+      if(force){
+        const key=claveEstadosQC(type,day);
+        if(!controlQCEstadosCargando.has(key)){
+          controlQCEstados.delete(key);
+          controlQCEstadosUltimoError.delete(key);
+        }
+      }
+      return window.cargarEstadosQCDia(type,day,records);
+    }));
     return results.every(result=>result===true);
   }
 
@@ -375,7 +382,15 @@
     window.abrirMedicionesControl=async function(id){
       const record=controlChecksData.find(item=>item.id===id);
       if(record&&['preinjerto_patron','preinjerto_variedad'].includes(record.tipo)){
-        try{await window.cargarEstadosQCDia(record.tipo,record.dia,[record]);}catch(_){}
+        try{
+          const key=claveEstadosQC(record.tipo,record.dia);
+          if(!controlQCEstadosCargando.has(key)){
+            controlQCEstados.delete(key);
+            controlQCEstadosUltimoError.delete(key);
+          }
+          const dayRecords=controlChecksData.filter(item=>item.tipo===record.tipo&&item.dia===record.dia);
+          await window.cargarEstadosQCDia(record.tipo,record.dia,dayRecords.length?dayRecords:[record]);
+        }catch(_){}
       }
       return oldOpenMeasurement(id);
     };
@@ -391,7 +406,7 @@
       controlSeccion=section;
       controlQuincenaOffset=offset;
       controlDiaSel=riegoDiaDeHoy();
-      await cargarEstadosPreinjertoDelSlice(section);
+      await cargarEstadosPreinjertoDelSlice(section,true);
       renderControlContent(document.getElementById('control-overlay'));
     });
   };
@@ -405,7 +420,7 @@
       if(!loaded){avisarFalloCarga();return;}
       controlQuincenaOffset=next;
       controlDiaSel=riegoQuincenaDias(next)[0];
-      await cargarEstadosPreinjertoDelSlice(controlSeccion);
+      await cargarEstadosPreinjertoDelSlice(controlSeccion,true);
       renderControlContent(document.getElementById('control-overlay'));
     });
   };
