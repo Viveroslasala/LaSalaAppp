@@ -546,6 +546,9 @@ module.exports=async function handler(req,res){
   let phase='REQUEST';
   try{
     const request=req.method==='GET'?req.query:inputOf(req);
+    console.info('QC_MEASUREMENTS_REQUEST',req.method,
+      'modo='+String(request?.modo||''),'tipo='+String(request?.tipo||''),
+      'dia='+String(request?.dia??''));
     if(req.method==='POST' && request?.modo==='estados'){
       phase='STATUS_READ';
       return await consultarEstadosQC(req,res,request);
