@@ -1006,6 +1006,19 @@
       if(!data.ok||data.sourcePartida!==rec.partida)throw Error('CONFLICT');
       if(sequence!==thisSequence||active!==modal)return;
       populate(data.record,rec);
+      // Una medición ya guardada también debe rehidratar el indicador de la
+      // lista al volver a abrir la ficha; no depende de que se guarde otra vez.
+      if(Number.isInteger(data.record?.version)&&data.record.version>0){
+        savedForList={...rec};
+        try{
+          if(typeof legacyApi?.onMeasurementSaved==='function')
+            legacyApi.onMeasurementSaved({...rec});
+          else if(typeof window.marcarControlQCMedido==='function')
+            window.marcarControlQCMedido({...rec});
+        }catch(error){
+          console.error('No se pudo restaurar el indicador QC desde la medición guardada',error);
+        }
+      }
       // Guardar se activa exclusivamente cuando se modifican las cantidades.
       // Mostrar el comienzo de la medición en móvil sin abrir el teclado.
       if(window.matchMedia?.('(max-width: 560px)').matches)
