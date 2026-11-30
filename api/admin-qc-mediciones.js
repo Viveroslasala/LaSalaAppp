@@ -517,18 +517,11 @@ async function consultarEstadosQC(req,res,data){
       if(value===null)return false;
       try{
         const stored=validateStored(value,{id:ref.id,tipo:q.tipo,dia:q.dia},ref.partida);
-        if(stored.version<1)return false;
-        if(stored.schemaVersion===10)validateEvaluationV10({...stored,tipo:q.tipo,dia:q.dia});
-        else if(stored.schemaVersion===9)validateEvaluationV9({...stored,tipo:q.tipo,dia:q.dia});
-        else if(stored.schemaVersion===8)validateEvaluationV8({...stored,tipo:q.tipo,dia:q.dia});
-        else if(stored.schemaVersion===7)validateEvaluationV7({...stored,tipo:q.tipo,dia:q.dia});
-         else if(stored.schemaVersion===6)validateEvaluationV6(stored);
-         else if(stored.schemaVersion===5)validateEvaluationV5(stored);
-        else if(stored.schemaVersion===4)validateGlobalCategorias(stored);
-        else if(stored.schemaVersion===3)validateDiseaseCategorias(stored);
-        else if(stored.schemaVersion===2)validateCategorias(stored);
-        else validateMeasurements(stored);
-        return true;
+        // Un QC se considera realizado cuando existe una versión guardada
+        // vinculada a la misma ficha. El POST ya valida las categorías al
+        // escribir; repetir esa validación aquí hacía desaparecer la marca
+        // aunque el GET individual pudiera recuperar la medición.
+        return stored.version>=1;
       }catch(_){return false;}
     }));
     refs.forEach((r,index)=>{estados[r.id]=loaded[index]});
