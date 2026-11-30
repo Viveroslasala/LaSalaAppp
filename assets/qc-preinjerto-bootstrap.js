@@ -36,7 +36,6 @@
   const oldCompactCard=window.renderControlCardCompactHTML;
   const oldRenderSection=window.renderControlSeccionHTML;
   const oldRenderControlContent=window.renderControlContent;
-  const oldOpenMeasurement=window.abrirMedicionesControl;
   const oldToolbar=window.renderControlFiltroYAltaHTML;
   const oldFilterLines=window.controlLineasFiltradasInv;
   const oldQuantifiable=window.puedeCuantificarControl;
@@ -368,20 +367,6 @@
       if(keySet.has(controlSeccion))
         Promise.resolve().then(()=>cargarEstadosPreinjertoDelSlice(controlSeccion)).catch(()=>{});
       return result;
-    };
-  }
-
-  if(typeof oldOpenMeasurement==='function'){
-    window.abrirMedicionesControl=async function(id){
-      const record=controlChecksData.find(item=>item.id===id);
-      if(record&&['tunel','carga','carga_injerto','preinjerto_patron','preinjerto_variedad'].includes(record.tipo)){
-        try{
-          // Verificar solo la partida abierta; otras filas del día no deben
-          // bloquear la consulta por referencias antiguas o duplicadas.
-          await window.cargarEstadosQCDia(record.tipo,record.dia,[record],true);
-        }catch(_){}
-      }
-      return oldOpenMeasurement(id);
     };
   }
 
