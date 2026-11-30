@@ -803,7 +803,13 @@ async function cBloquear(serieId,jornadaId,tipo,deseado){
   if(t.asignadoA!==peonDelaSala(remote[0].inv))throw Error('Asignación a peón incompatible con sala.');
   return list.map(x=>x.id===t.id?{...x,conciliacionFito:op}:x);
  });
- if(!tx.ok)throw Error('No se confirmó la reserva de la tarea.');
+ if(!tx.ok){
+  if(tx.conflict)throw Error('La tarea cambió mientras se guardaba. Recarga Plaguicidas y vuelve a intentarlo.');
+  const detalle=String(tx.error?.message||'').trim();
+  throw Error(detalle
+   ?'No se confirmó la reserva de la tarea: '+detalle
+   :'No se confirmó la reserva de la tarea. Comprueba la conexión y vuelve a intentarlo.');
+ }
  if(tx.noChange)return {firmada:true};
  tareasData=tx.value;return {op};
 }
