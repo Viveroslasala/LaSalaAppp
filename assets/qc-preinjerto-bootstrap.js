@@ -346,6 +346,20 @@
     return oldShard?oldShard(item):null;
   };
 
+  async function cargarEstadosPreinjertoDelSlice(type){
+    if(!['preinjerto_patron','preinjerto_variedad'].includes(type))return true;
+    const groups=new Map();
+    controlChecksData.filter(record=>record.tipo===type&&Number.isInteger(record.dia))
+      .forEach(record=>{
+        if(!groups.has(record.dia))groups.set(record.dia,[]);
+        groups.get(record.dia).push(record);
+      });
+    const results=await Promise.all([...groups.entries()].map(([day,records])=>
+      window.cargarEstadosQCDia(type,day,records)
+    ));
+    return results.every(result=>result===true);
+  }
+
   window.seleccionarSeccionControl=async function(section){
     if(!keySet.has(section))return oldSelect(section);
     if(currentUserRole==='CARGADOR'||section===controlSeccion)return;
@@ -356,6 +370,7 @@
       controlSeccion=section;
       controlQuincenaOffset=offset;
       controlDiaSel=riegoDiaDeHoy();
+      await cargarEstadosPreinjertoDelSlice(section);
       renderControlContent(document.getElementById('control-overlay'));
     });
   };
@@ -369,6 +384,7 @@
       if(!loaded){avisarFalloCarga();return;}
       controlQuincenaOffset=next;
       controlDiaSel=riegoQuincenaDias(next)[0];
+      await cargarEstadosPreinjertoDelSlice(controlSeccion);
       renderControlContent(document.getElementById('control-overlay'));
     });
   };
