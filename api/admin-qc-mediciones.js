@@ -510,6 +510,7 @@ function validarConsultaEstados(req){
 }
 async function consultarEstadosQC(req,res,data){
   const q=validarConsultaEstados(data);
+  console.info('QC_STATUS_REQUEST',q.tipo,q.dia,'solicitados='+q.registros.length);
   const {actor,token}=await checkQCActor(req,{tipo:q.tipo});
   const estados=Object.create(null);
   const counts={realizados:0,ausentes:0,identidadNoCoincide:0};
