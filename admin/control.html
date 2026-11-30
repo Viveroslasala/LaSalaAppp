@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="./control.css">
   <script src="./qc-photo-queue.js" defer></script>
   <script src="./qc-offline-snapshot.js" defer></script>
-  <script src="./control.js?v=20261117-flores-ok-si" defer></script>
+  <script src="./control.js?v=20261130-qc-trace-v1" defer></script>
 </head>
 <body class="qc-backoffice">
   <div id="access-gate" class="access-gate" role="status" aria-live="polite">
@@ -81,7 +81,9 @@
           <div><label for="qc-to">Hasta</label><input id="qc-to" type="date" min="2026-06-15" required></div>
           <div><label for="qc-state">Estado</label>
             <select id="qc-state"><option value="todos">Todos</option><option value="completados">Completados</option><option value="pendientes">Pendientes</option></select></div>
-          <div><label for="qc-search">Partida / cliente / variedad / invernadero</label>
+          <div><label for="qc-author-filter">Usuario registrado</label>
+            <select id="qc-author-filter"><option value="todos">Todos</option><option value="equipo">Vigueras, Doyo o Gines</option><option value="otros">Otros usuarios</option><option value="sin-traza">Sin trazabilidad anterior</option></select></div>
+          <div><label for="qc-search">Partida / cliente / variedad / invernadero / usuario</label>
             <input id="qc-search" type="search" placeholder="Buscar entre los registros cargados"></div>
           <button id="qc-query" type="submit" class="button primary">Consultar</button>
         </form>
@@ -97,8 +99,8 @@
           </div>
           <div class="table-scroll">
             <table class="catalog-table qc-table">
-              <thead><tr><th>Fecha / Tipo</th><th>Partida</th><th>Cliente / Variedad</th><th>Invernadero</th><th>Estado</th><th class="actions-col">Acciones</th></tr></thead>
-              <tbody id="qc-body"><tr><td colspan="6" class="empty-cell">Sin consulta todavía.</td></tr></tbody>
+              <thead><tr><th>Fecha / Tipo</th><th>Partida</th><th>Cliente / Variedad</th><th>Invernadero</th><th>Estado</th><th>Usuario registrado</th><th class="actions-col">Acciones</th></tr></thead>
+              <tbody id="qc-body"><tr><td colspan="7" class="empty-cell">Sin consulta todavía.</td></tr></tbody>
             </table>
           </div>
           <div class="table-footer"><span id="qc-count">—</span><button id="qc-more" type="button" class="button ghost" hidden>Mostrar más</button></div>

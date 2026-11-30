@@ -369,18 +369,40 @@
     box.textContent=message;
   }
   async function savedMeasurements(jwt,ref){
-    const query=new URLSearchParams({id:ref.id,tipo:ref.tipo,dia:String(ref.dia)});
+    const query=new URLSearchParams({id:ref.id,tipo:ref.tipo,dia:String(ref.dia),history:'1'});
     const response=await fetch(API_URL+'?'+query.toString(),{
       method:'GET',headers:{Authorization:'Bearer '+jwt},cache:'no-store'
     });
     if(!response.ok)throw new Error(response.status===409?'SOURCE_CHANGED':'MEASUREMENTS_READ_ERROR');
     const result=await response.json();
     if(!result.ok)throw new Error('MEASUREMENTS_READ_ERROR');
-    return result.record;
+    return result.record?{...result.record,history:Array.isArray(result.history)?result.history:[]}:null;
   }
   function loadSaved(saved){
     savedSnapshot=saved;
     version=saved?.version||0;
+    const identity=el('qcu-fields');
+    const savedAt=saved?.updatedAt&&Number.isFinite(Date.parse(saved.updatedAt))?
+      new Date(saved.updatedAt).toLocaleString('es-ES',{timeZone:'Europe/Madrid',
+        day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+    field(identity,'Última medición cuantitativa',saved?
+      ((saved.updatedBy||'Usuario no identificado')+(savedAt?' · '+savedAt:'')):
+      'Sin medición cuantitativa guardada');
+    const historyRoot=el('qcu-trace-history');
+    historyRoot.replaceChildren();
+    const history=(Array.isArray(saved?.history)?saved.history:[]).slice().reverse().slice(0,20);
+    if(history.length){
+      for(const entry of history){
+        const when=entry.updatedAt&&Number.isFinite(Date.parse(entry.updatedAt))?
+          new Date(entry.updatedAt).toLocaleString('es-ES',{timeZone:'Europe/Madrid',
+            day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):
+          'Fecha no disponible';
+        historyRoot.append(legacyBlock('Versión '+entry.version+' · '+
+          (entry.updatedBy||'Usuario no identificado'),when));
+      }
+    }else{
+      historyRoot.append(node('p','No hay versiones anteriores registradas.','qcu-note'));
+    }
     const modern=[5,6].includes(saved?.schemaVersion);
     const legacyEditor=el('qcu-form');
     legacyEditor.hidden=true; // La captura cuantitativa antigua queda solo histórica; jamás ofrecer nueva escritura.

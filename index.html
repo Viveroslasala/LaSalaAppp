@@ -5934,6 +5934,7 @@ async function loadControlChecksSlice(tipo,q,forzar){
     Object.values(cloud).forEach(t=>{
       if(!t || !t.id) return;
       if(!dirty.has(t.id)) map.set(t.id,t);
+      if(!dirty.has(t.id))controlChecksOriginalById.set(t.id,JSON.parse(JSON.stringify(t)));
       controlV2ShardPorId.set(t.id,shardKey);
     });
     controlChecksData=Array.from(map.values());
@@ -6078,7 +6079,59 @@ async function guardarControlItemAtomico(id, item){
 // justo antes de llamar a persistControlChecksData(). Guardar solo relee
 // este conjunto, así que no hace falta que cada sitio recuerde pasar nada.
 let controlChecksDirtyIds = new Set();
-function marcarControlCheckSucio(id){ controlChecksDirtyIds.add(id); }
+const controlChecksOriginalById = new Map();
+const QC_TRACE_FIELDS = Object.freeze([
+  'tipo','dia','partida','clienteVariedad','cliente','variedad','numBandejas',
+  'invId','invernadero','calleDesde','calleHasta','tramos','color','tamano',
+  'sanidad','flores','raices','sanidadEnfermedades','grosor','firmeza',
+  'segado','plagas','enfermedades','observaciones'
+]);
+function snapshotCamposTrazabilidadQC(item){
+  if(!item||typeof item!=='object')return null;
+  const out={};
+  QC_TRACE_FIELDS.forEach(key=>{
+    if(Object.prototype.hasOwnProperty.call(item,key))out[key]=item[key];
+  });
+  return JSON.parse(JSON.stringify(out));
+}
+function snapshotEvaluacionTrazabilidadQC(snapshot){
+  if(!snapshot)return null;
+  const out={};
+  ['color','tamano','sanidad','flores','raices'].forEach(key=>{
+    if(Object.prototype.hasOwnProperty.call(snapshot,key))out[key]=snapshot[key];
+  });
+  return out;
+}
+function controlQCEvaluacionCompleta(snapshot){
+  return !!snapshot&&['color','tamano','sanidad','flores','raices'].every(key=>
+    snapshot[key]&&typeof snapshot[key]==='object'&&!Array.isArray(snapshot[key])&&
+    Object.values(snapshot[key]).some(Boolean));
+}
+function marcarControlCheckSucio(id){
+  controlChecksDirtyIds.add(id);
+  const item=controlChecksData.find(x=>x.id===id);
+  if(!item)return;
+  const before=snapshotCamposTrazabilidadQC(controlChecksOriginalById.get(id));
+  const after=snapshotCamposTrazabilidadQC(item);
+  const beforeEvaluation=snapshotEvaluacionTrazabilidadQC(before);
+  const afterEvaluation=snapshotEvaluacionTrazabilidadQC(after);
+  const keys=[...new Set([...Object.keys(before||{}),...Object.keys(after||{})])];
+  const changedFields=keys.filter(key=>JSON.stringify(before?.[key])!==JSON.stringify(after?.[key]));
+  const actor=typeof currentUser==='string'&&currentUser.trim()?currentUser.trim():null;
+  const at=new Date().toISOString();
+  const history=Array.isArray(item.qcHistory)?item.qcHistory.slice(-99):[];
+  const completesQC=!controlQCEvaluacionCompleta(beforeEvaluation)&&
+    controlQCEvaluacionCompleta(afterEvaluation)&&!item.qcRealizadoPor;
+  history.push({at,actor,role:currentUserRole||null,changedFields,completesQC,
+    before:beforeEvaluation,after:afterEvaluation});
+  item.qcHistory=history;
+  item.qcUpdatedBy=actor;
+  item.qcUpdatedAt=at;
+  if(completesQC){
+    item.qcRealizadoPor=actor;
+    item.qcRealizadoEn=at;
+  }
+}
 // Caché de 30s (a petición de Paula, 2026-09-04, "¿podemos optimizar aún
 // más?" tras el ahorro de datos de Riego/Tareas/Fotos) — este nodo pesa
 // ~7MB (el más pesado de toda la app) y se recargaba entero cada vez que se
@@ -6104,6 +6157,7 @@ async function loadControlChecksData(forzar){
         map[t.id]=t;
         const shard=controlV2ShardDeItem(t);
         if(shard) controlV2ShardPorId.set(t.id,shard);
+        controlChecksOriginalById.set(t.id,JSON.parse(JSON.stringify(t)));
       });
       controlChecksData.forEach(t=>{ if(controlChecksDirtyIds.has(t.id)) map[t.id]=t; });
       controlChecksData = Object.values(map);
@@ -6126,6 +6180,7 @@ async function loadControlChecksData(forzar){
       await Promise.all(viejo.map(item => guardarControlItemAtomico(item.id, item)));
     }
     controlChecksData = viejo;
+    viejo.forEach(t=>{if(t&&t.id)controlChecksOriginalById.set(t.id,JSON.parse(JSON.stringify(t)));});
     controlChecksDataCargadaEn = Date.now();
   }catch(e){}
 }
@@ -6143,6 +6198,11 @@ async function persistControlChecksData(ids){
     return guardarControlItemAtomico(id, item || null); // null = ya no existe en local -> borrar en la nube
   }));
   const ok = resultados.every(Boolean);
+  if(ok)objetivo.forEach(id=>{
+    const item=controlChecksData.find(c=>c.id===id);
+    if(item)controlChecksOriginalById.set(id,JSON.parse(JSON.stringify(item)));
+    else controlChecksOriginalById.delete(id);
+  });
   if(!ok){
     objetivo.forEach(id=>controlChecksDirtyIds.add(id)); // reintentar en el próximo guardado
     avisarFalloGuardado();

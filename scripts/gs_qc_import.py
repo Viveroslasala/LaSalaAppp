@@ -423,6 +423,7 @@ def _merge_gs(existing: dict[str, Any] | None, incoming: dict[str, Any]) -> dict
     protected = {"color", "tamano", "sanidad", "flores", "raices", "grosor",
                  "firmeza", "segado", "plagas", "enfermedades", "observaciones",
                  "fotos", "foto", "invId", "calleDesde", "calleHasta", "tramos",
+                 "qcUpdatedBy", "qcUpdatedAt", "qcHistory", "qcRealizadoPor", "qcRealizadoEn",
                  "creadoPor", "creadoEn", "origenPdf", "origenAltaQC"}
     for key, value in incoming.items():
         # El PDF de extensiones fija el día real de salida de Túnel y deja

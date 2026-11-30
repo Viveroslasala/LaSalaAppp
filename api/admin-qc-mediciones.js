@@ -435,6 +435,7 @@ function validateEvaluationV10(input){
   return {categorias:clean,porcentajeInvalidasGlobal:global};
 }
 function pathFor(id){return DB+'/'+PREFIX+'/'+encodeURIComponent(id)+'.json';}
+function historyRootFor(id){return DB+'/'+HISTORY_PREFIX+'/'+encodeURIComponent(id)+'.json';}
 function historyPathFor(id,version){
   return DB+'/'+HISTORY_PREFIX+'/'+encodeURIComponent(id)+'/'+String(version)+'.json';
 }
@@ -563,12 +564,24 @@ module.exports=async function handler(req,res){
       phase='MEASUREMENT_READ';
       const {value,etag}=await getJson(pathFor(ref.id),token,probe);
       const stored=validateStored(value,ref,source.partida);
+      let history;
+      if(request.history==='1'){
+        phase='MEASUREMENT_HISTORY_READ';
+        const result=await getJson(historyRootFor(ref.id),token,false);
+        const rawHistory=result.value&&typeof result.value==='object'&&!Array.isArray(result.value)?result.value:{};
+        history=Object.entries(rawHistory).map(([key,entry])=>({
+          version:Number(key),updatedAt:entry?.record?.updatedAt||null,
+          updatedBy:entry?.record?.updatedBy||entry?.archivedBy||null,
+          archivedAt:entry?.archivedAt||null
+        })).filter(entry=>Number.isInteger(entry.version)&&entry.version>0)
+          .sort((a,b)=>a.version-b.version).slice(-100);
+      }
       return res.status(200).json({ok:true,record:value?{
         version:stored.version,updatedAt:stored.updatedAt,
         updatedBy:stored.updatedBy,bandejasInspeccionadas:stored.bandejasInspeccionadas,
         mediciones:stored.mediciones,categorias:stored.categorias,
         porcentajeInvalidasGlobal:stored.porcentajeInvalidasGlobal,schemaVersion:stored.schemaVersion
-      }:null,sourcePartida:source.partida,
+      }:null,sourcePartida:source.partida,...(history?{history}:{}),
       ...(probe?{diagnostic:{etagAvailable:!!etag}}:{})});
     }
     phase='VALIDATION';

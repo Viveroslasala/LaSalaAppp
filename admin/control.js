@@ -75,6 +75,28 @@
       return values&&typeof values==='object'&&!Array.isArray(values)&&Object.values(values).some(Boolean);
     });
   }
+  const TRUSTED_QC_USERS=['VIGUERAS','DOYO','GINES'];
+  const isTrustedQCUser=actor=>TRUSTED_QC_USERS.some(name=>
+    actor===name||actor.includes(name));
+  function completionTrace(rec){
+    if(!rec?.done)return {actor:'Pendiente',at:'',kind:'pending'};
+    if(typeof rec.qcRealizadoPor==='string'&&rec.qcRealizadoPor.trim())
+      return {actor:rec.qcRealizadoPor.trim(),at:rec.qcRealizadoEn||'',kind:'completion'};
+    const history=Array.isArray(rec.qcHistory)?rec.qcHistory:[];
+    const completed=history.find(event=>event?.completesQC===true);
+    if(completed)return {actor:typeof completed.actor==='string'&&completed.actor.trim()?
+      completed.actor.trim():'Usuario no identificado',at:completed.at||'',kind:'completion'};
+    if(typeof rec.qcMeasurementActor==='string'&&rec.qcMeasurementActor.trim())
+      return {actor:rec.qcMeasurementActor.trim(),at:rec.qcMeasurementAt||'',kind:'measurement'};
+    return {actor:'Sin trazabilidad anterior',at:'',kind:'missing'};
+  }
+  function formatTraceTime(value){
+    const date=new Date(value);
+    return Number.isFinite(date.getTime())?date.toLocaleString('es-ES',{
+      timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit',year:'numeric',
+      hour:'2-digit',minute:'2-digit'
+    }):'';
+  }
   function clientVariety(rec){
     return rec.tipo==='tunel'?String(rec.clienteVariedad||''):
       [rec.cliente,rec.variedad].filter(Boolean).join(' — ');
@@ -89,7 +111,7 @@
   }
   function empty(message){
     all=[];filtered=[];cursor=0;loaded=false;
-    const tr=node('tr'),td=node('td',message,'empty-cell');td.colSpan=6;tr.append(td);
+    const tr=node('tr'),td=node('td',message,'empty-cell');td.colSpan=7;tr.append(td);
     el('qc-body').replaceChildren(tr);
     for(const k of ['qc-total','qc-complete','qc-pending','qc-partidas','qc-count'])el(k).textContent='—';
     el('qc-table-description').textContent=message;el('qc-more').hidden=true;
@@ -97,10 +119,17 @@
   function filterRows(){
     if(!loaded)return;
     const state=el('qc-state').value,term=el('qc-search').value.toLocaleLowerCase('es').trim();
+    const authorFilter=el('qc-author-filter')?.value||'todos';
     filtered=all.filter(rec=>{
       if(state==='completados'&&!rec.done)return false;
       if(state==='pendientes'&&rec.done)return false;
-      return !term||[rec.partida,rec.clienteVariedad,rec.cliente,rec.variedad,rec.invernadero,rec.invId,rec.observaciones,rec.creadoPor]
+      const trace=completionTrace(rec),author=trace.actor.toLocaleUpperCase('es');
+      const trusted=isTrustedQCUser(author);
+      if(authorFilter==='equipo'&&(!rec.done||!trusted))return false;
+      if(authorFilter==='otros'&&(!rec.done||trusted||author==='SIN TRAZABILIDAD ANTERIOR'))return false;
+      if(authorFilter==='sin-traza'&&(!rec.done||author!=='SIN TRAZABILIDAD ANTERIOR'))return false;
+      return !term||[rec.partida,rec.clienteVariedad,rec.cliente,rec.variedad,rec.invernadero,
+        rec.invId,rec.observaciones,rec.creadoPor,trace.actor]
         .map(x=>x==null?'':String(x)).join(' ').toLocaleLowerCase('es').includes(term);
     });
     cursor=0;
@@ -112,7 +141,7 @@
     el('qc-table-description').textContent=el('qc-from').value+' — '+el('qc-to').value;
     if(!filtered.length){
       const tr=node('tr'),td=node('td','Sin controles con estos filtros.','empty-cell');
-      td.colSpan=6;tr.append(td);el('qc-body').replaceChildren(tr);
+      td.colSpan=7;tr.append(td);el('qc-body').replaceChildren(tr);
       el('qc-more').hidden=true;el('qc-count').textContent='0 resultados';return;
     }
     showMore();
@@ -122,7 +151,8 @@
     // Recordar filtros sólo en la sesión de esta pestaña, nunca en la URL.
     sessionStorage.setItem(RETURN_FILTERS,JSON.stringify({
       type:el('qc-type').value,from:el('qc-from').value,to:el('qc-to').value,
-      state:el('qc-state').value,search:el('qc-search').value
+      state:el('qc-state').value,search:el('qc-search').value,
+      author:el('qc-author-filter').value
     }));
     sessionStorage.setItem(HANDOFF,JSON.stringify({
       action,tipo:rec.tipo,dia:rec.dia,id:rec.id,ts:Date.now()
@@ -134,7 +164,8 @@
     // Conserva los filtros del listado para el regreso desde la ficha.
     sessionStorage.setItem(RETURN_FILTERS,JSON.stringify({
       type:el('qc-type').value,from:el('qc-from').value,to:el('qc-to').value,
-      state:el('qc-state').value,search:el('qc-search').value,selected:rec.id
+      state:el('qc-state').value,search:el('qc-search').value,
+      author:el('qc-author-filter').value,selected:rec.id
     }));
     // Enlace de SOLO lectura: selector efímero, sin exponer IDs en la URL.
     sessionStorage.setItem('lasala-qc-prototipo-ref-v1',JSON.stringify({
@@ -361,7 +392,15 @@
       const status=node('td');
       status.append(node('span',rec.done?'Completado':'Pendiente','qc-status '+(rec.done?'ok':'pending')));
       row.append(status);
+      const trace=completionTrace(rec),author=node('td');
+      author.append(node('span',trace.actor,'qc-main'));
+      if(trace.kind==='measurement')author.append(node('span','Última medición','qc-secondary'));
+      if(trace.at)author.append(node('span',formatTraceTime(trace.at),'qc-secondary'));
+      row.append(author);
       const actions=node('td');actions.className='actions-col';
+      const traceButton=node('button','Trazabilidad','action-button');traceButton.type='button';
+      traceButton.title='Ver quién completó y quién modificó este control';
+      traceButton.addEventListener('click',()=>detail(rec));actions.append(traceButton);
       const open=node('button','Abrir QC','action-button');open.type='button';
       open.title='Ficha QC: evaluación porcentual e histórico';
       open.addEventListener('click',()=>openQuantitativePrototype(rec));actions.append(open);
@@ -407,6 +446,29 @@
     body.append(node('h3','Observaciones','qc-detail-heading'));
     const notes=node('div',null,'qc-detail-grid');
     addField(notes,'Observaciones',rec.observaciones||'Sin observaciones');body.append(notes);
+    body.append(node('h3','Trazabilidad','qc-detail-heading'));
+    const traceGrid=node('div',null,'qc-detail-grid');
+    const doneTrace=completionTrace(rec);
+    addField(traceGrid,doneTrace.kind==='measurement'?'Última medición guardada por':'Control completado por',doneTrace.actor);
+    if(doneTrace.at)addField(traceGrid,doneTrace.kind==='measurement'?'Fecha de última medición':'Fecha de finalización',formatTraceTime(doneTrace.at));
+    addField(traceGrid,'Última modificación por',rec.qcUpdatedBy||rec.qcMeasurementActor||'Sin trazabilidad anterior');
+    const lastChangeAt=rec.qcUpdatedAt||rec.qcMeasurementAt;
+    if(lastChangeAt)addField(traceGrid,'Fecha de última modificación',formatTraceTime(lastChangeAt));
+    body.append(traceGrid);
+    const history=Array.isArray(rec.qcHistory)?rec.qcHistory.slice().reverse():[];
+    if(history.length){
+      const list=node('div',null,'qc-detail-grid');
+      history.forEach(event=>{
+        const fields=Array.isArray(event.changedFields)&&event.changedFields.length?
+          event.changedFields.join(', '):'sin cambios de campos detectados';
+        const stamp=formatTraceTime(event.at);
+        const actor=event.actor||'Usuario no identificado';
+        addField(list,stamp||'Fecha no disponible',actor+' · '+fields);
+      });
+      body.append(list);
+    }else{
+      body.append(node('p','No hay historial de cambios anterior al inicio de esta trazabilidad.','qc-note'));
+    }
     el('qc-modal').hidden=false;el('qc-modal-close').focus();
   }
   function closeDetail(){el('qc-modal').hidden=true;}
@@ -446,13 +508,23 @@
     try{
       const jwt=await getToken();
       await verifyAdmin(jwt);
-      const shards=await fetchSlices(jwt,min,max,type),found=[],ids=new Set();
+      const [shards,measurements]=await Promise.all([
+        fetchSlices(jwt,min,max,type),readTest('lasala-qc-mediciones-v1',jwt)
+      ]),found=[],ids=new Set();
       for(const {items,t} of shards){
         for(const [id,rec] of Object.entries(items)){
           if(!rec||typeof rec!=='object'||Array.isArray(rec)||rec.id!==id||rec.tipo!==t||
              !Number.isInteger(rec.dia)||rec.dia<min||rec.dia>max)continue;
           if(ids.has(id))throw new Error('DUPLICATE_ID');
-          ids.add(id);found.push({...rec,iso:isoFromDay(rec.dia),done:!!complete(rec)});
+          ids.add(id);
+          let measurement=measurements&&typeof measurements==='object'?measurements[id]:null;
+          if(typeof measurement==='string'){try{measurement=JSON.parse(measurement)}catch(_){measurement=null}}
+          const measurementMatches=measurement&&measurement.legacy?.id===id&&
+            measurement.legacy.tipo===t&&measurement.legacy.dia===rec.dia&&
+            measurement.legacy.partida===rec.partida&&Number.isInteger(measurement.version)&&measurement.version>0;
+          found.push({...rec,iso:isoFromDay(rec.dia),done:!!complete(rec)||!!measurementMatches,
+            qcMeasurementActor:measurementMatches?measurement.updatedBy:null,
+            qcMeasurementAt:measurementMatches?measurement.updatedAt:null});
         }
       }
       found.sort((a,b)=>b.dia-a.dia||a.tipo.localeCompare(b.tipo)||
@@ -621,6 +693,7 @@
     });
     el('qc-more').addEventListener('click',showMore);
     el('qc-state').addEventListener('change',filterRows);
+    el('qc-author-filter').addEventListener('change',filterRows);
     el('qc-search').addEventListener('input',filterRows);
     for(const id of ['qc-type','qc-from','qc-to']){
       el(id).addEventListener('change',()=>empty('Pulsa Consultar para cargar los nuevos filtros.'));
@@ -641,7 +714,8 @@
       if(previous && typeof previous==='object'){
         for(const [id,value] of [
           ['qc-type',previous.type],['qc-from',previous.from],
-          ['qc-to',previous.to],['qc-state',previous.state],['qc-search',previous.search]
+          ['qc-to',previous.to],['qc-state',previous.state],['qc-search',previous.search],
+          ['qc-author-filter',previous.author]
         ]){
           const input=el(id);
           if(typeof value==='string' && input && (input.tagName!=='SELECT' || Array.from(input.options).some(o=>o.value===value))){
