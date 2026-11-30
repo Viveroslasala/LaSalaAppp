@@ -510,24 +510,29 @@ function validarConsultaEstados(req){
 }
 async function consultarEstadosQC(req,res,data){
   const q=validarConsultaEstados(data);
-  const {token}=await checkQCActor(req,{tipo:q.tipo});
+  const {actor,token}=await checkQCActor(req,{tipo:q.tipo});
   const estados=Object.create(null);
+  const counts={realizados:0,ausentes:0,identidadNoCoincide:0};
   for(let i=0;i<q.registros.length;i+=8){
     const refs=q.registros.slice(i,i+8);
     const loaded=await Promise.all(refs.map(async ref=>{
       const {value}=await getJson(pathFor(ref.id),token,false);
-      if(value===null)return false;
+      if(value===null){counts.ausentes++;return false;}
       try{
         const stored=validateStored(value,{id:ref.id,tipo:q.tipo,dia:q.dia},ref.partida);
-        // Un QC se considera realizado cuando existe una versión guardada
-        // vinculada a la misma ficha. El POST ya valida las categorías al
-        // escribir; repetir esa validación aquí hacía desaparecer la marca
-        // aunque el GET individual pudiera recuperar la medición.
-        return stored.version>=1;
-      }catch(_){return false;}
+        const done=stored.version>=1;
+        counts[done?'realizados':'ausentes']++;
+        return done;
+      }catch(_){
+        counts.identidadNoCoincide++;
+        return false;
+      }
     }));
     refs.forEach((r,index)=>{estados[r.id]=loaded[index]});
   }
+  console.info('QC_STATUS_TEST',actor,q.tipo,q.dia,'solicitados='+q.registros.length,
+    'realizados='+counts.realizados,'ausentes='+counts.ausentes,
+    'identidadNoCoincide='+counts.identidadNoCoincide);
   return res.status(200).json({ok:true,tipo:q.tipo,dia:q.dia,estados});
 }
 module.exports=async function handler(req,res){
