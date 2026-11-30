@@ -524,10 +524,11 @@
       if(keySet.has(type))return;
       if(force){
         const statusKey=claveEstadosQC(type,day);
-        if(!controlQCEstadosCargando.has(statusKey)){
-          controlQCEstados.delete(statusKey);
-          controlQCEstadosUltimoError.delete(statusKey);
-        }
+        const known=controlQCEstados.get(statusKey);
+        // Conservar la marca optimista de un guardado confirmado mientras la
+        // lectura forzada consulta el servidor.
+        if(known)known.signature='force-refresh|'+Date.now();
+        controlQCEstadosUltimoError.delete(statusKey);
       }
       return oldLoadStatuses(type,day,records);
     }
@@ -597,6 +598,16 @@
     }finally{
       controlQCEstadosCargando.delete(key);
     }
+  };
+
+  // El guardado confirma la inspección en el servidor; volver a leer ese estado
+  // evita depender de la marca temporal en memoria para dejar el indicador.
+  window.marcarControlQCMedido=function(ref){
+    const result=oldMarkMeasured?oldMarkMeasured(ref):undefined;
+    if(ref&&['tunel','carga','carga_injerto','preinjerto_patron','preinjerto_variedad'].includes(ref.tipo)){
+      Promise.resolve(window.cargarEstadosQCDia(ref.tipo,ref.dia,[ref],true)).catch(()=>{});
+    }
+    return result;
   };
 
   // La PWA puede volver desde segundo plano conservando el mapa de estados en
