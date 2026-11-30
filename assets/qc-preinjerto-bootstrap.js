@@ -356,16 +356,9 @@
         if(!groups.has(record.dia))groups.set(record.dia,[]);
         groups.get(record.dia).push(record);
       });
-    const results=await Promise.all([...groups.entries()].map(([day,records])=>{
-      if(force){
-        const key=claveEstadosQC(type,day);
-        if(!controlQCEstadosCargando.has(key)){
-          controlQCEstados.delete(key);
-          controlQCEstadosUltimoError.delete(key);
-        }
-      }
-      return window.cargarEstadosQCDia(type,day,records);
-    }));
+    const results=await Promise.all([...groups.entries()].map(([day,records])=>
+      window.cargarEstadosQCDia(type,day,records,force)
+    ));
     return results.every(result=>result===true);
   }
 
@@ -381,15 +374,11 @@
   if(typeof oldOpenMeasurement==='function'){
     window.abrirMedicionesControl=async function(id){
       const record=controlChecksData.find(item=>item.id===id);
-      if(record&&['preinjerto_patron','preinjerto_variedad'].includes(record.tipo)){
+      if(record&&['tunel','carga','carga_injerto','preinjerto_patron','preinjerto_variedad'].includes(record.tipo)){
         try{
-          const key=claveEstadosQC(record.tipo,record.dia);
-          if(!controlQCEstadosCargando.has(key)){
-            controlQCEstados.delete(key);
-            controlQCEstadosUltimoError.delete(key);
-          }
-          const dayRecords=controlChecksData.filter(item=>item.tipo===record.tipo&&item.dia===record.dia);
-          await window.cargarEstadosQCDia(record.tipo,record.dia,dayRecords.length?dayRecords:[record]);
+          // Verificar solo la partida abierta; otras filas del día no deben
+          // bloquear la consulta por referencias antiguas o duplicadas.
+          await window.cargarEstadosQCDia(record.tipo,record.dia,[record],true);
         }catch(_){}
       }
       return oldOpenMeasurement(id);
@@ -530,23 +519,35 @@
     return oldApply(id,categoryKey,optionKey,value);
   };
 
-  window.cargarEstadosQCDia=async function(type,day,records){
+  window.cargarEstadosQCDia=async function(type,day,records,force=false){
     if(!['preinjerto_patron','preinjerto_variedad'].includes(type)){
       if(keySet.has(type))return;
+      if(force){
+        const statusKey=claveEstadosQC(type,day);
+        if(!controlQCEstadosCargando.has(statusKey)){
+          controlQCEstados.delete(statusKey);
+          controlQCEstadosUltimoError.delete(statusKey);
+        }
+      }
       return oldLoadStatuses(type,day,records);
     }
     if(!records?.length||!['ADMIN','TECNICO'].includes(currentUserRole))return false;
     const key=claveEstadosQC(type,day);
     const unique=new Map();
+    let identityConflict=false;
     records.forEach(record=>{
       if(/^[A-Za-z0-9_-]{1,180}$/.test(String(record.id))&&
-         /^[A-Za-z0-9._-]{1,100}$/.test(String(record.partida||'')))unique.set(record.id,record);
+         /^[A-Za-z0-9._-]{1,100}$/.test(String(record.partida||''))){
+        const previous=unique.get(record.id);
+        if(previous&&previous.partida!==record.partida)identityConflict=true;
+        else unique.set(record.id,record);
+      }
     });
     const refs=Array.from(unique.values());
-    if(!refs.length||refs.length!==records.length)return false;
+    if(!refs.length||identityConflict)return false;
     const signature=refs.map(record=>record.id+':'+record.partida).sort().join('|');
     const previous=controlQCEstados.get(key);
-    if(previous?.signature===signature&&Date.now()-previous.at<120000){
+    if(!force&&previous?.signature===signature&&Date.now()-previous.at<120000){
       refs.forEach(record=>pendingUnverifiedRecordIds.delete(record.id));
       return true;
     }
@@ -597,5 +598,40 @@
       controlQCEstadosCargando.delete(key);
     }
   };
+
+  // La PWA puede volver desde segundo plano conservando el mapa de estados en
+  // memoria. Revalidar QC de la sección visible al regresar al primer plano.
+  let statusRefreshTimer=null;
+  function refreshVisibleQCStatuses(){
+    if(!currentUser||!currentUserRole)return;
+    const overlay=document.getElementById('control-overlay');
+    const type=controlSeccion;
+    if(!overlay||overlay.style.display!=='flex'||
+       !['tunel','carga','carga_injerto','preinjerto_patron','preinjerto_variedad'].includes(type))return;
+    const visibleDays=new Set(controlQCDiasIncluidos());
+    const groups=new Map();
+    controlChecksData.filter(record=>record.tipo===type&&visibleDays.has(record.dia))
+      .forEach(record=>{
+        if(!groups.has(record.dia))groups.set(record.dia,[]);
+        groups.get(record.dia).push(record);
+      });
+    Promise.all([...groups.entries()].map(([day,records])=>
+      window.cargarEstadosQCDia(type,day,records,true)
+    )).then(results=>{
+      if(results.some(result=>result===true)&&overlay.style.display==='flex'&&controlSeccion===type)
+        window.renderControlContent(overlay);
+    }).catch(()=>{});
+  }
+  function scheduleVisibleQCStatusRefresh(){
+    if(statusRefreshTimer!==null)clearTimeout(statusRefreshTimer);
+    statusRefreshTimer=setTimeout(()=>{
+      statusRefreshTimer=null;
+      refreshVisibleQCStatuses();
+    },500);
+  }
+  window.addEventListener('pageshow',scheduleVisibleQCStatusRefresh);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)scheduleVisibleQCStatusRefresh();
+  });
 })();
 
