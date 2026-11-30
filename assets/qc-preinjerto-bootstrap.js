@@ -494,12 +494,18 @@
     if(!refs.length||refs.length!==records.length)return false;
     const signature=refs.map(record=>record.id+':'+record.partida).sort().join('|');
     const previous=controlQCEstados.get(key);
-    if(previous?.signature===signature&&Date.now()-previous.at<120000)return true;
+    if(previous?.signature===signature&&Date.now()-previous.at<120000){
+      refs.forEach(record=>pendingUnverifiedRecordIds.delete(record.id));
+      return true;
+    }
     if(controlQCEstadosCargando.has(key)){
       for(let attempt=0;attempt<300&&controlQCEstadosCargando.has(key);attempt++)
         await new Promise(resolve=>setTimeout(resolve,100));
       const finished=controlQCEstados.get(key);
-      if(finished?.signature===signature)return true;
+      if(finished?.signature===signature){
+        refs.forEach(record=>pendingUnverifiedRecordIds.delete(record.id));
+        return true;
+      }
       if(controlQCEstadosCargando.has(key))return false;
     }
     controlQCEstadosCargando.add(key);
@@ -525,6 +531,8 @@
       controlQCEstados.set(key,{signature,estados:states,partidas,at:Date.now()});
       controlQCEstadosUltimoError.delete(key);
       pendingStatusFailures.delete(key);
+      // Una lectura correcta invalida cualquier marca temporal de «no verificada».
+      refs.forEach(record=>pendingUnverifiedRecordIds.delete(record.id));
       const overlay=document.getElementById('control-overlay');
       if(overlay&&overlay.style.display==='flex'&&controlSeccion===type&&controlQCDiaVisible(day)&&
          !document.querySelector('#qco-inline'))window.renderControlContent(overlay);
