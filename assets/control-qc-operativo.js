@@ -815,7 +815,8 @@
     const exit=node('button','×','qco-close');exit.type='button';exit.title='Cerrar';exit.addEventListener('click',()=>close());
     head.append(heading,exit);dialog.append(head);
     const body=node('div',null,'qco-body'),form=node('form');form.noValidate=true;form.addEventListener('submit',save);
-    body.append(buildRecordHeader(rec));
+    // La tarjeta visible ya identifica el QC; reservar la cabecera completa para apertura flotante.
+    if(!controlButton())body.append(buildRecordHeader(rec));
     const total=node('div',null,'qco-total');
     total.hidden=true; // Campo técnico de compatibilidad v5; no es una medición de QC.
     total.append(node('span','Bandejas de la partida: '),node('strong','—','qco-total-value'));
