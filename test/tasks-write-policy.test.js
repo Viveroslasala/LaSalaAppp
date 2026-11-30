@@ -70,6 +70,38 @@ test('Pistola histórica fusiona objetivos solo si no está enlazada y conserva 
     [{ ...base, origenFito: { serieId: 's1', jornadaId: 'j1' }, objetivos: merged.objetivos }]));
 });
 
+test('Plaguicidas puede reservar y cerrar una conciliación Pistola pendiente de forma acotada', () => {
+  const before = task({ id: 'fito-task-1', categoria: 'fumigacion', origenTarea: 'fito',
+    origenFito: { serieId: 's1', jornadaId: 'j1' }, asignadoA: 'PEON2', inv: '20', visto: true,
+    producto: 'DOMARK', dosis: '0.4cc/L', horario: '', caldoLitros: 100, caldoLabel: '100L CUBA DE RUEDAS',
+    objetivos: [{ inv: '20', calles: '1-30' }] });
+  const desired = { fechaISO: '2026-11-30', titulo: 'DOMARK 0.4cc/L + CLOSER 0.4cc/L',
+    producto: 'DOMARK + CLOSER', dosis: '0.4cc/L + 0.4cc/L', horario: '',
+    caldoLitros: 100, caldoLabel: '100L CUBA DE RUEDAS', objetivos: [{ inv: '20', calles: '1-30' }] };
+  const op = { id: 'fc_1796054036614_abc123', serieId: 's1', jornadaId: 'j1', tipo: 'edicion',
+    deseado: desired, antesFirma: '["firma"]', usuario: 'JULIO', fecha: '2026-11-30T15:43:00.000Z' };
+  const reserved = { ...before, conciliacionFito: op };
+  assert.equal(allow([before], [reserved]), true);
+  const { conciliacionFito, ...base } = reserved;
+  assert.equal(allow([reserved], [{ ...base, ...desired, visto: false }]), true);
+  assert.throws(() => allow([before], [{ ...before, conciliacionFito: op, asignadoA: 'PEON1' }]));
+  assert.throws(() => allow([reserved], [{ ...base, ...desired, titulo: 'Modificado fuera de la reserva', visto: false }]));
+});
+
+test('conciliación de anulación Pistola archiva solo la jornada previamente reservada', () => {
+  const before = task({ id: 'fito-task-2', categoria: 'fumigacion', origenTarea: 'fito',
+    origenFito: { serieId: 's2', jornadaId: 'j2' }, asignadoA: 'PEON2', inv: '20' });
+  const op = { id: 'fc_1796054036614_abc123', serieId: 's2', jornadaId: 'j2', tipo: 'anulacion',
+    deseado: null, antesFirma: '["firma"]', usuario: 'JULIO', fecha: '2026-11-30T15:43:00.000Z' };
+  const reserved = { ...before, conciliacionFito: op };
+  assert.equal(allow([before], [reserved]), true);
+  const { conciliacionFito, ...base } = reserved;
+  assert.equal(allow([reserved], [{ ...base, estado: 'anulada', archivadaEn: '2026-11-30T15:44:00.000Z',
+    anuladaPor: 'JULIO', motivoAnulacion: 'Jornada Pistola anulada' }]), true);
+  assert.throws(() => allow([reserved], [{ ...base, estado: 'anulada', archivadaEn: '2026-11-30T15:44:00.000Z',
+    anuladaPor: 'JULIO', motivoAnulacion: 'Otro motivo' }]));
+});
+
 test('la regeneración solo puede retirar tareas pendientes de Riego', () => {
   assert.equal(allow([task({ categoria: 'riego', origenTarea: 'riego' })], []), true);
   assert.throws(() => allow([task()], []));
