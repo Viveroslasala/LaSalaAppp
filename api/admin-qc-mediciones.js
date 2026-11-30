@@ -471,8 +471,10 @@ function validateStored(entry,ref,partida){
   if(entry===null)return {version:0};
   if(!entry||typeof entry!=='object'||Array.isArray(entry)||
      ![1,2,3,4,5,6,7,8,9,10].includes(entry.schemaVersion)||!Number.isInteger(entry.version)||entry.version<1||
+     // El ID de origen identifica la misma línea; la fecha QC puede moverse
+     // cuando GS actualiza la fecha de entrega, y no invalida una medición ya guardada.
      entry.legacy?.id!==ref.id||entry.legacy?.tipo!==ref.tipo||
-     entry.legacy?.dia!==ref.dia||entry.legacy?.partida!==partida)
+     entry.legacy?.partida!==partida)
     throw httpError(409,'SAVED_CONFLICT');
   return entry;
 }
