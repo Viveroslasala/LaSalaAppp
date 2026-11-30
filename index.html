@@ -8634,6 +8634,12 @@ function abrirMedicionesControl(id){
   const c=controlChecksData.find(item=>item.id===id);
   if(!c){showToast('No se ha encontrado el control. Actualiza la lista.');return;}
   if(!window.QCOperativo){showToast('El formulario de mediciones no está disponible.');return;}
+  // Consultar el estado persistido desde la ruta central de apertura. Así la
+  // marca no depende de que se haya ejecutado un wrapper externo del listado.
+  if(typeof window.cargarEstadosQCDia==='function'&&
+     ['tunel','carga','carga_injerto','preinjerto_patron','preinjerto_variedad'].includes(c.tipo)){
+    Promise.resolve(window.cargarEstadosQCDia(c.tipo,c.dia,[c],true)).catch(()=>{});
+  }
   cargarFotoControlSiFalta(c.id);
   window.QCOperativo.open(c,{
     getObservations:()=>c.observaciones||'',
@@ -26009,7 +26015,7 @@ function conGuardiaReentrada(fn){
 <script src="assets/qc-editar-linea-v3.js?v=117"></script>
 <script src="assets/gs-carga-feed.js?v=5"></script>
 <script src="assets/qc-carga-injerto-bootstrap.js?v=7" defer></script>
-<script src="assets/qc-preinjerto-bootstrap.js?v=16" defer></script>
+<script src="assets/qc-preinjerto-bootstrap.js?v=18" defer></script>
 <script src="assets/qc-barcode-scanner.js?v=4" defer></script>
 </body>
 </html>
