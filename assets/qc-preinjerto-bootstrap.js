@@ -505,13 +505,10 @@
   };
 
   window.cargarEstadosQCDia=async function(type,day,records,force=false){
-    if(!['preinjerto_patron','preinjerto_variedad'].includes(type)){
-      if(keySet.has(type))return;
+    if(!keySet.has(type)){
       if(force){
         const statusKey=claveEstadosQC(type,day);
         const known=controlQCEstados.get(statusKey);
-        // Conservar la marca optimista de un guardado confirmado mientras la
-        // lectura forzada consulta el servidor.
         if(known)known.signature='force-refresh|'+Date.now();
         controlQCEstadosUltimoError.delete(statusKey);
       }
@@ -532,57 +529,26 @@
     const refs=Array.from(unique.values());
     if(!refs.length||identityConflict)return false;
     const signature=refs.map(record=>record.id+':'+record.partida).sort().join('|');
-    const previous=controlQCEstados.get(key);
-    if(!force&&previous?.signature===signature&&Date.now()-previous.at<120000){
-      refs.forEach(record=>pendingUnverifiedRecordIds.delete(record.id));
-      return true;
+    if(force){
+      const known=controlQCEstados.get(key);
+      if(known)known.signature='force-refresh|'+Date.now();
+      controlQCEstadosUltimoError.delete(key);
     }
     if(controlQCEstadosCargando.has(key)){
       for(let attempt=0;attempt<300&&controlQCEstadosCargando.has(key);attempt++)
         await new Promise(resolve=>setTimeout(resolve,100));
-      const finished=controlQCEstados.get(key);
-      if(finished?.signature===signature){
-        refs.forEach(record=>pendingUnverifiedRecordIds.delete(record.id));
-        return true;
-      }
       if(controlQCEstadosCargando.has(key))return false;
     }
-    controlQCEstadosCargando.add(key);
-    const user=currentUser;
-    try{
-      if(!(await ensureFirebaseIdTokenFresh())||!firebaseIdToken)throw Error('LOGIN_REQUIRED');
-      const states=Object.create(null);
-      for(let i=0;i<refs.length;i+=60){
-        const response=await fetch('/api/admin-qc-mediciones',{
-          method:'POST',
-          headers:{Authorization:'Bearer '+firebaseIdToken,'Content-Type':'application/json'},
-          body:JSON.stringify({modo:'estados',tipo, dia,registros:refs.slice(i,i+60).map(({id,partida})=>({id,partida}))}),
-          cache:'no-store'
-        });
-        if(!response.ok)throw Error('QC_STATUS_HTTP_'+response.status);
-        const data=await response.json();
-        if(!data.ok||data.tipo!==type||data.dia!==day||!data.estados)throw Error('QC_STATUS_INVALID');
-        Object.entries(data.estados).forEach(([id,value])=>{states[id]=value===true;});
-      }
-      if(user!==currentUser)return false;
-      const partidas=Object.create(null);
-      refs.forEach(record=>{partidas[record.id]=record.partida;});
-      controlQCEstados.set(key,{signature,estados:states,partidas,at:Date.now()});
-      controlQCEstadosUltimoError.delete(key);
-      pendingStatusFailures.delete(key);
-      // Una lectura correcta invalida cualquier marca temporal de «no verificada».
-      refs.forEach(record=>pendingUnverifiedRecordIds.delete(record.id));
-      const overlay=document.getElementById('control-overlay');
-      if(overlay&&overlay.style.display==='flex'&&controlSeccion===type&&controlQCDiaVisible(day)&&
-         !document.querySelector('#qco-inline'))window.renderControlContent(overlay);
-      return true;
-    }catch(error){
-      pendingStatusFailures.set(key,String(error?.message||'QC_STATUS_UNAVAILABLE'));
-      controlQCEstadosUltimoError.set(key,Date.now());
-      return false;
-    }finally{
-      controlQCEstadosCargando.delete(key);
-    }
+    // Preinjerto usa el mismo lector y el mismo mapeo de estados que el resto
+    // de QC. El cargador anterior tenía una segunda implementación de Firebase.
+    await oldLoadStatuses(type,day,refs);
+    const loaded=controlQCEstados.get(key);
+    const complete=loaded?.signature===signature&&refs.every(record=>
+      Object.prototype.hasOwnProperty.call(loaded.estados||{},record.id));
+    if(!complete)return false;
+    pendingStatusFailures.delete(key);
+    refs.forEach(record=>pendingUnverifiedRecordIds.delete(record.id));
+    return true;
   };
 
   // El guardado confirma la inspección en el servidor; volver a leer ese estado
