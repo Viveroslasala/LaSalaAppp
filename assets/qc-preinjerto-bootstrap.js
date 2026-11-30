@@ -35,6 +35,8 @@
   const oldCard=window.renderControlCardHTML;
   const oldCompactCard=window.renderControlCardCompactHTML;
   const oldRenderSection=window.renderControlSeccionHTML;
+  const oldRenderControlContent=window.renderControlContent;
+  const oldOpenMeasurement=window.abrirMedicionesControl;
   const oldToolbar=window.renderControlFiltroYAltaHTML;
   const oldFilterLines=window.controlLineasFiltradasInv;
   const oldQuantifiable=window.puedeCuantificarControl;
@@ -358,6 +360,25 @@
       window.cargarEstadosQCDia(type,day,records)
     ));
     return results.every(result=>result===true);
+  }
+
+  if(typeof oldRenderControlContent==='function'){
+    window.renderControlContent=function(overlay){
+      const result=oldRenderControlContent(overlay);
+      if(keySet.has(controlSeccion))
+        Promise.resolve().then(()=>cargarEstadosPreinjertoDelSlice(controlSeccion)).catch(()=>{});
+      return result;
+    };
+  }
+
+  if(typeof oldOpenMeasurement==='function'){
+    window.abrirMedicionesControl=async function(id){
+      const record=controlChecksData.find(item=>item.id===id);
+      if(record&&['preinjerto_patron','preinjerto_variedad'].includes(record.tipo)){
+        try{await window.cargarEstadosQCDia(record.tipo,record.dia,[record]);}catch(_){}
+      }
+      return oldOpenMeasurement(id);
+    };
   }
 
   window.seleccionarSeccionControl=async function(section){
