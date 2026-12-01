@@ -15077,10 +15077,15 @@ function renderResumenQuincenaTratamientos(modulo){
       if(!layout) return;
       const allCalles = [...layout.row1, ...layout.row2];
       allCalles.forEach(c=>{
-        const raw = rawGetter(invId, dia, c);
+        const cell = rawGetter(invId, dia, c);
+        const records=DailyApplicationCells.entries(cell,modulo==='fito'?'aplicaciones':'aplicacionesManual');
+        const aplicaciones=records.length?records:(cell==null?[]:[cell]);
+        aplicaciones.forEach(raw=>{
+        if(raw&&typeof raw==='object'&&raw.estadoRegistro==='anulado')return;
         const texto = typeof raw==='string' ? raw : raw?.texto;
         if(!texto) return;
-        const parsed = modulo==='fito' ? parsearTextoFito(texto) : parsearTextoEspecifico(texto);
+        const parsedBase = modulo==='fito' ? parsearTextoFito(texto) : parsearTextoEspecifico(texto);
+        const parsed={...parsedBase,horario:raw?.horario||parsedBase.horario};
         const caldoLabel = (typeof raw==='object' && raw?.caldoLabel) || '';
         const tipoTrat = (typeof raw==='object' && raw?.tipoTrat) || '';
         const esCubaRuedas = /CUBA DE RUEDAS/i.test(caldoLabel);
@@ -15110,7 +15115,8 @@ function renderResumenQuincenaTratamientos(modulo){
         const firma = modulo==='fito'
           ? [dia, parsed.trat, parsed.dosis, parsed.horario, grupoCuba, caldoLabel, (typeof raw==='object'&&raw?.serieId)||'legacy', (typeof raw==='object'&&raw?.jornadaId)||''].join('|')
           : [dia, parsed.trat, parsed.dosis, parsed.horario, parsed.tipo, grupoCuba, caldoLabel].join('|');
-        if(!grupos[firma]) grupos[firma] = { dia, texto, porInv: {}, porInvRaw: {}, raw: null };
+        if(!grupos[firma]) grupos[firma] = { dia, texto, horario:parsed.horario||'', porInv: {}, porInvRaw: {}, raw: null, multiApplication:false };
+        if(records.length>1)grupos[firma].multiApplication=true;
         const obsKey = parsed.obs || '';
         if(!grupos[firma].porInv[invId]) grupos[firma].porInv[invId] = {};
         if(!grupos[firma].porInv[invId][obsKey]) grupos[firma].porInv[invId][obsKey] = [];
@@ -15121,10 +15127,11 @@ function renderResumenQuincenaTratamientos(modulo){
         // único de arriba no basta si dos invernaderos del mismo grupo
         // tienen valores distintos.
         if(!grupos[firma].porInvRaw[invId] && typeof raw==='object') grupos[firma].porInvRaw[invId] = raw;
+        });
       });
     });
   });
-  let filas = Object.values(grupos).sort((a,b)=> a.dia-b.dia || a.texto.localeCompare(b.texto));
+  let filas = Object.values(grupos).sort((a,b)=> a.dia-b.dia || ordenHorarioAplicacion(a.horario)-ordenHorarioAplicacion(b.horario) || a.texto.localeCompare(b.texto));
   // Filtro por día (a petición de Paula, 2026-08-05) — no afecta al
   // agrupamiento en sí, solo a qué tarjetas se muestran.
   const diaFiltro = resumenQuincenaDiaFiltro[modulo];
@@ -15185,7 +15192,7 @@ function renderResumenQuincenaTratamientos(modulo){
             ${tecnico?`<div style="font-size:10px;color:#607080;margin-top:2px">${dato(tecnico)}</div>`:''}
           </div>
           <div style="display:flex;gap:6px;flex:none;align-items:center">
-            <button type="button" onclick="editarResumenTratamiento('especifico',${idx})" title="Editar tratamiento" aria-label="Editar tratamiento"
+            <button type="button" onclick="editarResumenTratamiento('especifico',${idx})" title="${f.multiApplication?'Para no alterar otras aplicaciones, edita este registro desde la cuadrícula.':'Editar tratamiento'}" aria-label="Editar tratamiento" ${f.multiApplication?'disabled':''}
               style="width:32px;height:32px;display:grid;place-items:center;background:#1558a0;border:1px solid #1558a0;color:#fff;border-radius:7px;cursor:pointer;padding:0">
               <i class="ti ti-pencil" aria-hidden="true" style="font-size:16px"></i>
             </button>
@@ -15389,7 +15396,10 @@ function imprimirHojaResumen(modulo, idx){
     const metodos=new Set(), caldos=new Set();
     Object.entries(f.porInv).forEach(([invId,porObs])=>{
       [...new Set(Object.values(porObs).flat())].forEach(c=>{
-        const raw=getFitoCellRaw(invId,f.dia,c);
+        const cell=getFitoCellRaw(invId,f.dia,c);
+        const raw=cell&&typeof cell==='object'&&Array.isArray(cell.aplicaciones)
+          ?DailyApplicationCells.entries(cell,'aplicaciones').find(app=>app?.jornadaId===f.raw?.jornadaId)||cell
+          :cell;
         metodos.add(typeof raw==='object' && raw ? (raw.tipoTrat||'') : '');
         caldos.add(typeof raw==='object' && raw ? Number(raw.caldoLitros||0) : 0);
       });
@@ -16825,6 +16835,11 @@ function getFitoCellRaw(invId,dia,calle){ return fitoData[invId]?.[dia]?.[calle]
 function getFito(invId,dia,calle){
   const raw = getFitoCellRaw(invId,dia,calle);
   if(raw==null) return '';
+  if(raw&&typeof raw==='object'&&Array.isArray(raw.aplicaciones)){
+    const active=raw.aplicaciones.filter(item=>item&&item.estadoRegistro!=='anulado');
+    if(active.length)return active[active.length-1].texto||'';
+    return raw.aplicaciones.length?'ANULADA':'';
+  }
   // La cancelación conserva la celda histórica pero no se muestra como tratamiento activo.
   if(raw&&typeof raw==='object'&&raw.estadoRegistro==='anulado')return 'ANULADA';
   return typeof raw==='string' ? raw : (raw.texto||'');
@@ -17059,6 +17074,9 @@ function renderFitoGrid(invId){
         const calle=calles[ci];
         const val=getFito(invId,dia,calle);
         const br=brackets.find(b=>b.start===ci);
+        const rawCelda=getFitoCellRaw(invId,dia,calle);
+        const appsCelda=DailyApplicationCells.entries(rawCelda,'aplicaciones').filter(app=>app?.estadoRegistro!=='anulado');
+        const aplicacionesCount=appsCelda.length|| (val?1:0);
         // "Primer día de tratamiento" (a petición de Paula, 2026-08-05) pinta
         // la celda en morado en vez del rosa normal — se guarda en el propio
         // dato de la celda (ver setFito/saveFitoManual), no es solo visual.
@@ -17079,10 +17097,10 @@ function renderFitoGrid(invId){
                 <button type="button"
                   onmousedown="dragCalleStart('fito','${invId}',${dia},${br.calles[0]})"
                   onmouseenter="dragCalleOver('fito','${invId}',${dia},${br.calles[0]})"
-                  title="Editar tratamiento de ${br.calles.length} calle(s)"
+                  title="${aplicacionesCount>1?aplicacionesCount+' aplicaciones registradas':'Editar tratamiento de '+br.calles.length+' calle(s)'}"
                   aria-label="Editar tratamiento de INV ${invId}, calles ${br.calles.join(', ')}, día ${riegoDiaLabelCorto(dia)}"
                   style="flex:1;border:0;background:transparent;font-size:9px;font-weight:700;color:#7a1a1a;min-width:0;padding:0 1px;text-align:left;cursor:pointer;font-family:inherit">
-                  ${br.text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+                  ${br.text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}${aplicacionesCount>1?' +'+(aplicacionesCount-1):''}
                 </button>
                 <span style="font-size:9px;font-weight:900;color:#a32020;margin-left:1px;flex-shrink:0">]</span>
               </div>
@@ -17638,7 +17656,16 @@ function getSeguimientoFito(p, inv){
   Object.keys(fitoData[inv]||{}).map(Number).sort((a,b)=>a-b).forEach(dia => {
     const diaData = fitoData[inv]?.[dia]; if(!diaData) return;
     const vals = new Set();
-    pCalles.forEach(c => { if(diaData[c]) vals.add(diaData[c]); });
+    pCalles.forEach(c => {
+      const raw=diaData[c];
+      const apps=DailyApplicationCells.entries(raw,'aplicaciones');
+      const entries=apps.length?apps:[raw];
+      entries.forEach(app=>{
+        if(!app||app.estadoRegistro==='anulado')return;
+        const texto=typeof app==='string'?app:app.texto;
+        if(texto)vals.add(texto);
+      });
+    });
     vals.forEach(v => results.push({dia, texto:v, zona:p.calle_inicio+(p.calle_fin&&p.calle_fin!==p.calle_inicio?' – '+p.calle_fin:'')}));
   });
   return results;
@@ -21276,7 +21303,21 @@ function precargarFormularioRiegoDesdeTexto(texto){
 // ════════════════════════════════════════════════════════════════
 // PLAGUICIDAS: MANUAL ENTRY FORM
 // ════════════════════════════════════════════════════════════════
-const FITO_HORARIOS = ['16:00','17:00','18:00','19:00','19:30','20:00'];
+const FITO_HORARIOS = ['PRIMERA HORA','MEDIA MAÑANA','POR LA TARDE','16:00','17:00','18:00','19:00','19:30','20:00'];
+function horariosAplicacionDistintos(a,b){
+  const normaliza=v=>String(v||'').trim().toLocaleUpperCase('es');
+  const x=normaliza(a),y=normaliza(b);
+  return !!x&&!!y&&x!==y;
+}
+function ordenHorarioAplicacion(v){
+  const h=String(v||'').trim().toLocaleUpperCase('es');
+  if(h==='PRIMERA HORA')return 300;
+  if(h==='MEDIA MAÑANA')return 600;
+  if(h==='POR LA MAÑANA')return 720;
+  if(h==='POR LA TARDE')return 1020;
+  const m=/^(\d{1,2}):(\d{2})$/.exec(h);
+  return m?Number(m[1])*60+Number(m[2]):Number.MAX_SAFE_INTEGER;
+}
 // Caldo inicial: cada opción lleva su cantidad en litros ya calculada, para
 // poder hacer "Gasto de producto = dosis × caldo" sin tener que volver a
 // parsear el texto de la etiqueta.
@@ -21619,9 +21660,11 @@ function buildResumenUltimos5DiasPlaguicidas(invId){
   const filas = ultimos5.map(dia=>{
     const allCalles = [...INV_LAYOUT[invId].row1, ...INV_LAYOUT[invId].row2];
     const conTrato = allCalles.filter(c=>getFitoCellRaw(invId,dia,c));
-    const textos = [...new Set(conTrato.map(c=>{
+    const textos = [...new Set(conTrato.flatMap(c=>{
       const raw = getFitoCellRaw(invId,dia,c);
-      return typeof raw==='string' ? raw : (raw?.texto||'');
+      const apps=DailyApplicationCells.entries(raw,'aplicaciones');
+      const entries=apps.length?apps:[raw];
+      return entries.filter(app=>app&&app.estadoRegistro!=='anulado').map(app=>typeof app==='string'?app:(app.texto||''));
     }).filter(t=>t))];
     return `
       <div style="border-bottom:1px solid #eee;padding:10px 0">
@@ -22740,7 +22783,7 @@ function actualizarDosisEspecificoUI(tratId,listaId,ayudaId){
     ['TC','MB','PP'].includes(trat)?'Dosis disponibles: 0,5; 1; 1,5; 2; 2,5; 3.':
     trat?'Selecciona una dosis de la lista.':'Selecciona primero el tratamiento.';
 }
-const ESPECIFICO_HORARIOS = ['POR LA MAÑANA','17:00','18:00','19:00','19:30','20:00'];
+const ESPECIFICO_HORARIOS = ['PRIMERA HORA','MEDIA MAÑANA','POR LA MAÑANA','POR LA TARDE','17:00','18:00','19:00','19:30','20:00'];
 const ESPECIFICO_TIPOS = ['PASE RÁPIDO + MONTONES','PASE NORMAL','PASE NORMAL + MONTONES','MONTONES'];
 
 
@@ -22965,6 +23008,16 @@ async function saveEspecificosPatch(extraDeletes){
             valor=celdaEspecificoPartidaActualizada(valor,registroId,info,info==null);
           }
         }
+        if(!it.ops&&valor&&Array.isArray(valor.aplicacionesManual)){
+          const remoto=cloud[inv]?.[dia]?.[calle]??null;
+          const merged=DailyApplicationCells.entries(remoto,'aplicacionesManual');
+          for(const item of valor.aplicacionesManual){
+            const index=item?.id?merged.findIndex(x=>x?.id===item.id):-1;
+            if(index>=0)merged[index]={...merged[index],...item};
+            else if(item?.id||!merged.some(x=>x?.texto===item?.texto))merged.push(clonarEspecificosSnapshot(item));
+          }
+          valor=DailyApplicationCells.write({...remoto,...valor},'aplicacionesManual',merged);
+        }
         if(valor==null){
           if(cloud[inv]?.[dia]) delete cloud[inv][dia][calle];
           if(cloud[inv]?.[dia] && Object.keys(cloud[inv][dia]).length===0) delete cloud[inv][dia];
@@ -23045,12 +23098,26 @@ function setEspecifico(invId,dia,calle,val,extra){
   if(val){
     const prev = especificosData[invId][dia][calle];
     const prevExtra = (prev && typeof prev==='object') ? prev : {};
-    especificosData[invId][dia][calle] = {
-      texto: val,
-      caldoLitros: prevExtra.caldoLitros ?? null,
-      caldoLabel: prevExtra.caldoLabel ?? '',
-      ...(extra||{})
-    };
+    if(Array.isArray(extra?.aplicacionesManual)){
+      const merged=DailyApplicationCells.entries(prevExtra,'aplicacionesManual');
+      for(const item of extra.aplicacionesManual){
+        const index=item?.id?merged.findIndex(x=>x?.id===item.id):-1;
+        if(index>=0)merged[index]={...merged[index],...item};
+        else if(item?.id||!merged.some(x=>x?.texto===item?.texto))merged.push(clonarEspecificosSnapshot(item));
+      }
+      const latest=merged[merged.length-1];
+      especificosData[invId][dia][calle]=DailyApplicationCells.write({
+        ...prevExtra,caldoLitros:prevExtra.caldoLitros??null,
+        caldoLabel:prevExtra.caldoLabel??'',...(extra||{}),texto:latest?.texto||val
+      },'aplicacionesManual',merged);
+    }else{
+      especificosData[invId][dia][calle] = {
+        texto: val,
+        caldoLitros: prevExtra.caldoLitros ?? null,
+        caldoLabel: prevExtra.caldoLabel ?? '',
+        ...(extra||{})
+      };
+    }
   } else delete especificosData[invId][dia][calle];
   marcarEspecificosDirtyCell(invId,dia,calle);
   return true;
@@ -23298,6 +23365,8 @@ function renderEspecificosGrid(invId){
       while(ci<calles.length){
         const calle=calles[ci];
         const val=getEspecifico(invId,dia,calle);
+        const cellRaw=getEspecificoCellRaw(invId,dia,calle);
+        const appCount=DailyApplicationCells.entries(cellRaw,'aplicacionesManual').length||(val?1:0);
         const br=brackets.find(b=>b.start===ci);
         if(br){
           // Igual que en Riego: si el texto no cabe en una línea a este
@@ -23308,10 +23377,10 @@ function renderEspecificosGrid(invId){
           const cellLabel=br.span>2?br.text:([parsearTextoEspecifico(br.text).trat,parsearTextoEspecifico(br.text).dosis].filter(Boolean).join(' ')||br.text);
           cells+=`<td colspan="${br.span}" style="height:${DH}px;border:1px solid #a8c4e8;padding:0;background:${bgBracket}">
             <button type="button" onclick="abrirEspecificoDesdeCelda('${invId}',${dia},[${br.calles.join(',')}])"
-              title="${escAttr(br.text)}" aria-label="Ver específico, INV ${invId}, calles ${br.calles.join(',')}, día ${riegoDiaLabelCorto(dia)}"
+              title="${escAttr(br.text)}${appCount>1?' · '+appCount+' aplicaciones':''}" aria-label="Ver específico, INV ${invId}, calles ${br.calles.join(',')}, día ${riegoDiaLabelCorto(dia)}"
               style="display:block;width:100%;height:${DH}px;border:0;background:transparent;color:#1558a0;
                 font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-                text-align:center;padding:0 3px;cursor:pointer;touch-action:manipulation">${escAttr(cellLabel)}</button></td>`;
+                text-align:center;padding:0 3px;cursor:pointer;touch-action:manipulation">${escAttr(cellLabel)}${appCount>1?' +'+(appCount-1):''}</button></td>`;
           ci+=br.span;
         } else {
           cells+=`<td style="height:${DH}px;border:1px solid #d5e3f2;padding:0;background:#fff">
@@ -23355,6 +23424,21 @@ function abrirEspecificoDesdeCelda(invId,dia,calles){
   if(!tramo.length||!Number.isInteger(Number(dia)))return;
   especificosInvSel=invId;
   const raws=tramo.map(c=>getEspecificoCellRaw(invId,dia,c));
+  const multiple=raws.flatMap(raw=>DailyApplicationCells.entries(raw,'aplicacionesManual'));
+  if(multiple.length>1){
+    const picker=getOrCreateOverlay('esp-aplicaciones-overlay');
+    picker.style.zIndex=2300;
+    picker.innerHTML=`<div role="dialog" aria-modal="true" style="width:min(520px,94vw);max-height:85vh;overflow:auto;background:#fff;border-radius:10px;padding:14px;box-shadow:0 12px 35px rgba(0,0,0,.28)">
+      <div style="font-size:15px;font-weight:800;color:#1558a0;margin-bottom:8px">Aplicaciones registradas · INV ${escaparObservacionEspecifico(invId)} · ${riegoDiaLabelCorto(dia)}</div>
+      <div style="display:grid;gap:7px">${multiple.map(item=>`<div style="padding:8px 10px;border:1px solid #d5e3f2;border-radius:7px"><b>${escaparObservacionEspecifico(item.horario||'Horario sin indicar')}</b><div style="font-size:12px;margin-top:3px">${escaparObservacionEspecifico(item.texto||'')}</div></div>`).join('')}</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+        <button type="button" onclick="document.getElementById('esp-aplicaciones-overlay').style.display='none'" style="padding:8px 12px;border:1px solid #a8c4e8;border-radius:7px;background:#fff;color:#1558a0">Cerrar</button>
+        <button type="button" onclick="document.getElementById('esp-aplicaciones-overlay').style.display='none';anadirOtraAplicacionEspecifico('${escaparObservacionEspecifico(invId)}',${dia},[${tramo.join(',')}])" style="padding:8px 12px;border:1px solid #1558a0;border-radius:7px;background:#1558a0;color:#fff;font-weight:800">Añadir otra aplicación</button>
+      </div>
+    </div>`;
+    picker.style.display='flex';
+    return;
+  }
   const vinculado=raws.some(r=>r&&typeof r==='object'&&r.partidaRegistros);
   const raw=raws.find(r=>typeof r==='string'?r.trim():r&&typeof r==='object');
   const texto=typeof raw==='string'?raw:(raw?.texto||'');
@@ -23386,6 +23470,16 @@ function abrirEspecificoDesdeCelda(invId,dia,calles){
   if(raw&&typeof raw==='object'&&raw.caldoLitros)
     document.getElementById('esp-caldo').value=String(raw.caldoLitros);
   actualizarGastoEspecificoManual();
+  if(texto&&editable&&!vinculado){
+    const body=document.getElementById('esp-form-body');
+    if(body){
+      const add=document.createElement('button');
+      add.type='button';add.textContent='＋ Añadir otra aplicación en estas calles';
+      add.style.cssText='width:100%;min-height:40px;margin-bottom:9px;padding:8px 10px;border:1px solid #1558a0;border-radius:7px;background:#fff;color:#1558a0;font-size:12px;font-weight:800';
+      add.onclick=()=>anadirOtraAplicacionEspecifico(invId,dia,tramo);
+      body.prepend(add);
+    }
+  }
   const borrar=document.getElementById('esp-borrar-btn');
   if(borrar&&!texto)borrar.style.display='none';
   if(editable)return;
@@ -23408,11 +23502,25 @@ function abrirEspecificoDesdeCelda(invId,dia,calles){
   });
 }
 
+function anadirOtraAplicacionEspecifico(invId,dia,calles){
+  const tramo=[...new Set((calles||[]).map(Number))].sort((a,b)=>a-b);
+  if(!tramo.length||!esDiaEspecificoEditable(dia))return;
+  especificosInvSel=String(invId);
+  const ranges=agruparCallesEnTramos(tramo);
+  espPendingConfig={modo:'tramo',tramos:ranges.map(r=>({desde:r.desde,hasta:r.hasta,tipo:'',obs:''}))};
+  showEspecificoManualForm({desdeCelda:true,nuevaAplicacion:true,diaSeleccionado:dia});
+  const day=document.getElementById('esp-dia');if(day)day.value=String(dia);
+  ['esp-horario','esp-trat','esp-dosis','esp-caldo'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  actualizarDosisEspecificoUI('esp-trat','esp-dosis','esp-dosis-ayuda');
+  actualizarGastoEspecificoManual();
+}
+
 function detectEspecificoBrackets(invId,dia,calles){
   const brackets=[];let ci=0;
   while(ci<calles.length){
     const val=getEspecifico(invId,dia,calles[ci]);
-    if(val){let end=ci+1;while(end<calles.length&&getEspecifico(invId,dia,calles[end])===val)end++;brackets.push({start:ci,span:end-ci,text:val,calles:calles.slice(ci,end)});ci=end;}
+    const firma=JSON.stringify(DailyApplicationCells.entries(getEspecificoCellRaw(invId,dia,calles[ci]),'aplicacionesManual').map(x=>x.id||x.texto));
+    if(val){let end=ci+1;while(end<calles.length&&getEspecifico(invId,dia,calles[end])===val&&JSON.stringify(DailyApplicationCells.entries(getEspecificoCellRaw(invId,dia,calles[end]),'aplicacionesManual').map(x=>x.id||x.texto))===firma)end++;brackets.push({start:ci,span:end-ci,text:val,calles:calles.slice(ci,end)});ci=end;}
     else ci++;
   }
   return brackets;
@@ -23437,6 +23545,8 @@ function abrirEspecificoManualDia(invId, dia){
 // sin nada de Riego/Trabajo: es un tratamiento puntual independiente.
 
 let espManualDesdeCelda=false;
+let espManualNuevaAplicacion=false;
+let espManualEditandoExistente=false;
 let espResumenFichaContext=null;
 function cambiarTipoFichaResumen(tipo){
   if(!espResumenFichaContext)return;
@@ -23525,8 +23635,11 @@ function showEspecificoManualForm(opciones={}){
   const desdeCelda=!!opciones.desdeCelda;
   const desdeResumenFicha=!!opciones.desdeResumenFicha;
   espManualDesdeCelda=desdeCelda;
+  espManualNuevaAplicacion=!!opciones.nuevaAplicacion;
+  espManualEditandoExistente=!!opciones.editar||desdeResumenFicha;
   espResumenFichaContext=desdeResumenFicha?opciones.resumenFichaContext:null;
   const titulo=desdeResumenFicha?'Editar específico'
+    :opciones.nuevaAplicacion?'Añadir otra aplicación'
     :desdeCelda?(opciones.editar?'Editar específico':'Añadir específico')
     :opciones.altaDesdeCelda?'Añadir específico':'Específicos · Edición múltiple';
   const inv = especificosInvSel;
@@ -23983,7 +24096,8 @@ async function autoAsignarTareaEspecifico(invId,dia,callesLabel,titulo,horario,o
   });
   await guardarTareaAutomatica(
     t=>!t.especificoPartidaRegistroId&&t.inv===invId&&t.fechaISO===fechaISO&&t.asignadoA===asignadoA
-      &&t.titulo===titulo&&String(t.descripcion||'').trim()===String(obs||'').trim()&&t.categoria==='especifico'&&['pendiente','iniciada'].includes(t.estado)&&!t.archivadaEn,
+      &&t.titulo===titulo&&String(t.descripcion||'').trim()===String(obs||'').trim()&&t.categoria==='especifico'
+      &&String(t.horario||'')===String(horario||'')&&['pendiente','iniciada'].includes(t.estado)&&!t.archivadaEn,
     crearTareaAuto,
     existente=>{
       existente.calles=fusionarCallesTarea(existente.calles,callesLabel);
@@ -24290,6 +24404,7 @@ async function guardarTareasEspecificoManualEnLote(op){
       }
       const candidatas=next.filter(t=>!t.especificoPartidaRegistroId&&t.inv===plan.tarea.inv&&t.fechaISO===plan.tarea.fechaISO
         &&t.asignadoA===plan.tarea.asignadoA&&t.titulo===plan.tarea.titulo&&String(t.descripcion||'').trim()===String(plan.tarea.descripcion||'').trim()&&t.categoria==='especifico'
+        &&String(t.horario||'')===String(plan.tarea.horario||'')
         &&['pendiente','iniciada'].includes(t.estado)&&!t.archivadaEn);
       if(candidatas.length>1)throw Error('Hay tareas compatibles duplicadas; no se fusionó ninguna.');
       if(candidatas.length===1){
@@ -24377,6 +24492,7 @@ async function saveEspecificoManual(){
   const dosis=normalizarDosisEspecifico(document.getElementById('esp-dosis')?.value||'',trat);
   if(dosis===null){showToast('Selecciona una dosis de la lista.');return;}
   const horario=document.getElementById('esp-horario')?.value||'';
+  if(espManualNuevaAplicacion&&!horario){showToast('Selecciona el horario para distinguir esta aplicación de las ya registradas.');return;}
   const caldoLitros=parseFloat(document.getElementById('esp-caldo')?.value)||null;
   const caldoLabel=caldoLitros?((FITO_CALDO_OPCIONES.find(o=>o.litros===caldoLitros)||{}).label||caldoLitros+'L'):'';
   const gastoLabel=(dosis&&caldoLitros)?Math.round(parseFloat(dosis)*caldoLitros*100)/100+'cc':'';
@@ -24393,6 +24509,22 @@ async function saveEspecificoManual(){
   if(celdaVinculada){
     showToast(`INV ${celdaVinculada.invId}, calle ${celdaVinculada.calle}, vinculada a Partidas. Añade el específico desde su ficha o cambia las calles.`);return;
   }
+  if(!espManualNuevaAplicacion&&!espManualEditandoExistente){
+    const ocupada=porInv.flatMap(({invId,calles})=>calles.map(c=>({invId,calle:c})))
+      .find(({invId,calle})=>{
+        const raw=especificosData[invId]?.[dia]?.[calle];
+        return typeof raw==='string'?!!raw.trim():!!raw?.texto;
+      });
+    if(ocupada){showToast(`INV ${ocupada.invId}, calle ${ocupada.calle} ya tiene un específico. Ábrelo para editarlo o añadir otra aplicación.`);return;}
+  }
+  for(const {invId,calles} of porInv)for(const calle of calles){
+    const rawFito=getFitoCellRaw(invId,dia,calle);
+    if(!rawFito)continue;
+    const fitoApps=DailyApplicationCells.entries(rawFito,'aplicaciones').filter(app=>app?.estadoRegistro!=='anulado');
+    if(fitoApps.some(app=>!horariosAplicacionDistintos(horario,parsearTextoFito(app.texto||'').horario||app.horario))){
+      showToast('INV '+invId+', calle '+calle+' ya tiene Plaguicida en esa franja. Elige un horario distinto.');return;
+    }
+  }
   const operationId='espman_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9);
   const op={id:operationId,createdAt:new Date().toISOString(),actor:currentUser||'',etapas:{celdas:false,partidas:false,tareas:false},celdas:[],partidas:[],tareas:[]};
   const celdas=new Map();
@@ -24406,6 +24538,7 @@ async function saveEspecificoManual(){
       if(desde==null||hasta==null)continue;
       const s=Math.min(desde,hasta),e=Math.max(desde,hasta),callesTramo=[];
       const reemplazosObs=new Map();
+      const tramoId='t'+tramoN++;
       const tituloTarea=[tratDosis,tipo].filter(Boolean).join(' + ');
       const partes=[base,tipo].filter(Boolean);
       let texto=partes.join(' + ');
@@ -24415,7 +24548,18 @@ async function saveEspecificoManual(){
         const prev=especificosData[invId]?.[dia]?.[calle];
         const prevObj=prev&&typeof prev==='object'?prev:{};
         const previoTexto=typeof prev==='string'?prev:prevObj.texto;
-        if(previoTexto){
+        if(espManualNuevaAplicacion&&previoTexto){
+          const anteriores=DailyApplicationCells.entries(prevObj,'aplicacionesManual');
+          const entries=anteriores.length?anteriores:[prevObj];
+          if(entries.some(item=>{
+            const parsed=parsearTextoEspecifico(item.texto||'');
+            return !horariosAplicacionDistintos(horario,parsed.horario);
+          })){
+            showToast('Ya existe una aplicación sin horario distinto en INV '+invId+', calle '+calle+'. Elige otra franja.');
+            return;
+          }
+        }
+        if(previoTexto&&!espManualNuevaAplicacion){
           const p=parsearTextoEspecifico(previoTexto);
           const obsAnterior=String(p.obs||'').trim();
           const tituloAnterior=[[p.trat,p.dosis].filter(Boolean).join(' '),p.tipo].filter(Boolean).join(' + ');
@@ -24424,12 +24568,15 @@ async function saveEspecificoManual(){
             reemplazosObs.get(obsAnterior).push(calle);
           }
         }
-        const valor={...prevObj,texto,caldoLitros,caldoLabel,tecnico:currentUser};
+        const appId=operationId+'_'+tramoId;
+        const app={id:appId,texto,horario,trat,dosis,tipo,caldoLitros,caldoLabel,tecnico:currentUser||''};
+        const valor=espManualNuevaAplicacion
+          ?DailyApplicationCells.upsert(prevObj,'aplicacionesManual',app,'id')
+          :{...prevObj,texto,caldoLitros,caldoLabel,tecnico:currentUser};
         celdas.set(String(invId)+'|'+String(dia)+'|'+String(calle),{invId:String(invId),dia:String(dia),calle:String(calle),valor});
         callesTramo.push(calle);count++;
       }
       if(!callesTramo.length)continue;
-      const tramoId='t'+tramoN++;
       op.tareas.push({id:tramoId,idempotencia:operationId+'_'+tramoId,reemplazosObs:[...reemplazosObs].map(([obs,calles])=>({obs,calles})),tarea:{
         id:'tarea_'+operationId+'_'+tramoId,titulo:tituloTarea,descripcion:obs||'',asignadoA:reganteDelaSala(invId),
         asignadoPor:currentUser||'—',inv:String(invId),calles:formatRangoConInv(invId,s,e),
@@ -25338,7 +25485,16 @@ function getFullRiegoLog(p){
   Object.keys(riegoData[inv]||{}).map(Number).sort((a,b)=>a-b).forEach(dia=>{
     const dd = riegoData[inv]?.[dia]; if(!dd) return;
     const vals = new Set();
-    pCalles.forEach(c=>{ if(dd[c]) vals.add(dd[c]); });
+    pCalles.forEach(c=>{
+      const raw=dd[c];
+      const apps=DailyApplicationCells.entries(raw,'aplicaciones');
+      const entries=apps.length?apps:[raw];
+      entries.forEach(app=>{
+        if(!app||app.estadoRegistro==='anulado')return;
+        const texto=typeof app==='string'?app:app.texto;
+        if(texto)vals.add(texto);
+      });
+    });
     const dp = getDiaPlanta(dia, p);
     const mesAbrev = riegoDiaToDate(dia).toLocaleDateString('es-ES',{month:'short'}).replace('.','');
     vals.forEach(v=>results.push({
@@ -26073,6 +26229,7 @@ function conGuardiaReentrada(fn){
 });
 
 </script>
+<script src="assets/daily-applications.js"></script>
 <script src="assets/fito-series-v3.js"></script>
 <script src="assets/qc-editar-linea-v3.js?v=117"></script>
 <script src="assets/gs-carga-feed.js?v=5"></script>

@@ -9,12 +9,35 @@ const originalEditSummary=window.editarResumenTratamiento;
 const originalSummary=window.renderResumenQuincenaTratamientos;
 const originalDelete=window.borrarFitoManual;
 if(!originalForm||!window.saveFitoPatch)return;
-const st={mode:'nuevo',edit:null,busy:false,uncertain:false};
+const st={mode:'nuevo',edit:null,busy:false,uncertain:false,addingApplication:false};
 // 0.93: fecha pasada = consulta visual; nunca abrir registro desde la cuadrícula.
 const fitoDiaPasado=dia=>Number(dia)<riegoDiaDeHoy();
 const previoAbrirCelda=window.abrirFitoManualCelda;
 window.abrirFitoManualCelda=function(inv,dia,calles){
  if(fitoDiaPasado(dia))return;
+ const raw=getFitoCellRaw(inv,dia,calles?.[0]);
+ const apps=fitoApplications(raw);
+ if(apps.length>1){
+  const modal=getOrCreateOverlay('fito-aplicaciones-overlay');
+  const safe=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  modal.style.zIndex=2300;
+  modal.innerHTML='<div role="dialog" aria-modal="true" style="width:min(520px,94vw);max-height:85vh;overflow:auto;background:#fff;border-radius:10px;padding:14px;box-shadow:0 12px 35px rgba(0,0,0,.28)">'
+   +'<div style="font-size:15px;font-weight:800;color:#1558a0;margin-bottom:8px">Aplicaciones registradas · INV '+safe(inv)+' · '+safe(riegoDiaLabelCorto(dia))+'</div>'
+   +'<div style="display:grid;gap:7px">'+apps.map(app=>{
+    const parsed=parsearTextoFito(app.texto||'');
+    const title=[parsed.trat,parsed.dosis].filter(Boolean).join(' ');
+    const detail=[app.horario||parsed.horario,app.tipoTrat].filter(Boolean).join(' · ');
+    return '<button type="button" '+(app.serieId&&app.jornadaId?'onclick="editarJornadaFitoConsultaV3(\''+safe(app.serieId)+'\',\''+safe(app.jornadaId)+'\')"':'disabled')
+     +' style="text-align:left;padding:9px 10px;border:1px solid #d5e3f2;border-radius:7px;background:#fff;color:#17324e"><b>'+safe(title||app.texto)+'</b>'
+     +(detail?'<div style="font-size:12px;margin-top:3px">'+safe(detail)+'</div>':'')+'</button>';
+   }).join('')+'</div>'
+   +'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">'
+   +'<button type="button" onclick="document.getElementById(\'fito-aplicaciones-overlay\').style.display=\'none\'" style="padding:8px 12px;border:1px solid #a8c4e8;border-radius:7px;background:#fff;color:#1558a0">Cerrar</button>'
+   +'<button type="button" onclick="document.getElementById(\'fito-aplicaciones-overlay\').style.display=\'none\';anadirOtraAplicacionFitoUbicacionV3(\''+safe(inv)+'\','+Number(dia)+',['+calles.map(Number).join(',')+'])" style="padding:8px 12px;border:1px solid #1558a0;border-radius:7px;background:#1558a0;color:#fff;font-weight:800">Añadir otra aplicación</button>'
+   +'</div></div>';
+  modal.style.display='flex';
+  return;
+ }
  return previoAbrirCelda.apply(this,arguments);
 };
 for(const nombre of ['abrirFitoManualDia','abrirFitoManualDiaConTramo']){
@@ -53,10 +76,29 @@ const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>
 const clone=x=>x==null?null:JSON.parse(JSON.stringify(x));
 const key=(inv,d,c)=>inv+'|'+d+'|'+c;
 const dayISO=day=>fechaLocalISO(riegoDiaToDate(Number(day)));
+const fitoApplications=raw=>DailyApplicationCells.entries(raw,'aplicaciones');
+function guardarAplicacionFito(inv,day,street,app){
+ inv=String(inv);day=String(day);street=String(street);
+ if(!fitoData[inv])fitoData[inv]={};
+ if(!fitoData[inv][day])fitoData[inv][day]={};
+ const raw=getFitoCellRaw(inv,day,street);
+ fitoData[inv][day][street]=DailyApplicationCells.upsert(raw,'aplicaciones',app,'jornadaId');
+ marcarFitoDirtyCell(inv,day,street);
+}
+function quitarAplicacionFito(inv,day,street,jornadaId){
+ inv=String(inv);day=String(day);street=String(street);
+ const raw=getFitoCellRaw(inv,day,street);
+ const next=DailyApplicationCells.remove(raw,'aplicaciones',app=>app?.jornadaId===jornadaId);
+ if(!fitoData[inv]?.[day])return;
+ if(next)fitoData[inv][day][street]=next;else delete fitoData[inv][day][street];
+ marcarFitoDirtyCell(inv,day,street);
+}
 const allCells=()=>{
  const out=[];
  Object.entries(fitoData).forEach(([inv,days])=>Object.entries(days||{}).forEach(([day,streets])=>Object.entries(streets||{}).forEach(([street,raw])=>{
-  if(raw&&typeof raw==='object'&&raw.serieId&&raw.texto)out.push({inv,day:+day,street:+street,raw});
+  fitoApplications(raw).forEach(app=>{
+   if(app&&typeof app==='object'&&app.serieId&&app.texto)out.push({inv,day:+day,street:+street,raw:app});
+  });
  })));
  return out;
 };
@@ -116,11 +158,37 @@ function updateSeriesUI(copyProduct){
 }
 window.elegirModoSerieFitoV3=modo=>{if(!st.edit){st.mode=modo==='continuar'?'continuar':'nuevo';updateSeriesUI(true);}};
 window.elegirSerieFitoV3=()=>updateSeriesUI(true);
+window.anadirOtraAplicacionFitoV3=function(){
+ const edit=st.edit;
+ if(!edit||!edit.records?.length)return;
+ window.anadirOtraAplicacionFitoUbicacionV3(edit.records[0].inv,edit.records[0].day,edit.records.map(x=>x.street));
+};
+window.anadirOtraAplicacionFitoUbicacionV3=function(invId,dia,streets){
+ if(fitoDiaPasado(dia)){showToast('No se puede añadir una aplicación a una fecha pasada.');return;}
+ const porInv=new Map();
+ (streets||[]).forEach(street=>{
+  const inv=String(invId);
+  if(!porInv.has(inv))porInv.set(inv,[]);
+  porInv.get(inv).push(Number(street));
+ });
+ const config={};
+ porInv.forEach((streets,inv)=>{
+  config[inv]={modo:'tramo',excluir:{desde:null,hasta:null},primerDia:false,esperaCarga:false,orden:null,
+   tramos:agruparCallesEnTramos([...new Set(streets)].sort((a,b)=>a-b)).map(t=>({desde:t.desde,hasta:t.hasta,obs:''}))};
+ });
+ fitoInvSel=String(invId);
+ fmPendingBulkConfig=config;
+ window.showFitoManualForm();
+ st.addingApplication=true;
+ const day=document.getElementById('fm-dia');if(day)day.value=String(dia);
+ const info=document.getElementById('fm-serie-info');
+ if(info)info.textContent='Nueva aplicación independiente en la misma ubicación y fecha.';
+};
 window.renderFmBulkPanels=function(){
  const v=originalPanels.apply(this,arguments);adjustFirstDay();return v;
 };
 window.showFitoManualForm=function(){
- st.mode='nuevo';st.edit=null;st.uncertain=false;
+ st.mode='nuevo';st.edit=null;st.uncertain=false;st.addingApplication=false;
  const r=originalForm.apply(this,arguments);
  // Criterio UI local: en este formulario cualquier persistencia se llama «Guardar».
  const guardar=document.querySelector('#fito-manual-overlay footer button[onclick="saveFitoManual()"]');
@@ -161,9 +229,12 @@ window.showFitoManualForm=function(){
  +'<div id="fm-serie-select-wrap" style="display:none"><select id="fm-serie-id" onchange="elegirSerieFitoV3()" style="width:100%;min-height:38px;padding:8px;border:1px solid #a8c4e8;border-radius:7px;background:#fff;font-size:12px"><option value="">— Selecciona un tratamiento anterior —</option>'
  +options+'</select>'
  +'<button type="button" onclick="verHistorialFitoV3(document.getElementById(\'fm-serie-id\').value)" style="margin-top:8px;padding:7px;border:1px solid #a8c4e8;border-radius:6px;background:#fff;color:#1558a0;font-size:12px">Ver jornadas anteriores</button></div>'
- +'<div id="fm-serie-info" style="font-size:11px;color:#1558a0"></div>';
+ +'<div id="fm-serie-info" style="font-size:11px;color:#1558a0"></div>'
+ +'<button id="fm-anadir-aplicacion" type="button" onclick="anadirOtraAplicacionFitoV3()" style="display:none;align-self:flex-start;padding:7px 10px;border:1px solid #1558a0;border-radius:7px;background:#fff;color:#1558a0;font-size:12px;font-weight:800">+ Añadir otra aplicación en estas calles</button>';
  content.insertBefore(card,content.firstChild);
  updateSeriesUI(false);
+ const add=document.getElementById('fm-anadir-aplicacion');
+ if(add)add.style.display=st.edit?'inline-flex':'none';
  return r;
 };
 function setEditing(raw,records){
@@ -458,7 +529,7 @@ function construirConsultaFitoV3(mod){
    search:[f.texto,parsed.trat,parsed.dosis,f.dia,invs.join(' ')].join(' ')
   });
  });
- rows.sort((a,b)=>b.day-a.day||a.title.localeCompare(b.title,'es'));
+ rows.sort((a,b)=>b.day-a.day||ordenHorarioAplicacion(a.time)-ordenHorarioAplicacion(b.time)||a.title.localeCompare(b.title,'es'));
  const n=rows.length;
  const buscar=limpiarBusquedaFitoV3(busquedaFitoV3);
  const salas=[['sala1','Sala 1'],['sala2','Sala 2'],['sala3','Sala 3'],['sala4','Sala 4'],['sala5','Sala 5']];
@@ -745,8 +816,10 @@ const cJornada=(data,serieId,jornadaId)=>{
  Object.entries(data||{}).forEach(([inv,days])=>
   Object.entries(days||{}).forEach(([day,streets])=>
    Object.entries(streets||{}).forEach(([street,raw])=>{
-    if(raw&&typeof raw==='object'&&raw.serieId===serieId&&raw.jornadaId===jornadaId)
-     rows.push({inv,day:+day,street:+street,raw});
+    fitoApplications(raw).forEach(app=>{
+     if(app&&typeof app==='object'&&app.serieId===serieId&&app.jornadaId===jornadaId)
+      rows.push({inv,day:+day,street:+street,raw:app});
+    });
    })));
  return rows.sort((a,b)=>a.inv.localeCompare(b.inv,'es',{numeric:true})||a.day-b.day||a.street-b.street);
 };
@@ -925,19 +998,36 @@ window.saveFitoManual=async function(){
   if(serieId)seriesCells(serieId).forEach(x=>capture(x.inv,x.day,x.street));
   targets.forEach(x=>x.streets.forEach(c=>{
    capture(x.inv,day,c);
-   if(getFitoCellRaw(x.inv,day,c)&&!own.has(key(x.inv,day,c)))throw Error('La calle '+c+' del INV '+x.inv+' ya tiene un tratamiento. No se sobrescribe.');
+   const current=getFitoCellRaw(x.inv,day,c);
+   if(current&&!own.has(key(x.inv,day,c))&&!st.addingApplication)
+    throw Error('La calle '+c+' del INV '+x.inv+' ya tiene un tratamiento. Para añadir otra aplicación, abre la jornada y pulsa «Añadir otra aplicación».');
+   if(st.addingApplication&&current){
+    const active=fitoApplications(current).filter(app=>app?.estadoRegistro!=='anulado');
+    if(!time)throw Error('Selecciona un horario para distinguir esta aplicación de las ya registradas.');
+    if(active.some(app=>{
+     const existingTime=parsearTextoFito(app.texto||'').horario||app.horario||'';
+     return !horariosAplicacionDistintos(time,existingTime);
+    }))
+     throw Error('Ya hay una aplicación en ese horario o sin horario identificable para INV '+x.inv+', calle '+c+'. Revisa el registro existente antes de añadir otra.');
+   }
   }));
   removed.forEach(x=>capture(x.inv,x.day,x.street));
   if(!(await loadEspecificosInvsData(targets.map(x=>x.inv),false)))throw Error('No se ha podido comprobar Específicos.');
   for(const x of targets)for(const c of x.streets){
    if(calleTieneEspecifico(x.inv,day,c)){
-    const raw=getEspecificoCellRaw(x.inv,day,c),v=typeof raw==='string'?raw:raw?.texto||'';
-    if(!/POR LA MAÑANA/i.test(v))throw Error('Conflicto con Específico de tarde: INV '+x.inv+', calle '+c);
+    const raw=getEspecificoCellRaw(x.inv,day,c);
+    const apps=DailyApplicationCells.entries(raw,'aplicacionesManual');
+    const active=apps.length?apps:[{texto:typeof raw==='string'?raw:raw?.texto||''}];
+    const incompatible=active.some(app=>{
+     const parsed=parsearTextoEspecifico(app.texto||'');
+     return !horariosAplicacionDistintos(time,parsed.horario);
+    });
+    if(incompatible)throw Error('La calle '+c+' del INV '+x.inv+' ya tiene un Específico incompatible en esa franja.');
    }
   }
   const places=targets.map(x=>'INV '+x.inv+' ('+x.streets.length+' calles)').join(', ');
   if(!(await confirmarFitoAccionV3({
-   titulo:st.edit?'Confirmar edición de jornada':'Confirmar registro de jornada',
+   titulo:st.edit?'Confirmar edición de jornada':st.addingApplication?'Confirmar nueva aplicación':'Confirmar registro de jornada',
    detalle:iso+' · '+product+'\n'+places+'\n'+(start?'Inicio global: '+start+'\n':'')+'Registrar no confirma la aplicación física.',
    accion:'Guardar'
   })))return;
@@ -960,12 +1050,13 @@ window.saveFitoManual=async function(){
   registrarUndoFitoMultiInv([...byUndo.values()]);
   for(const x of targets)for(const c of x.streets){
    const note=x.notes.get(c)||'',value=note?text+' — '+note:text,cfg=fmBulkConfig[x.inv]||{};
-   const extra={caldoLitros:liters,caldoLabel,tipoTrat:method,primerDia:st.edit?.legacy?!!cfg.primerDia:false,esperaCarga:!!cfg.esperaCarga,orden:cfg.orden??null};
+   const extra={caldoLitros:liters,caldoLabel,tipoTrat:method,horario:time,primerDia:st.edit?.legacy?!!cfg.primerDia:false,esperaCarga:!!cfg.esperaCarga,orden:cfg.orden??null};
    if(serieId)Object.assign(extra,{serieId,jornadaId,inicioSerieISO:start,fechaJornadaISO:iso,estadoRegistro:'registrado'});
    if(bloqueoPistola)extra.revisionFitoOp=bloqueoPistola.id;
-   setFito(x.inv,day,c,value,extra);
+   if(serieId)guardarAplicacionFito(x.inv,day,c,{texto:value,...extra});
+   else setFito(x.inv,day,c,value,extra);
   }
-  removed.forEach(x=>setFito(x.inv,x.day,x.street,''));
+  removed.forEach(x=>serieId?quitarAplicacionFito(x.inv,x.day,x.street,jornadaId):setFito(x.inv,x.day,x.street,''));
   if(serieId){
    const rows=seriesCells(serieId),starts=new Map();
    rows.forEach(x=>{
@@ -974,7 +1065,7 @@ window.saveFitoManual=async function(){
    });
    rows.forEach(x=>{
     const first=(x.raw.fechaJornadaISO||dayISO(x.day))===starts.get(x.inv+'|'+x.street);
-    if(x.raw.primerDia!==first){x.raw.primerDia=first;marcarFitoDirtyCell(x.inv,x.day,x.street);}
+    if(x.raw.primerDia!==first)guardarAplicacionFito(x.inv,x.day,x.street,{...x.raw,primerDia:first});
    });
   }
   completarUndoFitoParaTodosGrupos();
@@ -1048,10 +1139,8 @@ window.borrarFitoManual=async function(){
    const afectadas=records.map(x=>({invId:x.inv,dia:x.day,calle:x.street,raw:clone(x.raw)}));
    const fecha=new Date().toISOString();
    registrarUndoFitoMultiInv(records.map(x=>({invId:x.inv,dia:x.day,calles:[x.street]})));
-   records.forEach(x=>setFito(x.inv,x.day,x.street,x.raw.texto,{
-    estadoRegistro:'anulado',anuladaEn:fecha,anuladoPor:currentUser||'—',
-    revisionFitoOp:lock.op.id
-   }));
+   records.forEach(x=>guardarAplicacionFito(x.inv,x.day,x.street,{...x.raw,
+    estadoRegistro:'anulado',anuladaEn:fecha,anuladoPor:currentUser||'—',revisionFitoOp:lock.op.id}));
    completarUndoFitoParaTodosGrupos();
    const result=await saveFitoPatch([] ,afectadas);
    if(!result.ok){
@@ -1093,7 +1182,8 @@ window.borrarFitoManual=async function(){
    undoGroups.get(k).calles.push(x.calle);
   }
   registrarUndoFitoMultiInv([...undoGroups.values()]);
-  records.forEach(x=>setFito(x.inv,x.day,x.street,''));
+  records.forEach(x=>context.legacy?setFito(x.inv,x.day,x.street,''):
+   quitarAplicacionFito(x.inv,x.day,x.street,context.jornadaId));
   if(!context.legacy){
    const remain=seriesCells(context.id),first=new Map();
    remain.forEach(x=>{

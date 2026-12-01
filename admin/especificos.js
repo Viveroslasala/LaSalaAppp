@@ -78,21 +78,22 @@ function render(data){
     data.ejecucionConfirmada!==false||!data.totals||!Array.isArray(data.rows))
     throw Error('INVALID_RESPONSE');
   const summary=el('es-metrics');summary.replaceChildren();
-  for(const [val,label] of [[data.totals.celdas,'Celdas guardadas'],
-    [data.totals.vinculadas,'Celdas con vínculos de partida'],
+  for(const [val,label] of [[data.totals.celdas,'Celdas con registro'],
+    [data.totals.aplicaciones,'Aplicaciones registradas'],
+    [data.totals.vinculadas,'Celdas vinculadas a partidas'],
     [data.totals.invalidas,'Celdas no legibles']]){
     const card=make('div',null,'es-metric');
     card.append(make('strong',number(val)),make('span',label));summary.append(card);
   }
-  const more=data.totals.celdas>data.totals.mostradas;
+  const more=data.totals.aplicaciones>data.totals.mostradas;
   el('es-count').textContent='INV '+data.inv+' · '+data.from+' — '+data.to+
-    ' · Mostrando '+number(data.totals.mostradas)+' de '+number(data.totals.celdas)+' celdas.'+
+    ' · Mostrando '+number(data.totals.mostradas)+' de '+number(data.totals.aplicaciones)+' aplicaciones en '+number(data.totals.celdas)+' celdas.'+
     (more?' Acota fechas o búsqueda para consultar las restantes.':'')+
-    ' Un vínculo a varias partidas no significa varias celdas ni aplicación ejecutada.';
+    ' Un vínculo a varias partidas no significa aplicación ejecutada.';
   const body=el('es-body');body.replaceChildren();
   if(!data.rows.length){
     const row=make('tr'),col=make('td','No hay específicos registrados para estos filtros.','es-empty');
-    col.colSpan=7;row.append(col);body.append(row);
+    col.colSpan=8;row.append(col);body.append(row);
   }
   for(const item of data.rows){
     const row=make('tr');
@@ -101,6 +102,7 @@ function render(data){
     td(row,date,'es-nowrap');
     td(row,item.calle,'es-nowrap');
     td(row,item.texto,'es-product');
+    td(row,item.horario,'es-nowrap');
     td(row,litres,'es-wrap');
     td(row,item.vinculadaPartidas?'Vinculado a partidas':'Registro general','es-wrap');
     td(row,item.partidas&&item.partidas.length?item.partidas.join(', '):'—','es-wrap');

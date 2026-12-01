@@ -77,19 +77,19 @@ function render(data){
   if(data.ok!==true||data.source!=='fito-v2'||data.readonly!==true||
     data.ejecucionConfirmada!==false||!data.totals||!Array.isArray(data.rows))throw Error('INVALID_RESPONSE');
   const summary=el('pg-metrics');summary.replaceChildren();
-  for(const [val,label] of [[data.totals.celdas,'Celdas registradas (no jornadas)'],
-    [data.totals.mostradas,'Celdas mostradas'],[data.totals.invalidas,'Celdas no legibles']]){
+  for(const [val,label] of [[data.totals.celdas,'Celdas con registro'],
+    [data.totals.aplicaciones,'Aplicaciones registradas'],[data.totals.mostradas,'Aplicaciones mostradas'],[data.totals.invalidas,'Celdas no legibles']]){
     const card=make('div',null,'pg-metric');
     card.append(make('strong',number(val)),make('span',label));summary.append(card);
   }
-  const more=data.totals.celdas>data.totals.mostradas;
+  const more=data.totals.aplicaciones>data.totals.mostradas;
   el('pg-count').textContent='INV '+data.inv+' · '+data.from+' — '+data.to+
     (more?' · Resultados limitados. Acota fechas o búsqueda para consultar los restantes.':'')+
-    ' · Los datos muestran registros, no su ejecución.';
+    ' · Una fila representa una aplicación; el registro no certifica su ejecución.';
   const body=el('pg-body');body.replaceChildren();
   if(!data.rows.length){
     const row=make('tr'),col=make('td','No hay tratamientos registrados en este período.','pg-empty');
-    col.colSpan=7;row.append(col);body.append(row);
+    col.colSpan=8;row.append(col);body.append(row);
   }
   for(const item of data.rows){
     const row=make('tr');
@@ -99,6 +99,7 @@ function render(data){
     td(row,date,'pg-nowrap');
     td(row,item.calle,'pg-nowrap');
     td(row,item.texto,'pg-product');
+    td(row,item.horario,'pg-nowrap');
     td(row,item.tipoTrat,'pg-nowrap');
     td(row,litres,'pg-wrap');
     td(row,codes,'pg-wrap');
