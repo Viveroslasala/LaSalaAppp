@@ -7257,18 +7257,22 @@ function controlQCInfoVisual(c){
     const numeric=[...id].every(ch=>ch>='0'&&ch<='9');
     return 'INV '+(numeric?String(Number(id)).padStart(2,'0'):id);
   };
+  // Túnel es la Localización de GS; PAR_CAS/PIN_LOCA no son
+  // invernadero/calle. Solo se muestran ubicaciones físicas asignadas en Editar.
   const inv=invAsignado
     ?formatoInvernadero(invAsignado)
-    :(codigoGS?formatoInvernadero(codigoGS):(rawGreenhouse?formatoInvernadero(rawGreenhouse):'—'));
-  const desde=c.calleDesde??c.ubicacion_2??
-    (tunel?(c.PIN_LOCA??c.gsDetalles?.PIN_LOCA):null);
-  const hasta=c.calleHasta??c.ubicacion_3??
-    (tunel?(c.PIN_LOCA??c.gsDetalles?.PIN_LOCA):null);
+    :(rawGreenhouse?formatoInvernadero(rawGreenhouse):
+      (!tunel&&codigoGS?formatoInvernadero(codigoGS):'—'));
+  const tunnelLocation=tunel
+    ?String(c.tunel??c.localizacionTunel??c.gsDetalles?.localizacionTunel??
+      c.PIN_LOCA??c.gsDetalles?.PIN_LOCA??'').trim()
+    :'';
+  const desde=c.calleDesde??c.ubicacion_2??null;
+  const hasta=c.calleHasta??c.ubicacion_3??desde;
   const tramos=Array.isArray(c.tramos)&&c.tramos.length
     ?c.tramos:(tramo?[{desde:tramo.desde,hasta:tramo.hasta}]:[{desde,hasta}]);
   const calles=tramos.map(t=>calleLabel(t?.desde,t?.hasta)).filter(Boolean).join(', ');
-  const calleGS=tunel?Number(c.PIN_LOCA??c.gsDetalles?.PIN_LOCA):NaN;
-  return {inv,calles:calles||(Number.isInteger(calleGS)&&calleGS>0?String(calleGS):'—')};
+  return {inv,calles:calles||'—',tunel:tunnelLocation||'—'};
 }
 function renderControlIdentidadQC(c,estadoWizard=false){
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -7304,14 +7308,23 @@ function renderControlIdentidadQC(c,estadoWizard=false){
 function renderControlDatosQC(c){
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
   const ubicacion=controlQCInfoVisual(c);
+  const esTunel=c.tipo==='tunel';
   const greenhouse=String(ubicacion.inv??'').trim();
   const invernadero=/^invernadero\s*/i.test(greenhouse)
     ?'INV '+greenhouse.replace(/^invernadero\s*/i,'').trim()
     :greenhouse;
+  const tunnel=String(ubicacion.tunel??'—').trim()||'—';
+  const ubicacionFisica=esTunel
+    ?(greenhouse&&greenhouse!=='—'
+      ?'<span><i class="ti ti-building-warehouse" aria-hidden="true"></i> Invernadero: <strong>'+esc(invernadero)+'</strong></span>':'')
+      +(ubicacion.calles&&ubicacion.calles!=='—'
+        ?'<span><i class="ti ti-map-pin" aria-hidden="true"></i> Calle: <strong>'+esc(ubicacion.calles)+'</strong></span>':'')
+    :'<span><i class="ti ti-building-warehouse" aria-hidden="true"></i> Invernadero: <strong>'+esc(invernadero)+'</strong></span>'
+      +'<span><i class="ti ti-map-pin" aria-hidden="true"></i> Calle: <strong>'+esc(ubicacion.calles)+'</strong></span>';
   return '<div class="qc-card-facts qc-card-facts-ordenado">'
     +'<span><i class="ti ti-box" aria-hidden="true"></i> Bandejas declaradas: <strong>'+ (esc(c.numBandejas)||'—')+'</strong></span>'
-    +'<span><i class="ti ti-building-warehouse" aria-hidden="true"></i> Invernadero: <strong>'+esc(invernadero)+'</strong></span>'
-    +'<span><i class="ti ti-map-pin" aria-hidden="true"></i> Calle: <strong>'+esc(ubicacion.calles)+'</strong></span>'
+    +(esTunel?'<span><i class="ti ti-building-warehouse" aria-hidden="true"></i> Túnel: <strong>'+esc(tunnel)+'</strong></span>':'')
+    +ubicacionFisica
     +'</div>';
 }
 /* 1.00. Mismo botón operativo de inspección en Túnel y Carga. */
