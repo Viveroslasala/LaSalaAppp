@@ -28,5 +28,18 @@
   const list=entries(raw,collection).filter(item=>!predicate(item));
   return write(raw,collection,list);
  }
- window.DailyApplicationCells=Object.freeze({entries,write,upsert,remove});
+ function annul(raw,collection,predicate,metadata){
+  const list=entries(raw,collection);
+  let matched=false;
+  const next=list.map(item=>{
+   if(!predicate(item))return item;
+   matched=true;
+   return {...item,...clone(metadata||{}),estadoRegistro:'anulado'};
+  });
+  if(!matched)return null;
+  const base=raw&&typeof raw==='object'?clone(raw):{};
+  const latest=[...next].reverse().find(item=>item?.estadoRegistro!=='anulado')||next[next.length-1];
+  return {...base,...clone(latest),[collection]:next.map(clone)};
+ }
+ window.DailyApplicationCells=Object.freeze({entries,write,upsert,remove,annul});
 })();

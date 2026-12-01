@@ -252,6 +252,11 @@ function setEditing(raw,records){
   }
  }
  originalPanels();updateSeriesUI(false);
+ const cancel=document.getElementById('fm-btn-borrar');
+ if(cancel){
+  cancel.title='Anular la jornada y conservar su histórico';
+  cancel.innerHTML='<i class="ti ti-archive" aria-hidden="true"></i> Anular jornada';
+ }
 }
 
 function editFullLinkedJournal(raw){
@@ -315,10 +320,10 @@ function editFullLinkedJournal(raw){
  // flag edit mode so the header and the protected delete action remain available.
  fmEditContextoOriginal={invId:records[0].inv,dia:day,calles:[...records[0].streets]};
  actualizarAccionesFitoManual();
- // Una jornada Pistola se anula lógicamente, nunca se borra como un tratamiento antiguo.
+ // Todas las jornadas nuevas se anulan lógicamente y conservan su histórico.
  const btnAnular=document.getElementById('fm-btn-borrar');
- if(btnAnular&&raw.tipoTrat==='Pistola'){
-  btnAnular.title='Anular la jornada y conservar su histórico y la tarea vinculada';
+ if(btnAnular){
+  btnAnular.title='Anular la jornada y conservar su histórico';
   btnAnular.innerHTML='<i class="ti ti-archive" aria-hidden="true"></i> Anular jornada';
  }
 }
@@ -479,6 +484,7 @@ function construirConsultaFitoV3(mod){
   const first=j.items[0].raw,parsed=parsearTextoFito(first.texto);
   j.title=parsed.trat||first.texto;
   j.anulada=j.items.every(x=>x.raw.estadoRegistro==='anulado');
+  j.anulacionParcial=!j.anulada&&j.items.some(x=>x.raw.estadoRegistro==='anulado');
   j.dose=parsed.dosis||'';
   j.time=parsed.horario||'';
   j.start=first.inicioSerieISO||dayISO(j.day);
@@ -571,7 +577,7 @@ function construirConsultaFitoV3(mod){
   const printAction=printIssue
     ?'<span title="Edita la jornada para completar este dato" style="display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#8a5d14;background:#fff8e7;border:1px solid #e9d3a0;border-radius:8px;min-height:44px;padding:0 7px">'+printIssue+'</span>'
     :'<button type="button"'+attrs+' onclick="'+printOnclick+'" title="Imprimir parte del tratamiento" style="'+buttonStyle+';width:100%;padding:0 7px;gap:5px"><i class="ti ti-printer" aria-hidden="true"></i> Imprimir parte</button>';
-  const action=row.anulada?'<div style="padding:10px;color:#a32020;background:#fff1f1;border-radius:8px;font-size:12px;font-weight:800">Jornada anulada · histórico conservado</div>':
+  const action=row.anulada?'<div style="padding:10px;color:#a32020;background:#fff1f1;border-radius:8px;font-size:12px;font-weight:800">Jornada anulada · histórico conservado</div>':row.anulacionParcial?'<div role="alert" style="padding:10px;color:#8a4b00;background:#fff5df;border:1px solid #e8ca85;border-radius:8px;font-size:12px;font-weight:800">Anulación parcial · requiere revisión técnica</div>':
    '<button type="button"'+attrs+' onclick="'+editOnclick+'" style="'+buttonStyle+';width:100%;min-width:0;padding:0 12px">'
    +(linkedRow?'Editar jornada':'Editar registro')+'</button>'
    +printAction;
@@ -1112,7 +1118,7 @@ window.borrarFitoManual=async function(){
   if(fitoDirtyCells.size)throw Error('Hay cambios pendientes de sincronizar. Recarga antes de borrar.');
   const originals=context.records||[];
   if(!originals.length)throw Error('No hay celdas originales identificadas.');
-  // Linked records delete an entire daily journal; legacy records delete only the explicitly edited group.
+  // Linked records target the whole daily journal; legacy records lack a safe journal identity.
   const records=(!context.legacy)?seriesCells(context.id).filter(x=>x.raw.jornadaId===context.jornadaId)
     .map(x=>({inv:x.inv,day:x.day,street:x.street,raw:x.raw}))
     : originals.flatMap(x=>x.streets.map(c=>({inv:x.inv,day:x.day,street:c,raw:getFitoCellRaw(x.inv,x.day,c)})));
@@ -1157,56 +1163,47 @@ window.borrarFitoManual=async function(){
     'Jornada anulada; tarea pendiente de conciliación. Consulta Estado de tarea.',conciliado?undefined:'warning');
    return;
   }
-  const affected=new Map(),capture=(inv,day,street)=>{
-   const k=key(inv,day,street);
-   if(!affected.has(k))affected.set(k,{invId:inv,dia:day,calle:street,raw:clone(getFitoCellRaw(inv,day,street))});
-  };
-  records.forEach(x=>capture(x.inv,x.day,x.street));
-  if(!context.legacy){
-   const more=seriesCells(context.id),remaining=more.filter(x=>x.raw.jornadaId!==context.jornadaId);
-   // Protect the immutable global start: it cannot be deleted while subsequent days remain.
-   if(remaining.length && records.some(x=>dayISO(x.day)===context.start))
-    throw Error('No se puede borrar la primera jornada mientras haya continuaciones. Requiere revisión del inicio global.');
-   more.forEach(x=>capture(x.inv,x.day,x.street));
-  }
+  if(context.legacy)
+   throw Error('Este registro histórico no tiene identificador de jornada. No se ha borrado; requiere revisión técnica.');
+  if(records.some(x=>x.raw?.estadoRegistro==='anulado'))
+   throw Error('La jornada ya está anulada. Recarga Plaguicidas para actualizar la vista.');
+  const more=seriesCells(context.id),remaining=more.filter(x=>x.raw.jornadaId!==context.jornadaId);
+  // Keep the existing global treatment start invariant; changing it needs an explicit series correction.
+  if(remaining.length&&records.some(x=>dayISO(x.day)===context.start))
+   throw Error('No se puede anular la jornada de inicio mientras haya continuaciones. Requiere revisión del inicio global.');
   if(!(await confirmarFitoAccionV3({
-    titulo:'Confirmar borrado de tratamiento',
-    detalle:'Se borrarán '+records.length+' calle(s) de '+(context.legacy?'la selección histórica':'la jornada completa')
-     +'\nSolo se eliminarán los registros originales; nunca otras aplicaciones.',
-    accion:'Borrar jornada',destructivo:true
+    titulo:'Anular jornada',
+    detalle:'La jornada dejará de estar activa. Se conservarán el tratamiento, las calles y el histórico de anulación.',
+    accion:'Anular jornada',destructivo:true
    })))return;
-  const undoGroups=new Map();
-  for(const x of affected.values()){
+  const affected=records.map(x=>({invId:x.inv,dia:x.day,calle:x.street,raw:clone(getFitoCellRaw(x.inv,x.day,x.street))}));
+  const byUndo=new Map();
+  affected.forEach(x=>{
    const k=key(x.invId,x.dia,'');
-   if(!undoGroups.has(k))undoGroups.set(k,{invId:x.invId,dia:x.dia,calles:[]});
-   undoGroups.get(k).calles.push(x.calle);
-  }
-  registrarUndoFitoMultiInv([...undoGroups.values()]);
-  records.forEach(x=>context.legacy?setFito(x.inv,x.day,x.street,''):
-   quitarAplicacionFito(x.inv,x.day,x.street,context.jornadaId));
-  if(!context.legacy){
-   const remain=seriesCells(context.id),first=new Map();
-   remain.forEach(x=>{
-    const k=x.inv+'|'+x.street,date=x.raw.fechaJornadaISO||dayISO(x.day);
-    if(!first.has(k)||date<first.get(k))first.set(k,date);
+   if(!byUndo.has(k))byUndo.set(k,{invId:x.invId,dia:x.dia,calles:[]});
+   byUndo.get(k).calles.push(x.calle);
+  });
+  registrarUndoFitoMultiInv([...byUndo.values()]);
+  const fecha=new Date().toISOString();
+  for(const x of records){
+   const raw=getFitoCellRaw(x.inv,x.day,x.street);
+   const next=DailyApplicationCells.annul(raw,'aplicaciones',app=>app?.jornadaId===context.jornadaId,{
+    estadoRegistro:'anulado',anuladaEn:fecha,anuladoPor:currentUser||'—'
    });
-   remain.forEach(x=>{
-    const isFirst=(x.raw.fechaJornadaISO||dayISO(x.day))===first.get(x.inv+'|'+x.street);
-    if(x.raw.primerDia!==isFirst){x.raw.primerDia=isFirst;marcarFitoDirtyCell(x.inv,x.day,x.street);}
-   });
+   if(!next)throw Error('No se pudo identificar la aplicación que se iba a anular. No se ha confirmado el cambio.');
+   fitoData[x.inv][x.day][x.street]=next;
+   marcarFitoDirtyCell(x.inv,x.day,x.street);
   }
   completarUndoFitoParaTodosGrupos();
-  const removed=[...new Map(records.map(x=>[key(x.inv,x.day,x.street),x])).values()];
-  const deletions=removed.map(x=>({invId:x.inv,dia:x.day,calles:[x.street]}));
-  const saved=await saveFitoPatch(deletions,[...affected.values()]);
+  const saved=await saveFitoPatch([],affected);
   if(!saved.ok){
    st.uncertain=true;
-   showToast('Borrado sin confirmar. No repitas: recarga y verifica los datos.');
+   showToast('Anulación sin confirmar. No repitas: recarga y verifica el estado.','warning');
    return;
   }
   document.getElementById('fito-manual-overlay').style.display='none';
   if(fitoInvSel)renderFitoGrid(fitoInvSel);
-  showToast('✓ '+(context.legacy?'Selección histórica':'Jornada')+' borrada: '+records.length+' calles.');
+  showToast('✓ Jornada anulada; histórico conservado.');
  }catch(e){showToast(String(e?.message||e));}
  finally{st.busy=false;}
 };
