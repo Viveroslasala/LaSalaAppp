@@ -7178,8 +7178,13 @@ function qcUbicacionesFichaPartida(c){
 function controlQCInfoVisual(c){
   const tunel=c.tipo==='tunel';
   const preinjerto=c.tipo==='preinjerto_patron'||c.tipo==='preinjerto_variedad';
-  const tramo=tunel?calleTramoDeTunel(c):(preinjerto?null:calleTramoDeCarga(c));
   const correction=c.edicionQC?.campos&&typeof c.edicionQC.campos==='object'?c.edicionQC.campos:{};
+  // El histórico se escribe al asignar/modificar ubicación desde Editar.
+  // Los campos planos heredados sin ese historial no son asignaciones manuales.
+  const manualTunnelLocation=tunel&&Array.isArray(c.historialUbicaciones)&&
+    c.historialUbicaciones.length>0;
+  const tramo=tunel?(manualTunnelLocation?calleTramoDeTunel(c):null):
+    (preinjerto?null:calleTramoDeCarga(c));
   const legacyRawLocation=Object.prototype.hasOwnProperty.call(correction,'PAR_CAS')||
     Object.prototype.hasOwnProperty.call(correction,'PAR_UBIC');
   const calleLabel=(desde,hasta)=>{
@@ -7243,10 +7248,12 @@ function controlQCInfoVisual(c){
     return {inv:'—',calles:'—'};
   }
   const codigoGS=String(c.PAR_CAS??c.gsDetalles?.PAR_CAS??'').trim();
-  const invAsignado=String((tunel?c.invId:tramo?.invId)||c.invId||
-    c.idInvernadero||c.gsDetalles?.idInvernadero||'').trim();
-  const rawGreenhouse=String(c.invernadero||c.gsDetalles?.invernadero||
-    (tunel?'':c.invernaderosGS)||'').trim();
+  const invAsignado=String(tunel
+    ?(manualTunnelLocation?c.invId:'')
+    :(tramo?.invId||c.invId||c.idInvernadero||c.gsDetalles?.idInvernadero||'')).trim();
+  const rawGreenhouse=String(tunel
+    ?(manualTunnelLocation?c.invernadero:'')
+    :(c.invernadero||c.gsDetalles?.invernadero||c.invernaderosGS||'')).trim();
   const formatoInvernadero=value=>{
     const raw=String(value??'').trim();
     const upper=raw.toUpperCase();
@@ -7267,10 +7274,14 @@ function controlQCInfoVisual(c){
     ?String(c.tunel??c.localizacionTunel??c.gsDetalles?.localizacionTunel??
       c.PIN_LOCA??c.gsDetalles?.PIN_LOCA??'').trim()
     :'';
-  const desde=c.calleDesde??c.ubicacion_2??null;
-  const hasta=c.calleHasta??c.ubicacion_3??desde;
-  const tramos=Array.isArray(c.tramos)&&c.tramos.length
-    ?c.tramos:(tramo?[{desde:tramo.desde,hasta:tramo.hasta}]:[{desde,hasta}]);
+  const desde=tunel
+    ?(manualTunnelLocation?(c.calleDesde??c.ubicacion_2??null):null)
+    :(c.calleDesde??c.ubicacion_2??null);
+  const hasta=tunel
+    ?(manualTunnelLocation?(c.calleHasta??c.ubicacion_3??desde):null)
+    :(c.calleHasta??c.ubicacion_3??desde);
+  const tramos=Array.isArray(c.tramos)&&c.tramos.length&&(!tunel||manualTunnelLocation)
+    ?c.tramos:(tramo?[{desde:tramo.desde,hasta:tramo.hasta}]:(tunel?[]:[{desde,hasta}]));
   const calles=tramos.map(t=>calleLabel(t?.desde,t?.hasta)).filter(Boolean).join(', ');
   return {inv,calles:calles||'—',tunel:tunnelLocation||'—'};
 }
