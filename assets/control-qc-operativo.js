@@ -38,7 +38,7 @@
     ['grosor','Grosor',[['ok','OK'],['fino','Fino'],['grueso','Grueso']]],
     ['firmeza','Firmeza',[['ok','OK'],['duro','Duro'],['tierno','Tierno']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
-    ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oído'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]],
     ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
   ];
   const CATS_PREINJERTO_PATRON=[
@@ -75,7 +75,7 @@
       picked.some(k=>k!=='ok'&&k!=='noEvaluada');
   });
   // Todos los bloques computables pesan igual. Segado y raíces en punto de
-  // injerto quedan fuera; Plagas y Enfermedades son bloques independientes.
+  // injerto quedan fuera; Plagas, Enfermedades y Quemaduras son bloques independientes.
   function suggestedGlobal(){
     if(!active)return 0;
     const computable=CATS.filter(([cat])=>cat!=='segado'&&cat!=='raicesInjerto');
