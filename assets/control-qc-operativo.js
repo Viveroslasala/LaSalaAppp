@@ -51,6 +51,7 @@
   [...CATS_TUNEL,...CATS_CARGA_BASE,...CATS_CARGA_NORMAL,CAT_FIRMEZA].forEach(cat=>cat[2].push(['noEvaluada','No evaluada']));
   const HEALTH_KEYS=['enfermedad1','enfermedad2','enfermedad3','enfermedad4'];
   const isDisease=k=>HEALTH_KEYS.includes(k);
+   const validQcPercent=n=>Number.isInteger(n)&&n>=0&&n<=100&&(n===0||n===1||n===5||n%10===0);
   const isMultiCategory=cat=>['sanidad','plagas','enfermedades'].includes(cat);
   const isPercentOption=(cat,key)=>key!=='noEvaluada'&&
     (cat==='sanidad'?isDisease(key):['plagas','enfermedades'].includes(cat)&&key!=='ok');
@@ -66,39 +67,40 @@
       cat==='segado'?picked.includes('noSegado'):
       picked.some(k=>k!=='ok'&&k!=='noEvaluada');
   });
-  // Cada bloque evaluado pesa igual. Carga incorpora Firmeza desde el corte de producción;
-  // Sanidad participa una sola vez, aunque haya varias enfermedades.
-  function roundBlocksToTens(invalidBlocks,totalBlocks){
-    if(!totalBlocks)return 0;
-    const tenths=invalidBlocks*10;
-    const lower=Math.floor(tenths/totalBlocks);
-    const remainder=tenths%totalBlocks;
-    // Redondeo a decenas: los empates exactos (5) bajan; solo >5 sube.
-    return (lower+(remainder*2>totalBlocks?1:0))*10;
-  }
+  // Todos los bloques computables pesan igual. Segado y raíces en punto de
+  // injerto quedan fuera; Plagas y Enfermedades son bloques independientes.
   function suggestedGlobal(){
     if(!active)return 0;
-    let invalidBlocks=0,activeCount=0;
-    for(const [cat] of CATS){
+    const computable=CATS.filter(([cat])=>cat!=='segado'&&cat!=='raicesInjerto');
+    let invalidPercent=0;
+    for(const [cat] of computable){
       const wrap=active.querySelector('[data-qco-cat="'+cat+'"]');
       const picked=selectedOf(wrap);
-      if(cat==='raicesInjerto'&&!picked.length)continue;
-      activeCount++;
-      // Plagas y enfermedades pesan como un bloque cada una, aunque se marquen varias opciones.
-      if(isMultiCategory(cat)&&picked.some(k=>isPercentOption(cat,k)))invalidBlocks++;
-      else if(cat==='raicesInjerto'&&picked.includes('si'))invalidBlocks++;
-      else if(cat==='flores'&&picked.includes('si'))invalidBlocks++;
-      else if(!['sanidad','plagas','enfermedades','raicesInjerto','flores'].includes(cat)&&
-        (cat==='segado'?picked.includes('noSegado'):picked.some(k=>k!=='ok'&&k!=='noEvaluada')))invalidBlocks++;
+      if(isMultiCategory(cat)){
+        // La suma de incidencias representa el porcentaje inválido de este bloque.
+        invalidPercent+=sumHealth(wrap);
+      }else if(cat==='flores'?picked.includes('si'):
+        picked.some(k=>k!=='ok'&&k!=='noEvaluada')){
+        invalidPercent+=100;
+      }
     }
-    return roundBlocksToTens(invalidBlocks,activeCount);
+    return computable.length?Math.floor(invalidPercent/computable.length):0;
+  }
+  function setPercentOption(selector,value){
+    const text=String(value);
+    if(!Array.from(selector.options).some(option=>option.value===text)){
+      const option=node('option',text+' %');option.value=text;
+      const before=Array.from(selector.options).find(item=>Number(item.value)>Number(value));
+      selector.insertBefore(option,before||null);
+    }
+    selector.value=text;
   }
   // El usuario puede cambiar el total calculado; no se recalcula al restaurar
   // ni al guardar, solo al editar algún estado o porcentaje de enfermedad.
   function syncGlobal(recalculate=false){
     if(!active)return;
     const selector=active.querySelector('.qco-global-percent');
-    if(recalculate)selector.value=String(suggestedGlobal());
+    if(recalculate)setPercentOption(selector,suggestedGlobal());
     if(!hasProblems()){
       selector.value='0';selector.disabled=true;
     }else selector.disabled=loading||writing;
@@ -113,7 +115,7 @@
   }
   function changeDiseasePercent(picker){
     const previous=Number(picker.dataset.previous||10);
-    if(sumHealth(active)>100){
+    if(sumHealth(picker.closest('.qco-cat'))>100){
       picker.value=String(previous);
       const category=picker.closest('.qco-cat')?.querySelector('legend')?.textContent||'Incidencias';
       report(category+': la suma de porcentajes no puede superar el 100 %.','error');
@@ -471,7 +473,7 @@
         for(const key of categoryOptions.map(([key])=>key).filter(k=>isPercentOption(cat,k))){
           const picker=wrap.querySelector('.qco-health-row[data-option="'+key+'"] .qco-disease-select');
           const n=Number(details[key]);
-          picker.value=incidents.includes(key)&&Number.isInteger(n)&&n>=10?String(n):'0';
+          picker.value=incidents.includes(key)&&validQcPercent(n)&&n>0?String(n):'0';
           picker.dataset.previous=picker.value==='0'?'10':picker.value;
         }
         if(incidents.length&&(!savedV5||!saved?.categorias?.[cat]?.[property]))
@@ -479,7 +481,7 @@
       }
      }
     const global=saved?.porcentajeInvalidasGlobal;
-    aggregate.value=savedV5&&Number.isInteger(global)?String(global):'0';
+    setPercentOption(aggregate,savedV5&&Number.isInteger(global)?global:0);
     savedMeasurement=saved;lastTotal=total;loading=false;
     restorePercentControls();
     // Históricos no poseen un global unificado: proponer el nuevo cálculo sin avisos.
@@ -533,7 +535,7 @@
       cat==='raicesInjerto'?k==='si':cat==='flores'?k==='si':
       isMultiCategory(cat)?isPercentOption(cat,k):
       cat==='segado'?k==='noSegado':k!=='ok'&&k!=='noEvaluada'));
-    if(!Number.isInteger(global)||global<0||global>100||global%10!==0||
+    if(!Number.isInteger(global)||global<0||global>100||
        !hasIssue&&global!==0)
       errors.push('Porcentaje global incorrecto.');
      for(const [cat,name,opts] of CATS){
@@ -548,7 +550,7 @@
         const details=v.categorias[cat][percentProperty(cat)];
         if(a.includes('ok')&&a.length!==1)errors.push(name+': OK no puede combinarse con incidencias.');
         if(Object.keys(details).length!==incidences.length||
-           incidences.some(k=>!Number.isInteger(details[k])||details[k]<10||details[k]>100||details[k]%10!==0))
+           incidences.some(k=>!validQcPercent(details[k])||details[k]===0))
           errors.push(name+': comprueba el porcentaje de cada incidencia.');
         if(incidences.reduce((n,k)=>n+details[k],0)>100)errors.push(name+': la suma de incidencias supera el 100 %.');
       }else if(a.length!==1&&!(cat==='raicesInjerto'&&a.length===0))
@@ -836,7 +838,7 @@
           row.append(labelEl);
           const picker=node('select',null,'qco-disease-select');
           picker.setAttribute('aria-label',label+' · porcentaje');
-          for(let n=0;n<=100;n+=10){const o=node('option',n+' %');o.value=String(n);picker.append(o);}
+          for(const n of [0,1,5,...Array.from({length:10},(_,i)=>(i+1)*10)]){const o=node('option',n+' %');o.value=String(n);picker.append(o);}
           picker.value='0';picker.disabled=true;picker.dataset.previous='10';
           picker.addEventListener('change',()=>changeDiseasePercent(picker));
           row.append(picker);
@@ -851,7 +853,7 @@
     const summary=node('div',null,'qco-global-row');
     const percent=node('select',null,'qco-global-percent');percent.disabled=true;
     percent.setAttribute('aria-label','Porcentaje global de inválidas de la evaluación completa');
-    for(let n=0;n<=100;n+=10){const op=node('option',n+' %');op.value=String(n);percent.append(op);}
+    for(const n of [0,1,5,...Array.from({length:10},(_,i)=>(i+1)*10)]){const op=node('option',n+' %');op.value=String(n);percent.append(op);}
     percent.addEventListener('change',()=>{report('','');updateIndicatorVisibility();});
     summary.append(node('span','Inválidas · Total evaluación'),percent);
     globalRow.append(summary);
