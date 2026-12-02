@@ -386,11 +386,12 @@
     const wrap=box.closest('.qco-cat'),cat=wrap.dataset.qcoCat;
     if(box.checked){
       if(isMultiCategory(cat)){
-        if(box.value==='ok'){
+        const goodOption=cat==='quemadurasHojas'?'no':'ok';
+        if(box.value===goodOption){
           wrap.querySelectorAll('input[type="checkbox"]').forEach(other=>{if(other!==box)other.checked=false;});
           for(const selector of wrap.querySelectorAll('.qco-disease-select'))selector.value='0';
         }else if(isPercentOption(cat,box.value)){
-          const other=wrap.querySelector('input[value="ok"]');if(other)other.checked=false;
+          const other=wrap.querySelector('input[value="'+goodOption+'"]');if(other)other.checked=false;
           const picker=box.closest('.qco-health-row').querySelector('.qco-disease-select');
           picker.value='10';
           if(sumHealth(wrap)>100){
@@ -547,7 +548,7 @@
       if(isMultiCategory(cat)){
         const incidences=a.filter(k=>isPercentOption(cat,k));
         const details=v.categorias[cat][percentProperty(cat)];
-        if(a.includes('ok')&&a.length!==1)errors.push(name+': OK no puede combinarse con incidencias.');
+        if((a.includes('ok')&&a.length!==1)||(cat==='quemadurasHojas'&&a.includes('no')&&a.length!==1))errors.push(name+': No/OK no puede combinarse con incidencias.');
         if(Object.keys(details).length!==incidences.length||
            incidences.some(k=>!validQcPercent(details[k])||details[k]===0))
           errors.push(name+': comprueba el porcentaje de cada incidencia.');
