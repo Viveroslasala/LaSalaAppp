@@ -9,6 +9,7 @@
     ['tamano','Tamaño',[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
     ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
     ['flores','Flores',[['ok','No'],['si','Sí']]],
     ['raices','Raíces',[['ok','OK'],['pocaRaiz','Poca raíz'],['raizVieja','Raíz vieja']]],
     ['raicesInjerto','Raíces en punto de injerto',[['si','Sí'],['no','No']]]
@@ -18,6 +19,7 @@
     ['tamano','Tamaño',[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
     ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
     ['flores','Flores',[['ok','No'],['si','Sí']]],
     ['raices','Raíces',[['ok','OK'],['pocaRaiz','Poca raíz'],['raizVieja','Raíz vieja']]]
   ];
@@ -26,6 +28,7 @@
     ['tamano','Tamaño',[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
     ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
     ['flores','Flores',[['ok','No'],['si','Sí']]],
     ['raices','Raíces',[['ok','OK'],['pocaRaiz','Poca raíz'],['raizVieja','Raíz vieja']]]
   ];
@@ -35,7 +38,8 @@
     ['grosor','Grosor',[['ok','OK'],['fino','Fino'],['grueso','Grueso']]],
     ['firmeza','Firmeza',[['ok','OK'],['duro','Duro'],['tierno','Tierno']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
-    ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]]
+    ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oído'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
   ];
   const CATS_PREINJERTO_PATRON=[
     ['grosor','Grosor',[['ok','OK'],['fino','Fino'],['grueso','Grueso']]],
@@ -43,6 +47,7 @@
     ['segado','Segado',[['segado','Segado'],['noSegado','No segado']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
     ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
     ['raices','Raíces',[['ok','OK'],['pocaRaiz','Poca raíz'],['raizVieja','Raíz vieja']]]
   ];
   const CAT_FIRMEZA=['firmeza','Firmeza',[['ok','OK'],['duro','Duro'],['tierno','Tierno']]];
@@ -54,9 +59,9 @@
    const validQcPercent=n=>Number.isInteger(n)&&n>=0&&n<=100&&(n===0||n===1||n===5||n%10===0);
    const QC_PERCENT_STEPS=[0,1,5,...Array.from({length:10},(_,i)=>(i+1)*10)];
    const floorQcPercent=value=>QC_PERCENT_STEPS.reduce((best,n)=>n<=value?n:best,0);
-  const isMultiCategory=cat=>['sanidad','plagas','enfermedades'].includes(cat);
+  const isMultiCategory=cat=>['sanidad','plagas','enfermedades','quemadurasHojas'].includes(cat);
   const isPercentOption=(cat,key)=>key!=='noEvaluada'&&
-    (cat==='sanidad'?isDisease(key):['plagas','enfermedades'].includes(cat)&&key!=='ok');
+    (cat==='sanidad'?isDisease(key):cat==='quemadurasHojas'?key==='si':['plagas','enfermedades'].includes(cat)&&key!=='ok');
   const percentProperty=cat=>cat==='sanidad'?'porcentajesEnfermedades':'porcentajesIncidencias';
   const selectedOf=wrap=>Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked')).map(b=>b.value);
   const sumHealth=wrap=>Array.from(wrap.querySelectorAll('.qco-disease-select')).reduce((n,p)=>
@@ -432,7 +437,7 @@
         else{
           const legacy=old?Object.keys(old).filter(k=>Number(old[k])>0):[];
           chosen=legacy.length?legacy:
-            (record?.tipo==='preinjerto_patron'&&cat==='segado'?['segado']:['ok']);
+            (cat==='quemadurasHojas'?['no']:record?.tipo==='preinjerto_patron'&&cat==='segado'?['segado']:['ok']);
         }
       }
       chosen=normalizeOptions(cat,chosen);
@@ -448,7 +453,7 @@
         const defectKeys=chosen.filter(k=>isPercentOption(cat,k));
         if(chosen.includes('enferma')&&cat==='sanidad'){
           issue='Sanidad histórica «Enferma» sin diagnóstico. Selecciona la enfermedad real.';chosen=[];
-        }else if(chosen.includes('ok')&&defectKeys.length){
+        }else if((chosen.includes('ok')||cat==='quemadurasHojas'&&chosen.includes('no'))&&defectKeys.length){
           issue=(CATS.find(([key])=>key===cat)?.[1]||cat)+': OK e incidencias no son compatibles.';chosen=[];
         }
       }else if(chosen.length>1){
@@ -479,7 +484,7 @@
     savedMeasurement=saved;lastTotal=total;loading=false;
     restorePercentControls();
     // Históricos no poseen un global unificado: proponer el nuevo cálculo sin avisos.
-    if(!savedV5)syncGlobal(true);
+    syncGlobal(true);
     initialSnapshot=JSON.stringify(snapshot());
     original=saved?initialSnapshot:'';
     updateIndicatorVisibility();report('','');
