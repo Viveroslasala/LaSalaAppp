@@ -72,7 +72,7 @@ function validQty(v){
 function validQcPercent(v,allowZero=true){
   return Number.isInteger(v)&&v>=0&&v<=100&&(v===0?allowZero:v===1||v===5||v%10===0);
 }
-function validPercentRange(v){return Number.isInteger(v)&&v>=0&&v<=100;}
+
 function validateMeasurements(input){
   if(!validQty(input.bandejasInspeccionadas))throw httpError(400,'INVALID_INSPECTED');
   const value=input.mediciones;
@@ -221,7 +221,7 @@ function validateEvaluationV5(input,options=OPTIONS){
      Object.keys(source).sort().join('|')!==Object.keys(options).sort().join('|'))
     throw httpError(400,'INVALID_MEASUREMENTS');
   const total=input.porcentajeInvalidasGlobal;
-  if(!validPercentRange(total))
+  if(!validQcPercent(total))
     throw httpError(400,'INVALID_GLOBAL_PERCENT');
   const clean={};let hasIssue=false;
   for(const [cat,allowed] of Object.entries(options)){
@@ -300,7 +300,7 @@ function validateEvaluationV8(input){
       cat==='flores'?k==='si':k!=='ok'&&k!=='noEvaluada'));
   const graftHasIssue=root.opciones.includes('si');
   const global=input.porcentajeInvalidasGlobal;
-  if(!validPercentRange(global))
+  if(!validQcPercent(global))
     throw httpError(400,'INVALID_GLOBAL_PERCENT');
   const checked=validateEvaluationV5({...input,bandejasInspeccionadas:1,
     categorias:baseCategories,porcentajeInvalidasGlobal:baseHasIssue?global:0},baseOptions);
@@ -319,7 +319,7 @@ function validateEvaluationV9(input){
      Object.keys(source).sort().join('|')!==Object.keys(options).sort().join('|'))
     throw httpError(400,'INVALID_MEASUREMENTS');
   const global=input.porcentajeInvalidasGlobal;
-  if(!validPercentRange(global))
+  if(!validQcPercent(global))
     throw httpError(400,'INVALID_GLOBAL_PERCENT');
   const clean={};let hasIssue=false;
   for(const [cat,allowed] of Object.entries(options)){
@@ -390,7 +390,7 @@ function validateEvaluationV10(input){
      Object.keys(source).sort().join('|')!==Object.keys(options).sort().join('|'))
     throw httpError(400,'INVALID_MEASUREMENTS');
   const global=input.porcentajeInvalidasGlobal;
-  if(!validPercentRange(global))
+  if(!validQcPercent(global))
     throw httpError(400,'INVALID_GLOBAL_PERCENT');
   const clean={};let hasIssue=false;
   for(const [cat,allowed] of Object.entries(options)){
