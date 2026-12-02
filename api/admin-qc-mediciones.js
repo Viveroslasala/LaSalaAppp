@@ -23,13 +23,15 @@ const OPTIONS_PREINJERTO_VARIEDAD=Object.freeze({
   color:['verde','amarillo','verdeClaro','ok'],tamano:['grande','pequeno','ok'],
   grosor:['fino','ok','grueso'],firmeza:['ok','duro','tierno'],
   plagas:['ok','tuta','minador','pulgon','oruga','trips'],
-  enfermedades:['ok','alternaria','mildiu','oidio','botrytis','didymella']
+  enfermedades:['ok','alternaria','mildiu','oidio','botrytis','didymella'],
+  quemadurasHojas:['no','si']
 });
 const OPTIONS_PREINJERTO_PATRON=Object.freeze({
   grosor:['fino','ok','grueso'],firmeza:['ok','duro','tierno'],
   segado:['segado','noSegado'],
   plagas:['ok','tuta','minador','pulgon','oruga','trips'],
   enfermedades:['ok','alternaria','mildiu','oidio','botrytis','didymella'],
+  quemadurasHojas:['no','si'],
   raices:['pocaRaiz','ok','raizVieja']
 });
 function categoryIssue(category,values,total){
@@ -323,7 +325,7 @@ function validateEvaluationV9(input){
     throw httpError(400,'INVALID_GLOBAL_PERCENT');
   const clean={};let hasIssue=false;
   for(const [cat,allowed] of Object.entries(options)){
-    const item=source[cat],multi=cat==='plagas'||cat==='enfermedades';
+    const item=source[cat],multi=cat==='plagas'||cat==='enfermedades'||cat==='quemadurasHojas';
     const expected=multi?'opciones|porcentajesIncidencias':'opciones';
     if(!item||typeof item!=='object'||Array.isArray(item)||
        Object.keys(item).sort().join('|')!==expected)
@@ -333,8 +335,9 @@ function validateEvaluationV9(input){
        opts.some(k=>!allowed.includes(k)))
       throw httpError(400,'INVALID_MEASUREMENTS');
     if(multi){
-      if(opts.includes('ok')&&opts.length!==1)throw httpError(400,'CATEGORY_EXCLUSIVE');
-      const incidences=opts.filter(k=>k!=='ok');
+      const normal=cat==='quemadurasHojas'?'no':'ok';
+      if(opts.includes(normal)&&opts.length!==1)throw httpError(400,'CATEGORY_EXCLUSIVE');
+      const incidences=opts.filter(k=>k!==normal);
       if(incidences.length){
         hasIssue=true;
         const details=item.porcentajesIncidencias;
@@ -373,6 +376,7 @@ function validateEvaluationV10(input){
     tamano:['ok','grande','pequeno'],
     plagas:['ok','tuta','minador','pulgon','oruga','trips'],
     enfermedades:['ok','alternaria','mildiu','oidio','botrytis','didymella'],
+    quemadurasHojas:['no','si'],
     flores:['ok','si'],
     raices:['ok','pocaRaiz','raizVieja']
   };
@@ -394,7 +398,7 @@ function validateEvaluationV10(input){
     throw httpError(400,'INVALID_GLOBAL_PERCENT');
   const clean={};let hasIssue=false;
   for(const [cat,allowed] of Object.entries(options)){
-    const item=source[cat],multi=cat==='plagas'||cat==='enfermedades';
+    const item=source[cat],multi=cat==='plagas'||cat==='enfermedades'||cat==='quemadurasHojas';
     const expected=multi?'opciones|porcentajesIncidencias':'opciones';
     if(!item||typeof item!=='object'||Array.isArray(item)||
        Object.keys(item).sort().join('|')!==expected)
@@ -407,9 +411,9 @@ function validateEvaluationV10(input){
        (!opts.length&&cat!=='raicesInjerto'))
       throw httpError(400,'INVALID_MEASUREMENTS');
     if(multi){
-      if((opts.includes('ok')||opts.includes('noEvaluada'))&&opts.length!==1)
+      if((opts.includes('ok')||opts.includes('noEvaluada')||(cat==='quemadurasHojas'&&opts.includes('no')))&&opts.length!==1)
         throw httpError(400,'CATEGORY_EXCLUSIVE');
-      const affected=opts.filter(k=>k!=='ok'&&k!=='noEvaluada');
+      const affected=opts.filter(k=>k!=='ok'&&k!=='noEvaluada'&&!(cat==='quemadurasHojas'&&k==='no'));
       const details=item.porcentajesIncidencias;
       if(!details||typeof details!=='object'||Array.isArray(details)||
          Object.keys(details).length!==affected.length||
@@ -429,7 +433,7 @@ function validateEvaluationV10(input){
     }else{
       if(opts.length>1)throw httpError(400,'CATEGORY_EXCLUSIVE');
       const choice=opts[0];
-      if(choice&&choice!=='ok'&&choice!=='noEvaluada'&&
+      if(choice&&choice!=='ok'&&choice!=='noEvaluada'&&!(cat==='quemadurasHojas'&&choice==='no')&&
          (cat==='flores'||cat==='raicesInjerto'?choice==='si':true))
         hasIssue=true;
       clean[cat]={opciones:opts};
