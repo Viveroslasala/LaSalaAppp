@@ -52,6 +52,8 @@
   const HEALTH_KEYS=['enfermedad1','enfermedad2','enfermedad3','enfermedad4'];
   const isDisease=k=>HEALTH_KEYS.includes(k);
    const validQcPercent=n=>Number.isInteger(n)&&n>=0&&n<=100&&(n===0||n===1||n===5||n%10===0);
+   const QC_PERCENT_STEPS=[0,1,5,...Array.from({length:10},(_,i)=>(i+1)*10)];
+   const floorQcPercent=value=>QC_PERCENT_STEPS.reduce((best,n)=>n<=value?n:best,0);
   const isMultiCategory=cat=>['sanidad','plagas','enfermedades'].includes(cat);
   const isPercentOption=(cat,key)=>key!=='noEvaluada'&&
     (cat==='sanidad'?isDisease(key):['plagas','enfermedades'].includes(cat)&&key!=='ok');
@@ -86,21 +88,13 @@
     }
     return computable.length?Math.floor(invalidPercent/computable.length):0;
   }
-  function setPercentOption(selector,value){
-    const text=String(value);
-    if(!Array.from(selector.options).some(option=>option.value===text)){
-      const option=node('option',text+' %');option.value=text;
-      const before=Array.from(selector.options).find(item=>Number(item.value)>Number(value));
-      selector.insertBefore(option,before||null);
-    }
-    selector.value=text;
-  }
+
   // El usuario puede cambiar el total calculado; no se recalcula al restaurar
   // ni al guardar, solo al editar algún estado o porcentaje de enfermedad.
   function syncGlobal(recalculate=false){
     if(!active)return;
     const selector=active.querySelector('.qco-global-percent');
-    if(recalculate)setPercentOption(selector,suggestedGlobal());
+    if(recalculate)selector.value=String(floorQcPercent(suggestedGlobal()));
     if(!hasProblems()){
       selector.value='0';selector.disabled=true;
     }else selector.disabled=loading||writing;
@@ -481,7 +475,7 @@
       }
      }
     const global=saved?.porcentajeInvalidasGlobal;
-    setPercentOption(aggregate,savedV5&&Number.isInteger(global)?global:0);
+    aggregate.value=String(floorQcPercent(savedV5&&Number.isInteger(global)?global:0));
     savedMeasurement=saved;lastTotal=total;loading=false;
     restorePercentControls();
     // Históricos no poseen un global unificado: proponer el nuevo cálculo sin avisos.
@@ -535,7 +529,7 @@
       cat==='raicesInjerto'?k==='si':cat==='flores'?k==='si':
       isMultiCategory(cat)?isPercentOption(cat,k):
       cat==='segado'?k==='noSegado':k!=='ok'&&k!=='noEvaluada'));
-    if(!Number.isInteger(global)||global<0||global>100||
+    if(!validQcPercent(global)||
        !hasIssue&&global!==0)
       errors.push('Porcentaje global incorrecto.');
      for(const [cat,name,opts] of CATS){
