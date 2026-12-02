@@ -69,6 +69,9 @@ function validRef(source){
 function validQty(v){
   return Number.isSafeInteger(v)&&v>0&&v<=10000000;
 }
+function validQcPercent(v,allowZero=true){
+  return Number.isInteger(v)&&v>=0&&v<=100&&(v===0?allowZero:v===1||v===5||v%10===0);
+}
 function validateMeasurements(input){
   if(!validQty(input.bandejasInspeccionadas))throw httpError(400,'INVALID_INSPECTED');
   const value=input.mediciones;
@@ -110,7 +113,7 @@ function validateCategorias(input){
     const opts=item.opciones,pct=item.porcentajeInvalidas;
     if(!Array.isArray(opts)||!opts.length||new Set(opts).size!==opts.length||
        opts.some(o=>![...allowed.filter(o=>cat!=='flores'||o!=='no'),'noEvaluada'].includes(o))||
-       !Number.isInteger(pct)||pct<0||pct>100||pct%10!==0)
+       !validQcPercent(pct))
       throw httpError(400,'INVALID_MEASUREMENTS');
     if(opts.includes('noEvaluada')&&opts.length!==1)throw httpError(400,'INVALID_MEASUREMENTS');
     if(opts.length===1){
@@ -143,7 +146,7 @@ function validateDiseaseCategorias(input){
       [...allowed.filter(o=>cat!=='flores'||o!=='no'),'noEvaluada'];
     if(!Array.isArray(opts)||!opts.length||new Set(opts).size!==opts.length||
        opts.some(o=>!choices.includes(o))||
-       !Number.isInteger(pct)||pct<0||pct>100||pct%10!==0)
+       !validQcPercent(pct))
        throw httpError(400,'INVALID_MEASUREMENTS');
     if(opts.includes('noEvaluada')&&opts.length!==1)throw httpError(400,'INVALID_MEASUREMENTS');
     if(!sanidad){
@@ -162,7 +165,7 @@ function validateDiseaseCategorias(input){
     let sum=0;
     for(const key of diseases){
       const n=details[key];
-      if(!Number.isInteger(n)||n<10||n>100||n%10!==0)
+      if(!Number.isInteger(n)||!validQcPercent(n,false))
         throw httpError(400,'INVALID_DISEASE_PERCENT');
       sum+=n;
     }
@@ -194,14 +197,14 @@ function validateGlobalCategorias(input){
       [...allowed.filter(o=>cat!=='flores'||o!=='no'),'noEvaluada'];
     if(!Array.isArray(opts)||opts.length===0||new Set(opts).size!==opts.length||
        opts.some(o=>!choices.includes(o))||
-       !Number.isInteger(pct)||pct<0||pct>100||pct%10!==0)
+       !validQcPercent(pct))
       throw httpError(400,'INVALID_MEASUREMENTS');
     const exclusive=opts.includes('ok')||opts.includes('noEvaluada');
     if(exclusive&&opts.length!==1)throw httpError(400,'CATEGORY_EXCLUSIVE');
     if(cat!=='sanidad'&&opts.length!==1)throw httpError(400,'CATEGORY_EXCLUSIVE');
     if(exclusive){
       if(pct!==0)throw httpError(400,'INVALID_PERCENT');
-    }else if(pct<10){
+    }else if(!validQcPercent(pct,false)){
       throw httpError(400,'INVALID_PERCENT');
     }
     clean[cat]={opciones:opts,porcentajeInvalidas:pct};
@@ -217,7 +220,7 @@ function validateEvaluationV5(input,options=OPTIONS){
      Object.keys(source).sort().join('|')!==Object.keys(options).sort().join('|'))
     throw httpError(400,'INVALID_MEASUREMENTS');
   const total=input.porcentajeInvalidasGlobal;
-  if(!Number.isInteger(total)||total<0||total>100||total%10!==0)
+  if(!validQcPercent(total))
     throw httpError(400,'INVALID_GLOBAL_PERCENT');
   const clean={};let hasIssue=false;
   for(const [cat,allowed] of Object.entries(options)){
@@ -247,7 +250,7 @@ function validateEvaluationV5(input,options=OPTIONS){
     for(const key of affected){
       const pct=details[key];
       if(!SANIDAD_DISEASE_KEYS.includes(key)||!Number.isInteger(pct)||
-         pct<10||pct>100||pct%10!==0)
+         !validQcPercent(pct,false))
         throw httpError(400,'INVALID_DISEASE_PERCENT');
       cleaned[key]=pct;diseaseSum+=pct;
     }
@@ -296,7 +299,7 @@ function validateEvaluationV8(input){
       cat==='flores'?k==='si':k!=='ok'&&k!=='noEvaluada'));
   const graftHasIssue=root.opciones.includes('si');
   const global=input.porcentajeInvalidasGlobal;
-  if(!Number.isInteger(global)||global<0||global>100||global%10!==0)
+  if(!validQcPercent(global))
     throw httpError(400,'INVALID_GLOBAL_PERCENT');
   const checked=validateEvaluationV5({...input,bandejasInspeccionadas:1,
     categorias:baseCategories,porcentajeInvalidasGlobal:baseHasIssue?global:0},baseOptions);
@@ -315,7 +318,7 @@ function validateEvaluationV9(input){
      Object.keys(source).sort().join('|')!==Object.keys(options).sort().join('|'))
     throw httpError(400,'INVALID_MEASUREMENTS');
   const global=input.porcentajeInvalidasGlobal;
-  if(!Number.isInteger(global)||global<0||global>100||global%10!==0)
+  if(!validQcPercent(global))
     throw httpError(400,'INVALID_GLOBAL_PERCENT');
   const clean={};let hasIssue=false;
   for(const [cat,allowed] of Object.entries(options)){
@@ -341,7 +344,7 @@ function validateEvaluationV9(input){
         let sum=0;
         for(const key of incidences){
           const pct=details[key];
-          if(!Number.isInteger(pct)||pct<10||pct>100||pct%10!==0)
+          if(!Number.isInteger(pct)||!validQcPercent(pct,false))
             throw httpError(400,'INVALID_INCIDENCE_PERCENT');
           sum+=pct;
         }
@@ -386,7 +389,7 @@ function validateEvaluationV10(input){
      Object.keys(source).sort().join('|')!==Object.keys(options).sort().join('|'))
     throw httpError(400,'INVALID_MEASUREMENTS');
   const global=input.porcentajeInvalidasGlobal;
-  if(!Number.isInteger(global)||global<0||global>100||global%10!==0)
+  if(!validQcPercent(global))
     throw httpError(400,'INVALID_GLOBAL_PERCENT');
   const clean={};let hasIssue=false;
   for(const [cat,allowed] of Object.entries(options)){
@@ -414,7 +417,7 @@ function validateEvaluationV10(input){
       let sum=0;
       for(const key of affected){
         const pct=details[key];
-        if(!Number.isInteger(pct)||pct<10||pct>100||pct%10!==0)
+        if(!Number.isInteger(pct)||!validQcPercent(pct,false))
           throw httpError(400,'INVALID_INCIDENCE_PERCENT');
         sum+=pct;
       }
