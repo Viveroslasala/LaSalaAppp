@@ -9,7 +9,7 @@ const originalEditSummary=window.editarResumenTratamiento;
 const originalSummary=window.renderResumenQuincenaTratamientos;
 const originalDelete=window.borrarFitoManual;
 if(!originalForm||!window.saveFitoPatch)return;
-const st={mode:'nuevo',edit:null,busy:false,uncertain:false};
+const st={mode:'nuevo',edit:null,busy:false,uncertain:false,primerDia:false,primerDiaTocado:false};
 // 0.93: fecha pasada = consulta visual; nunca abrir registro desde la cuadrícula.
 const fitoDiaPasado=dia=>Number(dia)<riegoDiaDeHoy();
 const previoAbrirCelda=window.abrirFitoManualCelda;
@@ -74,21 +74,28 @@ function listSeries(){
  return [...map.values()].sort((a,b)=>b.last.localeCompare(a.last));
 }
 const selectedSeries=()=>listSeries().find(s=>s.id===document.getElementById('fm-serie-id')?.value);
+// «Primer día» es OPCIONAL y manual: un botón en el formulario (desmarcado por defecto) que pinta de morado las
+// calles de la jornada en la cuadrícula. Antes se calculaba solo (la primera jornada de cada calle siempre salía marcada).
+function pintarPrimerDiaV3(){
+ const b=document.getElementById('fm-primer-dia-v3');if(!b)return;
+ b.setAttribute('aria-pressed',st.primerDia?'true':'false');
+ b.style.background=st.primerDia?'#6a1b9a':'#fff';
+ b.style.color=st.primerDia?'#fff':'#6a1b9a';
+ b.textContent=(st.primerDia?'✓ ':'')+'Marcar como primer día';
+}
+window.alternarPrimerDiaFitoV3=function(){
+ st.primerDia=!st.primerDia;st.primerDiaTocado=true;pintarPrimerDiaV3();
+};
 function adjustFirstDay(){
  const legacy=!!st.edit?.legacy;
+ // La casilla antigua por invernadero solo se usa en registros históricos sin vínculo; en el resto manda el botón.
  document.querySelectorAll('#fm-bulk-panels input[type="checkbox"]').forEach(c=>{
   if(!(c.getAttribute('onchange')||'').includes('.primerDia='))return;
-  const l=c.closest('label');if(!l)return;
-  l.style.display=legacy?'flex':'none';
-  let info=l.nextElementSibling;
-  if(!info||!info.classList.contains('fm-inicio-automatico')){
-   info=document.createElement('div');info.className='fm-inicio-automatico';
-   info.style.cssText='font-size:11px;color:#6a1b9a;margin-bottom:7px';
-   l.insertAdjacentElement('afterend',info);
-  }
-  info.style.display=legacy?'none':'block';
-  info.textContent='Primer día por calle: automático (según jornadas registradas).';
+  const l=c.closest('label');if(l)l.style.display=legacy?'flex':'none';
  });
+ const wrap=document.getElementById('fm-primer-dia-wrap-v3');
+ if(wrap)wrap.style.display=legacy?'none':'flex';
+ pintarPrimerDiaV3();
 }
 function updateSeriesUI(copyProduct){
  const p=document.getElementById('fm-serie-v3');if(!p)return;
@@ -120,7 +127,7 @@ window.renderFmBulkPanels=function(){
  const v=originalPanels.apply(this,arguments);adjustFirstDay();return v;
 };
 window.showFitoManualForm=function(){
- st.mode='nuevo';st.edit=null;st.uncertain=false;
+ st.mode='nuevo';st.edit=null;st.uncertain=false;st.primerDia=false;st.primerDiaTocado=false;
  const r=originalForm.apply(this,arguments);
  // Criterio UI local: en este formulario cualquier persistencia se llama «Guardar».
  const guardar=document.querySelector('#fito-manual-overlay footer button[onclick="saveFitoManual()"]');
@@ -161,7 +168,10 @@ window.showFitoManualForm=function(){
  +'<div id="fm-serie-select-wrap" style="display:none"><select id="fm-serie-id" onchange="elegirSerieFitoV3()" style="width:100%;min-height:38px;padding:8px;border:1px solid #a8c4e8;border-radius:7px;background:#fff;font-size:12px"><option value="">— Selecciona un tratamiento anterior —</option>'
  +options+'</select>'
  +'<button type="button" onclick="verHistorialFitoV3(document.getElementById(\'fm-serie-id\').value)" style="margin-top:8px;padding:7px;border:1px solid #a8c4e8;border-radius:6px;background:#fff;color:#1558a0;font-size:12px">Ver jornadas anteriores</button></div>'
- +'<div id="fm-serie-info" style="font-size:11px;color:#1558a0"></div>';
+ +'<div id="fm-serie-info" style="font-size:11px;color:#1558a0"></div>'
+ +'<div id="fm-primer-dia-wrap-v3" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px dashed #c6d9ee;padding-top:8px">'
+ +'<button type="button" id="fm-primer-dia-v3" aria-pressed="false" onclick="alternarPrimerDiaFitoV3()" style="padding:8px 12px;min-height:38px;border:1.5px solid #6a1b9a;border-radius:8px;background:#fff;color:#6a1b9a;font-size:12px;font-weight:800;cursor:pointer">Marcar como primer día</button>'
+ +'<span style="font-size:11px;color:#55718f;flex:1 1 150px">Opcional. Pinta de morado las calles de esta jornada en la cuadrícula.</span></div>';
  content.insertBefore(card,content.firstChild);
  updateSeriesUI(false);
  return r;
@@ -180,6 +190,11 @@ function setEditing(raw,records){
    cfg.orden=old.orden??null;
   }
  }
+ st.primerDiaTocado=false;
+ st.primerDia=!st.edit.legacy&&records.length>0&&records.every(p=>{
+  const o=getFitoCellRaw(p.inv,p.day,p.streets[0]);
+  return !!(o&&typeof o==='object'&&o.primerDia);
+ });
  originalPanels();updateSeriesUI(false);
 }
 
@@ -700,7 +715,7 @@ function gatherTargets(ids){
 
 // In-form confirmation for pesticide writes: native confirm() cannot reliably
 // wrap greenhouse / street lists on small screens. No data mutation before OK.
-function confirmarFitoAccionV3({titulo,detalle,accion='Confirmar',destructivo=false,soloConsulta=false}){
+function confirmarFitoAccionV3({titulo,detalle,accion='Confirmar',destructivo=false,soloConsulta=false,accionAlterna=''}){
  return new Promise(resolve=>{
   const modal=getOrCreateOverlay('fito-v3-confirmacion');
   if(modal.dataset.enCurso==='1'){resolve(false);return;}
@@ -712,12 +727,15 @@ function confirmarFitoAccionV3({titulo,detalle,accion='Confirmar',destructivo=fa
    +'<div id="fito-v3-confirmar-detalle" style="font-size:13px;line-height:1.55;color:#263344;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;margin:12px 0 18px"></div>'
    +'<div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px">'
    +(soloConsulta?'':'<button type="button" id="fito-v3-cancelar" style="padding:10px 14px;min-height:40px;border:1px solid #b5c5d6;background:#fff;color:#1558a0;border-radius:8px;font-weight:700">Cancelar</button>')
+   +(accionAlterna?'<button type="button" id="fito-v3-alterna" style="padding:10px 14px;min-height:40px;border:1.5px solid #1558a0;background:#fff;color:#1558a0;border-radius:8px;font-weight:800"></button>':'')
    +'<button type="button" id="fito-v3-aceptar" style="padding:10px 14px;min-height:40px;border:0;border-radius:8px;font-weight:800;color:#fff"></button>'
    +'</div></div>';
   modal.querySelector('#fito-v3-confirmar-titulo').textContent=titulo;
   modal.querySelector('#fito-v3-confirmar-detalle').textContent=detalle;
   const yes=modal.querySelector('#fito-v3-aceptar');
   yes.textContent=accion;yes.style.background=destructivo?'#b91c1c':'#1558a0';
+  const alterna=modal.querySelector('#fito-v3-alterna');
+  if(alterna)alterna.textContent=accionAlterna;
   let finished=false;
   const done=ok=>{
    if(finished)return;
@@ -731,6 +749,7 @@ function confirmarFitoAccionV3({titulo,detalle,accion='Confirmar',destructivo=fa
   const keyboard=e=>{if(e.key==='Escape'){e.preventDefault();done(false);}};
   modal.onclick=e=>{if(e.target===modal)done(false);};
   if(!soloConsulta)modal.querySelector('#fito-v3-cancelar').addEventListener('click',()=>done(false));
+  if(alterna)alterna.addEventListener('click',()=>done('alterna'));
   yes.addEventListener('click',()=>done(true));
   document.addEventListener('keydown',keyboard,true);
   modal.querySelector(soloConsulta?'#fito-v3-aceptar':'#fito-v3-cancelar').focus();
@@ -930,11 +949,16 @@ window.saveFitoManual=async function(){
    }
   }
   const places=targets.map(x=>'INV '+x.inv+' ('+x.streets.length+' calles)').join(', ');
-  if(!(await confirmarFitoAccionV3({
+  // Imprimir solo es posible en jornadas vinculadas y con caldo (la hoja oficial lo exige).
+  const puedeImprimir=!!serieId&&!!jornadaId&&Number.isFinite(liters)&&liters>0;
+  const decision=await confirmarFitoAccionV3({
    titulo:st.edit?'Confirmar edición de jornada':'Confirmar registro de jornada',
    detalle:iso+' · '+product+'\n'+places+'\n'+(start?'Inicio global: '+start+'\n':'')+'Registrar no confirma la aplicación física.',
-   accion:'Guardar'
-  })))return;
+   accion:'Guardar',
+   accionAlterna:puedeImprimir?'Guardar e imprimir':''
+  });
+  if(!decision)return;
+  const imprimirAlGuardar=decision==='alterna';
   let bloqueoPistola=null;
   if(edicionPistola){
    const aprobado=await cBloquear(serieId,jornadaId,'edicion',cPlan(targets,day,product,dose,time,liters,caldoLabel));
@@ -954,23 +978,13 @@ window.saveFitoManual=async function(){
   registrarUndoFitoMultiInv([...byUndo.values()]);
   for(const x of targets)for(const c of x.streets){
    const note=x.notes.get(c)||'',value=note?text+' — '+note:text,cfg=fmBulkConfig[x.inv]||{};
-   const extra={caldoLitros:liters,caldoLabel,tipoTrat:method,primerDia:st.edit?.legacy?!!cfg.primerDia:false,esperaCarga:!!cfg.esperaCarga,orden:cfg.orden??null};
+   const extra={caldoLitros:liters,caldoLabel,tipoTrat:method,primerDia:(st.edit?.legacy||!st.primerDiaTocado)?!!cfg.primerDia:st.primerDia,esperaCarga:!!cfg.esperaCarga,orden:cfg.orden??null};
    if(serieId)Object.assign(extra,{serieId,jornadaId,inicioSerieISO:start,fechaJornadaISO:iso,estadoRegistro:'registrado'});
    if(bloqueoPistola)extra.revisionFitoOp=bloqueoPistola.id;
    setFito(x.inv,day,c,value,extra);
   }
   removed.forEach(x=>setFito(x.inv,x.day,x.street,''));
-  if(serieId){
-   const rows=seriesCells(serieId),starts=new Map();
-   rows.forEach(x=>{
-    const zone=x.inv+'|'+x.street,when=x.raw.fechaJornadaISO||dayISO(x.day);
-    if(!starts.has(zone)||when<starts.get(zone))starts.set(zone,when);
-   });
-   rows.forEach(x=>{
-    const first=(x.raw.fechaJornadaISO||dayISO(x.day))===starts.get(x.inv+'|'+x.street);
-    if(x.raw.primerDia!==first){x.raw.primerDia=first;marcarFitoDirtyCell(x.inv,x.day,x.street);}
-   });
-  }
+  // «Primer día» ya no se recalcula: lo decide el botón del formulario (opcional).
   completarUndoFitoParaTodosGrupos();
   const deletes=removed.map(x=>({invId:x.inv,dia:x.day,calles:[x.street]}));
   const saved=await saveFitoPatch(deletes,[...expect.values()]);
@@ -1002,6 +1016,7 @@ window.saveFitoManual=async function(){
   }else{
    showToast('✓ Jornada '+iso+' registrada · '+total+' calles. Inicio global '+(start||'no vinculado'));
   }
+  if(imprimirAlGuardar)imprimirJornadaFitoConsultaV3(serieId,jornadaId);
  }catch(e){showToast(String(e?.message||e));}
  finally{st.busy=false;if(btn)btn.disabled=st.uncertain;}
 };
@@ -1088,17 +1103,7 @@ window.borrarFitoManual=async function(){
   }
   registrarUndoFitoMultiInv([...undoGroups.values()]);
   records.forEach(x=>setFito(x.inv,x.day,x.street,''));
-  if(!context.legacy){
-   const remain=seriesCells(context.id),first=new Map();
-   remain.forEach(x=>{
-    const k=x.inv+'|'+x.street,date=x.raw.fechaJornadaISO||dayISO(x.day);
-    if(!first.has(k)||date<first.get(k))first.set(k,date);
-   });
-   remain.forEach(x=>{
-    const isFirst=(x.raw.fechaJornadaISO||dayISO(x.day))===first.get(x.inv+'|'+x.street);
-    if(x.raw.primerDia!==isFirst){x.raw.primerDia=isFirst;marcarFitoDirtyCell(x.inv,x.day,x.street);}
-   });
-  }
+  // «Primer día» ya no se reasigna solo al borrar una jornada: es una marca manual.
   completarUndoFitoParaTodosGrupos();
   const removed=[...new Map(records.map(x=>[key(x.inv,x.day,x.street),x])).values()];
   const deletions=removed.map(x=>({invId:x.inv,dia:x.day,calles:[x.street]}));
