@@ -123,3 +123,10 @@ El usuario hizo `Ctrl+F5` y la vista continuó mostrando 30. La caché en memori
 ### Contexto del diagnóstico en consola — Carga normal
 
 El objeto devuelto por la consola fue `seccion: "carga_injerto"`, `semana: 194`, `diasSeleccionados: 1`, `diasVisibles: 1`, filtro de invernadero vacío y `porDia: {}`. Por tanto, esa consulta se ejecutó en QC Carga Injerto y solo con un día visible; no midió la lista de Carga normal. El cero anterior de `tipo=carga` es coherente con esa sección y no permite concluir nada sobre el importador normal. Hay que seleccionar explícitamente QC Carga normal y dejar visibles los siete días antes de leer `controlChecksData`.
+
+
+### Datos leídos por el navegador — Carga normal
+
+La consola del navegador, con `seccion="carga"`, `semana=194`, mostró en `controlChecksData` estos recuentos por `dia`: 195=35, 196=9, 197=15, 198=9 y 199=10; total **78**. Coinciden con los recuentos Admin SDK y con las fechas 12–16/12. Para `dia=194` (11/12) y `dia=200` (17/12) no hay filas, también coincidente.
+
+La misma salida mostró `diasVisibles=[194]`: el navegador estaba mostrando solo el 11/12, no los siete días de la semana. Así, la capa de lectura sí tiene los 78 registros, pero la captura no representa la vista semanal completa. Próxima comprobación: limpiar la selección de días en la pantalla, verificar que `diasVisibles` contiene 194–200 y leer el contador semanal de la interfaz. No queda pendiente una discrepancia entre Firebase y la memoria del navegador para las filas semanales.
