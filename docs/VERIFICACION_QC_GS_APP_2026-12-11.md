@@ -147,3 +147,8 @@ La causa de las 30 tarjetas queda localizada en el frontend, no en GS, el import
 ## Resolución del filtro de Carga normal — 11/12/2026
 
 El helper de `assets/qc-carga-injerto-bootstrap.js` dejó de inferir el QC por el prefijo de la partida. La separación Carga normal/Carga Injerto ya se hace mediante `record.tipo`; el helper conserva el filtro de invernadero. Con ello desaparece el descarte de 48 líneas válidas que reducía de 78 a 30 la vista de Carga normal. Se incrementó además la referencia del recurso en `index.html` de `v=7` a `v=8` para invalidar la URL anterior.
+
+
+### Confirmación posterior al despliegue
+
+El usuario verificó la app TEST después del despliegue: **78 partidas en la semana y 0 para hoy**. El resultado coincide con SQL y Firebase para la semana QC del 11 al 17/12/2026.
