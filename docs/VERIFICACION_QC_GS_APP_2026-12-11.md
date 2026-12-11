@@ -73,3 +73,20 @@ Por tanto, el QC del 11/12/2026 corresponde a `dia=194` y el del 17/12/2026 a `d
 - Recuento visible de la vista semanal de QC en la app TEST.
 - Para Carga Injerto, salida SQL y logs aportados por el usuario; discrepancia todavía abierta.
 
+
+
+### Revisión del código desplegado — Carga normal
+
+Se contrastó el HTML servido por `https://la-sala-app-test.vercel.app/` con `index.html` de la rama `test/v1.0`: ambos tienen 1.593.521 caracteres y coinciden en las funciones de carga semanal, lectura de shards, filtrado y renderizado de tarjetas. La respuesta del servidor era HTTP 200 y estaba modificada el 11/12/2026 a las 11:22 UTC. Por tanto, la discrepancia no se explica por una versión distinta del HTML desplegado.
+
+La vista de Carga normal en ese código:
+
+- carga los shards correspondientes a los siete días de la semana;
+- incluye una fila cuando `tipo === 'carga'` y su `dia` pertenece a los días visibles;
+- no agrupa ni elimina duplicados de Carga normal y no tiene un límite de 30 tarjetas;
+- aplica un filtro opcional de invernadero. El módulo lo deja en “todos” al abrirse;
+- conserva la selección de días de la semana al cambiar de QC o volver a abrir el módulo. En cambio, al avanzar o retroceder una semana, la función limpia esa selección.
+
+Esto deja una posible causa de pantalla comprobable: que la vista conserve seleccionados solo algunos días. Los recuentos diarios de Firebase aportados (0, 35, 9, 15, 9, 10, 0) suman 78, así que 30 no corresponde a una combinación completa de esos días; siguen siendo posibles datos parciales en memoria, fechas seleccionadas distintas o una diferencia entre el shard leído por el navegador y la lectura Admin SDK.
+
+**Prueba siguiente para Carga normal:** desde la semana 11–17 dic, avanzar una semana y volver con la flecha. El código borra la selección parcial de días al cambiar de semana. Comprobar si el contador “Todos” pasa de 30 a 78. Si permanece en 30, obtener del navegador el desglose de `controlChecksData` por `dia` y los días seleccionados para distinguir filtro de datos no cargados. Aún no se ha aplicado ningún cambio de código.
