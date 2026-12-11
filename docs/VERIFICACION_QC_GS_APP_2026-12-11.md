@@ -142,3 +142,8 @@ Tras ejecutar `limpiarDiasSemanaControlQC()`, la consola confirmó `seccion="car
 El usuario consultó la misma sesión: `filtroInvernadero=""`, 78 filas antes del filtro de vista, 30 después y etiqueta DOM `Todos (30)`. El helper del recurso `assets/qc-carga-injerto-bootstrap.js` vuelve a clasificar cada partida por el texto de su código: para `tipo=carga` acepta solo `/^\\d+$/`; los códigos X se destinan a `carga_injerto` y cualquier otro formato se descarta. La lista ya está filtrada por `record.tipo` antes de llamar a ese helper, así que esta comprobación adicional elimina **48 registros válidos de Carga normal** aunque Firebase los tenga como `tipo=carga`.
 
 La causa de las 30 tarjetas queda localizada en el frontend, no en GS, el importador, Firebase, IDs, caché ni filtro de invernadero. El criterio coherente es confiar en `record.tipo` para separar Carga normal de Carga Injerto y usar el helper únicamente para el filtro de invernadero; así los códigos F u otros formatos siguen la clasificación que el importador ya les asignó. No se ha aplicado el cambio de código en esta verificación.
+
+
+## Resolución del filtro de Carga normal — 11/12/2026
+
+El helper de `assets/qc-carga-injerto-bootstrap.js` dejó de inferir el QC por el prefijo de la partida. La separación Carga normal/Carga Injerto ya se hace mediante `record.tipo`; el helper conserva el filtro de invernadero. Con ello desaparece el descarte de 48 líneas válidas que reducía de 78 a 30 la vista de Carga normal. Se incrementó además la referencia del recurso en `index.html` de `v=7` a `v=8` para invalidar la URL anterior.
