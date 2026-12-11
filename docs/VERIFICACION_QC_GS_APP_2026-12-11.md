@@ -162,3 +162,16 @@ El usuario verificó la app TEST después del cambio: **31 partidas en la semana
 ### Diagnóstico de Carga Injerto en Firebase — 11/12/2026
 
 El usuario consultó los shards de Firebase mediante Admin SDK para `tipo=carga_injerto`, `dia=194..200`: **31 filas** con distribución `11/12=0, 12/12=4, 13/12=0, 14/12=26, 15/12=1, 16/12=0, 17/12=0`. La app muestra 31 semanales y 0 hoy, por lo que la vista coincide con Firebase. La consulta SQL de referencia devuelve 34 semanales y 3 hoy. La diferencia de tres filas está entre SQL y la escritura/importación a Firebase; se debe revisar la versión local del conector y la consulta de GS.
+
+
+### Causa y corrección preparada — Carga Injerto — 11/12/2026
+
+Se revisaron los archivos actuales adjuntos del portátil y el log. El log conserva el cambio de criterio:
+
+- 10/12 16:01: el piloto leyó **3 líneas / 128 bandejas** para el QC del 11/12 y registró “entregas +2 días”.
+- 10/12 17:14: el piloto ya registró **0 líneas** y “PCA_FEC +2 días”.
+- Las ejecuciones siguientes, incluida la del 11/12 a las 14:01, siguieron leyendo 0 para el día 11.
+
+El piloto adjunto filtra ahora por `p.PCA_FEC = día QC + 2` y calcula `fecha QC = PCA_FEC - 2`. Eso deja fuera las tres líneas que aparecían con fecha de entrega 13/12 y que antes se asignaban al QC del 11/12 mediante `PAR_FECE - 2`. El script reemplaza las filas del rango sincronizado; al recibir cero para el día 11, retiró esas tres filas del shard.
+
+La corrección se preparó en `pilot_gs_qc_carga_injerto.py`: filtra por `part.PAR_FECE` en el rango de entrega `desde + 2` a `hasta + 2`, y calcula el día QC como `PAR_FECE - 2`. No se modificó `gs_qc_import.py`. Se comprobó la sintaxis Python; queda pendiente ejecutar la lectura manual en el portátil y confirmar 3 líneas / 128 bandejas para el 11/12 antes de sincronizar TEST.
