@@ -135,3 +135,10 @@ La misma salida mostró `diasVisibles=[194]`: el navegador estaba mostrando solo
 ### Semana completa y contador de pantalla — Carga normal
 
 Tras ejecutar `limpiarDiasSemanaControlQC()`, la consola confirmó `seccion="carga"` y días visibles `194..200`; el contador de la interfaz siguió mostrando `Todos (30)`. La memoria del navegador contenía las 78 líneas esperadas en esos días. En el código, la etiqueta `Todos (N)` cuenta `listaInv`, que se calcula después de `controlLineasFiltradasInv`; para Carga normal ese helper puede aplicar un filtro de invernadero. El estado actual de `controlCargaInvFiltro` y los recuentos antes/después de ese helper aún deben leerse en esa misma sesión para determinar si el filtro explica las 30 tarjetas.
+
+
+### Causa localizada — Carga normal
+
+El usuario consultó la misma sesión: `filtroInvernadero=""`, 78 filas antes del filtro de vista, 30 después y etiqueta DOM `Todos (30)`. El helper del recurso `assets/qc-carga-injerto-bootstrap.js` vuelve a clasificar cada partida por el texto de su código: para `tipo=carga` acepta solo `/^\\d+$/`; los códigos X se destinan a `carga_injerto` y cualquier otro formato se descarta. La lista ya está filtrada por `record.tipo` antes de llamar a ese helper, así que esta comprobación adicional elimina **48 registros válidos de Carga normal** aunque Firebase los tenga como `tipo=carga`.
+
+La causa de las 30 tarjetas queda localizada en el frontend, no en GS, el importador, Firebase, IDs, caché ni filtro de invernadero. El criterio coherente es confiar en `record.tipo` para separar Carga normal de Carga Injerto y usar el helper únicamente para el filtro de invernadero; así los códigos F u otros formatos siguen la clasificación que el importador ya les asignó. No se ha aplicado el cambio de código en esta verificación.
