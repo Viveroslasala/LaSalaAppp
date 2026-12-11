@@ -157,3 +157,8 @@ El usuario verificó la app TEST después del despliegue: **78 partidas en la se
 ### Carga Injerto tras el despliegue del filtro — 11/12/2026
 
 El usuario verificó la app TEST después del cambio: **31 partidas en la semana y 0 hoy**. La consulta SQL de referencia sigue dando **34 en la semana y 3 hoy**. Persiste una diferencia de tres líneas, ahora concentrada en la fecha de hoy. Hay que comparar el contenido en memoria del navegador para `tipo=carga_injerto` por día con el contador renderizado y luego con los IDs de la salida SQL; no dar por resuelto este QC.
+
+
+### Diagnóstico de Carga Injerto en Firebase — 11/12/2026
+
+El usuario consultó los shards de Firebase mediante Admin SDK para `tipo=carga_injerto`, `dia=194..200`: **31 filas** con distribución `11/12=0, 12/12=4, 13/12=0, 14/12=26, 15/12=1, 16/12=0, 17/12=0`. La app muestra 31 semanales y 0 hoy, por lo que la vista coincide con Firebase. La consulta SQL de referencia devuelve 34 semanales y 3 hoy. La diferencia de tres filas está entre SQL y la escritura/importación a Firebase; se debe revisar la versión local del conector y la consulta de GS.
