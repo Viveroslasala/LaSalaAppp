@@ -180,3 +180,10 @@ La corrección se preparó en `pilot_gs_qc_carga_injerto.py`: filtra por `part.P
 ### Prueba de lectura con filtro PAR_FECE — resultado no concluyente
 
 El usuario ejecutó en modo lectura el piloto actualizado para 11/12: GS devolvió **8 líneas / 732 bandejas**, no las 3 líneas / 128 bandejas del resultado histórico del 10/12 a las 16:01. No sincronizar este resultado hasta comparar las filas candidatas por `PCA_FEC` y `PAR_FECE`: el resultado demuestra que ambos criterios seleccionan conjuntos distintos y falta confirmar cuál fecha define el día QC para estas partidas. La expectativa anterior de 3/128 no quedó validada por el cambio a `PAR_FECE`.
+
+
+### Filas SQL confirmadas para el 11/12 — Carga Injerto
+
+La consulta comparativa del usuario devolvió tres líneas para `PAR_FECE=2026-12-13`, con `PCA_FEC=2026-12-11`: `26006844-2` (51 bandejas), `26006845-4` (15) y `26006845-5` (62). Total: **3 líneas / 128 bandejas**. Esto confirma que el día QC 11/12 de estas filas es `PAR_FECE - 2`.
+
+El usuario había ejecutado una lectura que devolvió **8 / 732** y mostró el texto `Rango:`; el archivo corregido adjunto imprime `Días de preparación QC:`. Esa salida no confirma la ejecución de la versión corregida. Verificar el contenido del archivo local antes de repetir la lectura; no sincronizar hasta que reporte 3 / 128.
