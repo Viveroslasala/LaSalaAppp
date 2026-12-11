@@ -118,3 +118,8 @@ La prueba de avanzar una semana y volver tampoco actualiza forzosamente los dato
 ### Resultado tras recarga forzada
 
 El usuario hizo `Ctrl+F5` y la vista continuó mostrando 30. La caché en memoria del documento queda descartada como explicación suficiente. La siguiente lectura debe salir de la propia sesión del navegador: estado de la sección/semana, selección de días, filtro de invernadero, filas presentes en `controlChecksData` por día (comparando `dia` como número y como texto) y recuento por shard. Esto dirá si el navegador recibió 78 y luego el render los filtró, o si ya recibió solo 30.
+
+
+### Contexto del diagnóstico en consola — Carga normal
+
+El objeto devuelto por la consola fue `seccion: "carga_injerto"`, `semana: 194`, `diasSeleccionados: 1`, `diasVisibles: 1`, filtro de invernadero vacío y `porDia: {}`. Por tanto, esa consulta se ejecutó en QC Carga Injerto y solo con un día visible; no midió la lista de Carga normal. El cero anterior de `tipo=carga` es coherente con esa sección y no permite concluir nada sobre el importador normal. Hay que seleccionar explícitamente QC Carga normal y dejar visibles los siete días antes de leer `controlChecksData`.
