@@ -99,3 +99,10 @@ También se comparó el recurso servido `assets/qc-carga-injerto-bootstrap.js?v=
 El filtro de la aplicación clasifica como Carga Injerto únicamente partidas cuyo código termina en un formato con `X` (por ejemplo `26X02550`). Los códigos solo numéricos se clasifican como Carga normal y los códigos con cualquier otro prefijo —incluida `F`— no se clasifican. La lista aplica este filtro antes de mostrar las tarjetas. Por ello, si el importador guarda una partida `F` como `tipo=carga_injerto` porque pertenece a un parte con injertos, la app la ocultará. Esto es un defecto verificable del criterio entre importador y vista; no explica por sí solo la diferencia de 34 SQL / 38 app, que requiere contrastar los IDs exactos.
 
 La vista de Carga Injerto tampoco agrupa las tarjetas: renderiza cada fila que pasa el filtro. Para cerrar la discrepancia, hay que cotejar los IDs de las 34 filas SQL, los 38 registros semanales de la vista y las filas que tengan código `F` o código distinto de `X`. Mantener el tipo decidido por el importador para cada línea y permitir en el filtro de la vista las partidas `F` que estén correctamente marcadas como Carga Injerto sería el ajuste coherente; no se ha cambiado el código porque este barrido es de verificación y falta el cotejo de registros.
+
+
+### Seguimiento de Carga normal tras la prueba de navegación
+
+El usuario avanzó una semana y volvió a la semana 11–17/12; el contador siguió en 30. La selección parcial de días no queda confirmada como explicación y no debe darse por causa.
+
+El siguiente punto concreto está en `loadControlChecksSlice`: descarta cada elemento sin campo `id` y consolida los recibidos en un `Map` indexado por `id`. El recuento Admin SDK anterior comprobó filas por `dia`, pero no contó campos `id` ausentes ni IDs repetidos. Por tanto, el diagnóstico pendiente es comparar, para `tipo=carga` y `dia=194..200`, el número de claves Firebase, filas con ID, IDs únicos y duplicados. Si los IDs únicos son 30, queda localizada la causa; si son 78, esta hipótesis se descarta y se seguirá con la respuesta real del navegador.
