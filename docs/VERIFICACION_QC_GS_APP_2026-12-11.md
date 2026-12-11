@@ -152,3 +152,8 @@ El helper de `assets/qc-carga-injerto-bootstrap.js` dejó de inferir el QC por e
 ### Confirmación posterior al despliegue
 
 El usuario verificó la app TEST después del despliegue: **78 partidas en la semana y 0 para hoy**. El resultado coincide con SQL y Firebase para la semana QC del 11 al 17/12/2026.
+
+
+### Carga Injerto tras el despliegue del filtro — 11/12/2026
+
+El usuario verificó la app TEST después del cambio: **31 partidas en la semana y 0 hoy**. La consulta SQL de referencia sigue dando **34 en la semana y 3 hoy**. Persiste una diferencia de tres líneas, ahora concentrada en la fecha de hoy. Hay que comparar el contenido en memoria del navegador para `tipo=carga_injerto` por día con el contador renderizado y luego con los IDs de la salida SQL; no dar por resuelto este QC.
