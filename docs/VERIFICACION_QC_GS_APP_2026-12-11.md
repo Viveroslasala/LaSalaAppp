@@ -106,3 +106,10 @@ La vista de Carga Injerto tampoco agrupa las tarjetas: renderiza cada fila que p
 El usuario avanzó una semana y volvió a la semana 11–17/12; el contador siguió en 30. La selección parcial de días no queda confirmada como explicación y no debe darse por causa.
 
 El siguiente punto concreto está en `loadControlChecksSlice`: descarta cada elemento sin campo `id` y consolida los recibidos en un `Map` indexado por `id`. El recuento Admin SDK anterior comprobó filas por `dia`, pero no contó campos `id` ausentes ni IDs repetidos. Por tanto, el diagnóstico pendiente es comparar, para `tipo=carga` y `dia=194..200`, el número de claves Firebase, filas con ID, IDs únicos y duplicados. Si los IDs únicos son 30, queda localizada la causa; si son 78, esta hipótesis se descarta y se seguirá con la respuesta real del navegador.
+
+
+### Resultado de validación de IDs — Carga normal
+
+El usuario consultó ambos shards con Admin SDK para `tipo=carga`, `dia=194..200`: **78 claves, 78 registros con ID, 78 IDs únicos, cero IDs ausentes y cero duplicados**. El desglose es 0, 35, 9, 15, 9, 10 y 0 por día QC. Queda descartado que la deduplicación del frontend o la ausencia del campo `id` explique las 30 tarjetas.
+
+La prueba de avanzar una semana y volver tampoco actualiza forzosamente los datos ya cargados: `cargarSemanaQC` mantiene un conjunto en memoria de semanas cargadas y evita repetir la lectura de esa semana. Por eso el mismo contador tras navegar no demuestra por sí solo si la lectura del navegador trae 30 o 78. La siguiente comprobación debe reiniciar el estado JavaScript con recarga forzada y volver a abrir Carga normal. Si continúa en 30, habrá que capturar desde esa sesión el número de registros de `controlChecksData` por día y el filtro de invernadero activo.
