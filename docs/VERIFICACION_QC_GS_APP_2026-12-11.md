@@ -113,3 +113,8 @@ El siguiente punto concreto está en `loadControlChecksSlice`: descarta cada ele
 El usuario consultó ambos shards con Admin SDK para `tipo=carga`, `dia=194..200`: **78 claves, 78 registros con ID, 78 IDs únicos, cero IDs ausentes y cero duplicados**. El desglose es 0, 35, 9, 15, 9, 10 y 0 por día QC. Queda descartado que la deduplicación del frontend o la ausencia del campo `id` explique las 30 tarjetas.
 
 La prueba de avanzar una semana y volver tampoco actualiza forzosamente los datos ya cargados: `cargarSemanaQC` mantiene un conjunto en memoria de semanas cargadas y evita repetir la lectura de esa semana. Por eso el mismo contador tras navegar no demuestra por sí solo si la lectura del navegador trae 30 o 78. La siguiente comprobación debe reiniciar el estado JavaScript con recarga forzada y volver a abrir Carga normal. Si continúa en 30, habrá que capturar desde esa sesión el número de registros de `controlChecksData` por día y el filtro de invernadero activo.
+
+
+### Resultado tras recarga forzada
+
+El usuario hizo `Ctrl+F5` y la vista continuó mostrando 30. La caché en memoria del documento queda descartada como explicación suficiente. La siguiente lectura debe salir de la propia sesión del navegador: estado de la sección/semana, selección de días, filtro de invernadero, filas presentes en `controlChecksData` por día (comparando `dia` como número y como texto) y recuento por shard. Esto dirá si el navegador recibió 78 y luego el render los filtró, o si ya recibió solo 30.
