@@ -90,3 +90,12 @@ La vista de Carga normal en ese código:
 Esto deja una posible causa de pantalla comprobable: que la vista conserve seleccionados solo algunos días. Los recuentos diarios de Firebase aportados (0, 35, 9, 15, 9, 10, 0) suman 78, así que 30 no corresponde a una combinación completa de esos días; siguen siendo posibles datos parciales en memoria, fechas seleccionadas distintas o una diferencia entre el shard leído por el navegador y la lectura Admin SDK.
 
 **Prueba siguiente para Carga normal:** desde la semana 11–17 dic, avanzar una semana y volver con la flecha. El código borra la selección parcial de días al cambiar de semana. Comprobar si el contador “Todos” pasa de 30 a 78. Si permanece en 30, obtener del navegador el desglose de `controlChecksData` por `dia` y los días seleccionados para distinguir filtro de datos no cargados. Aún no se ha aplicado ningún cambio de código.
+
+
+### Revisión del código desplegado — Carga Injerto
+
+También se comparó el recurso servido `assets/qc-carga-injerto-bootstrap.js?v=7` con el de la rama `test/v1.0`: son idénticos (9.505 caracteres; HTTP 200; modificado el 11/12/2026 a las 11:24 UTC).
+
+El filtro de la aplicación clasifica como Carga Injerto únicamente partidas cuyo código termina en un formato con `X` (por ejemplo `26X02550`). Los códigos solo numéricos se clasifican como Carga normal y los códigos con cualquier otro prefijo —incluida `F`— no se clasifican. La lista aplica este filtro antes de mostrar las tarjetas. Por ello, si el importador guarda una partida `F` como `tipo=carga_injerto` porque pertenece a un parte con injertos, la app la ocultará. Esto es un defecto verificable del criterio entre importador y vista; no explica por sí solo la diferencia de 34 SQL / 38 app, que requiere contrastar los IDs exactos.
+
+La vista de Carga Injerto tampoco agrupa las tarjetas: renderiza cada fila que pasa el filtro. Para cerrar la discrepancia, hay que cotejar los IDs de las 34 filas SQL, los 38 registros semanales de la vista y las filas que tengan código `F` o código distinto de `X`. Mantener el tipo decidido por el importador para cada línea y permitir en el filtro de la vista las partidas `F` que estén correctamente marcadas como Carga Injerto sería el ajuste coherente; no se ha cambiado el código porque este barrido es de verificación y falta el cotejo de registros.
