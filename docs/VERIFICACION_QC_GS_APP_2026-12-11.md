@@ -175,3 +175,8 @@ Se revisaron los archivos actuales adjuntos del portátil y el log. El log conse
 El piloto adjunto filtra ahora por `p.PCA_FEC = día QC + 2` y calcula `fecha QC = PCA_FEC - 2`. Eso deja fuera las tres líneas que aparecían con fecha de entrega 13/12 y que antes se asignaban al QC del 11/12 mediante `PAR_FECE - 2`. El script reemplaza las filas del rango sincronizado; al recibir cero para el día 11, retiró esas tres filas del shard.
 
 La corrección se preparó en `pilot_gs_qc_carga_injerto.py`: filtra por `part.PAR_FECE` en el rango de entrega `desde + 2` a `hasta + 2`, y calcula el día QC como `PAR_FECE - 2`. No se modificó `gs_qc_import.py`. Se comprobó la sintaxis Python; queda pendiente ejecutar la lectura manual en el portátil y confirmar 3 líneas / 128 bandejas para el 11/12 antes de sincronizar TEST.
+
+
+### Prueba de lectura con filtro PAR_FECE — resultado no concluyente
+
+El usuario ejecutó en modo lectura el piloto actualizado para 11/12: GS devolvió **8 líneas / 732 bandejas**, no las 3 líneas / 128 bandejas del resultado histórico del 10/12 a las 16:01. No sincronizar este resultado hasta comparar las filas candidatas por `PCA_FEC` y `PAR_FECE`: el resultado demuestra que ambos criterios seleccionan conjuntos distintos y falta confirmar cuál fecha define el día QC para estas partidas. La expectativa anterior de 3/128 no quedó validada por el cambio a `PAR_FECE`.
