@@ -254,3 +254,8 @@ La inspección de cuatro registros Firebase mostró que las dos partidas adicion
 ### Corrección: Carga normal EC0175/EC0176 no están en p-injertos
 
 El usuario consultó `p-injertos` para `26EC0175` y `26EC0176`; resultado: cero filas. Por tanto, la hipótesis de que `NOT EXISTS` las excluyera por pertenecer a injertos era incorrecta. Las entradas Firebase provienen de líneas históricas `26006875-5` y `26006875-6`; revisar si esas líneas siguen existiendo en `p-carga_pca_par`. Si ya no existen, son snapshots residuales en Firebase; si siguen, investigar qué otro filtro las omitió de la consulta SQL semanal.
+
+
+### Confirmación de líneas residuales — Carga normal — 14/12/2026
+
+La consulta actual de GS para la carga `26006875` devuelve solo las líneas `-1` a `-4`; `26006875-5` (`26EC0175`) y `26006875-6` (`26EC0176`) ya no existen en `p-carga_pca_par`. Firebase todavía conserva ambas como QC Carga normal en día 199 (16/12), con `observaciones` vacío y sin otros valores QC informados. Queda confirmada la diferencia semanal de dos como datos residuales en Firebase, no como partidas actuales de GS.
