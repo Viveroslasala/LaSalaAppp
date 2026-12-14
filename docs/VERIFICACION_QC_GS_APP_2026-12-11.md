@@ -204,3 +204,6 @@ El usuario ejecutó la consulta para días QC 14–20 (fecha de entrega `PAR_FEC
 ### Diferencia de dos registros localizada — Preinjerto Patrón
 
 El listado Admin SDK de Firebase para `tipo=preinjerto_patron`, `dia=197..203` (QC 14–20/12), contiene **50 registros**. Las 48 filas SQL pegadas coinciden con la app salvo dos registros presentes en Firebase para `dia=203` (20/12), ausentes del resultado SQL: `26P03527` y `26P03528`. El desglose de 14/12 coincide (6). Revisar en GS sus valores actuales de `PAR_FECE` y si siguen vinculadas a una línea de `p-injertos` para determinar si son registros obsoletos en Firebase o si la consulta SQL los está excluyendo.
+
+
+La consulta puntual de `26P03527` y `26P03528` en la tabla activa `partidas` devolvió **cero filas**. Esto confirma que no están en el maestro activo; falta consultar `partidashis` para comprobar si son registros históricos antes de clasificarlos como obsoletos en Firebase.
