@@ -232,3 +232,8 @@ El usuario aportó ocho filas SQL con fecha QC derivada de `PAR_FECE - 2): 14/12
 ### QC Carga normal — semana 14–20/12/2026
 
 El usuario pegó 51 líneas SQL con `PCA_FEC - 2` dentro del rango: 14/12=20, 15/12=10, 16/12=19, 17/12=0, 18/12=0, 19/12=2, 20/12=0; **total SQL=51**. La app muestra **53 semanales y 20 hoy**. Las 20 de hoy coinciden; quedan dos filas de diferencia semanal. Siguiente paso: listar Firebase por shard/día y cotejar los IDs para localizar las dos adicionales.
+
+
+### Cotejo de filas Firebase — Carga normal — 14/12/2026
+
+El usuario consultó solo el shard `lasala-control-items-v2-carga-q13` para `dia=197..203`. En el listado pegado cuento 51 filas, aunque la app informa 53. Frente a SQL, dentro de esas 51 filas de q13 falta `H26/1167` en día 197 y aparece `26EC0176` en día 199, mientras SQL sitúa `26EC0176` en día 197. Para explicar también la diferencia del contador app vs. q13, consultar q12 junto con q13 y comparar el origen físico de las filas.
