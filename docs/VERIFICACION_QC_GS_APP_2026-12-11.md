@@ -199,3 +199,8 @@ Tras validar en lectura las tres líneas SQL para el QC del 11/12 (128 bandejas)
 ### QC Preinjerto Patrón
 
 El usuario ejecutó la consulta para días QC 14–20 (fecha de entrega `PAR_FECE` 15–21/12) y pegó las filas. Recuento de esas filas por día QC: 14/12=6, 15/12=6, 16/12=3, 17/12=22, 18/12=3, 19/12=0, 20/12=8; **total SQL pegado=48**. La app muestra **50 semanales y 6 para hoy (14/12)**. Las 6 de hoy coinciden; queda una diferencia semanal de **2 filas**. No concluir ni corregir hasta identificar esas dos filas de la app que no aparecen en la salida SQL.
+
+
+### Diferencia de dos registros localizada — Preinjerto Patrón
+
+El listado Admin SDK de Firebase para `tipo=preinjerto_patron`, `dia=197..203` (QC 14–20/12), contiene **50 registros**. Las 48 filas SQL pegadas coinciden con la app salvo dos registros presentes en Firebase para `dia=203` (20/12), ausentes del resultado SQL: `26P03527` y `26P03528`. El desglose de 14/12 coincide (6). Revisar en GS sus valores actuales de `PAR_FECE` y si siguen vinculadas a una línea de `p-injertos` para determinar si son registros obsoletos en Firebase o si la consulta SQL los está excluyendo.
