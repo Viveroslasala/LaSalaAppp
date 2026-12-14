@@ -249,3 +249,8 @@ Las 20 filas de hoy (día 197 / 14/12) coinciden con SQL. La diferencia semanal 
 ### Origen de las dos líneas Carga normal fuera de la consulta SQL
 
 La inspección de cuatro registros Firebase mostró que las dos partidas adicionales en día QC 199 (16/12) proceden de líneas GS activas: `26006875-5` (`26EC0175`, 243 bandejas) y `26006875-6` (`26EC0176`, 33 bandejas). No son filas residuales. La consulta SQL de Carga normal usada para el contraste las excluía mediante `NOT EXISTS` sobre `p-injertos`, mientras la app las tiene como `tipo=carga`. Verificar directamente `PIN_PAR` para estas dos partidas antes de decidir si, conforme al criterio acordado, deben clasificarse como Carga Injerto.
+
+
+### Corrección: Carga normal EC0175/EC0176 no están en p-injertos
+
+El usuario consultó `p-injertos` para `26EC0175` y `26EC0176`; resultado: cero filas. Por tanto, la hipótesis de que `NOT EXISTS` las excluyera por pertenecer a injertos era incorrecta. Las entradas Firebase provienen de líneas históricas `26006875-5` y `26006875-6`; revisar si esas líneas siguen existiendo en `p-carga_pca_par`. Si ya no existen, son snapshots residuales en Firebase; si siguen, investigar qué otro filtro las omitió de la consulta SQL semanal.
