@@ -191,4 +191,4 @@ El usuario había ejecutado una lectura que devolvió **8 / 732** y mostró el t
 
 ### Sincronización de las tres líneas — Carga Injerto — 14/12/2026
 
-Tras validar en lectura las tres líneas SQL para el QC del 11/12 (128 bandejas), el usuario ejecutó el piloto actualizado con `--sync-test`. Resultado comunicado: “Sincronización TEST completada: snapshot GS + filas QC Carga Injerto.” Pendiente confirmar en la app TEST que aparecen `26006844-2`, `26006845-4` y `26006845-5`: se esperan **3 para hoy y 34 en la semana**.
+Tras validar en lectura las tres líneas SQL para el QC del 11/12 (128 bandejas), el usuario ejecutó el piloto actualizado con `--sync-test`. Resultado comunicado: “Sincronización TEST completada: snapshot GS + filas QC Carga Injerto.” Pendiente confirmar en la app TEST que aparecen `26006844-2`, `26006845-4` y `26006845-5` en el día QC 11/12, con **34 filas en el rango semanal 11–17/12**. Como la fecha actual ya es 14/12, la semana actual de la app puede no incluir el día 11; seleccionar el rango/semana que contenga el 11/12.
