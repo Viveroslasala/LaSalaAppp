@@ -207,3 +207,6 @@ El listado Admin SDK de Firebase para `tipo=preinjerto_patron`, `dia=197..203` (
 
 
 La consulta puntual de `26P03527` y `26P03528` en la tabla activa `partidas` devolvió **cero filas**. Esto confirma que no están en el maestro activo; falta consultar `partidashis` para comprobar si son registros históricos antes de clasificarlos como obsoletos en Firebase.
+
+
+La consulta a `partidashis` para `26P03527` y `26P03528` también devolvió cero filas. Ambas son entradas residuales de Firebase, ausentes del maestro activo y del histórico GS. Así se explica la diferencia de dos entre 48 actuales en GS y 50 en la app. Antes de eliminarlas de TEST, revisar si contienen inspecciones QC; no borrar datos de inspección sin comprobarlo.
