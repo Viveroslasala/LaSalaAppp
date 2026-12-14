@@ -217,3 +217,8 @@ La consulta a `partidashis` para `26P03527` y `26P03528` también devolvió cero
 El usuario pegó la consulta SQL filtrada por códigos `26C` y `26VE`, con fecha QC `PAR_FECE - 1`. Recuento SQL por día: 14/12=11, 15/12=6, 16/12=4, 17/12=56, 18/12=7, 19/12=0, 20/12=26; **total=110**. La app muestra **110 semanales y 11 para hoy (14/12)**: coincidencia exacta.
 
 La salida SQL de Variedad incluye `26C03527` y `26C03528`; Firebase conserva además en Patrón `26P03527` y `26P03528`, ausentes de las tablas activas e históricas de GS. Los códigos completos difieren; conservar esta coincidencia numérica como pista, sin tratarlos como la misma partida.
+
+
+### QC Túnel — semana 14–20/12/2026
+
+El usuario pegó 39 líneas SQL con `PIN_FECP` entre 14 y 20/12: 21 para 15/12, 13 para 16/12 y 5 para 17/12; cero para 14/12 y 18–20/12. La app muestra **39 semanales y 0 hoy (14/12)**. Coincidencia exacta.
