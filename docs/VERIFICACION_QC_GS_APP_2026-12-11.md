@@ -259,3 +259,12 @@ El usuario consultó `p-injertos` para `26EC0175` y `26EC0176`; resultado: cero 
 ### Confirmación de líneas residuales — Carga normal — 14/12/2026
 
 La consulta actual de GS para la carga `26006875` devuelve solo las líneas `-1` a `-4`; `26006875-5` (`26EC0175`) y `26006875-6` (`26EC0176`) ya no existen en `p-carga_pca_par`. Firebase todavía conserva ambas como QC Carga normal en día 199 (16/12), con `observaciones` vacío y sin otros valores QC informados. Queda confirmada la diferencia semanal de dos como datos residuales en Firebase, no como partidas actuales de GS.
+
+
+## Aprendizajes para las próximas comprobaciones
+
+- Comparar siempre el mismo rango y la fecha operativa que usa cada QC: Preinjerto Patrón y Variedad usan `PAR_FECE - 1`; Túnel usa `PIN_FECP`; Carga Injerto usa `PAR_FECE - 2`; Carga normal usa `PCA_FEC - 2`.
+- Si app y SQL difieren, cotejar primero los IDs guardados en Firebase con las líneas actuales de GS y, si falta el registro activo, consultar también el histórico. Una tarjeta que sigue en Firebase no demuestra que la línea siga existiendo en GS.
+- No borrar una fila residual sin comprobar antes si tiene datos QC. Para esta semana, los cuatro residuos identificados tenían sus casos concretos documentados; las dos filas residuales de Carga normal no tenían valores QC cumplimentados.
+- Resultado de la semana QC 14–20/12/2026: los recuentos de hoy coinciden en los cinco módulos. Variedad (110), Túnel (39) y Carga Injerto (8) coinciden también en el total semanal. Patrón (48 SQL frente a 50 app) conserva dos filas Firebase huérfanas; Carga normal (51 filas actuales SQL frente a 53 app) conserva dos filas cuyas líneas ya no existen en el detalle actual GS.
+- No interpretar las diferencias semanales como pérdida de importación antes de comprobar si son residuos históricos de Firebase. El siguiente arreglo técnico debe tratar explícitamente las filas que desaparecen de la fuente y preservar las inspecciones existentes cuando corresponda.
