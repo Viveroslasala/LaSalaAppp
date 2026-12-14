@@ -1,6 +1,6 @@
 # APP R v3 — Anexo maestro DEV
-**Última actualización:** 20/11/2026 (España)
-**Rama exclusiva:** `dev/v1.0` · **Estado:** cambios visuales, Riego > Abono, Hojas de riego REGANTE (2 días), Tareas desde Riego (ENTERO), botones Hojas marcadas Salas 3-5, cierre de fumigación del peón y mezclas de Plaguicidas (Normal y Preinjerto) y selector de invernaderos de Riego en Plaguicidas y Específicos (validado en la vista local el 20/11/2026; pendiente de despliegue en Vercel) validados por el usuario
+**Última actualización:** 14/12/2026 (España)
+**Rama exclusiva:** `dev/v1.0` · **Estado:** cambios visuales, Riego > Abono, Hojas de riego REGANTE (2 días), Tareas desde Riego (ENTERO), botones Hojas marcadas Salas 3-5, cierre de fumigación del peón y mezclas de Plaguicidas (Normal y Preinjerto) y selector de invernaderos de Riego en Plaguicidas y Específicos (validado en la vista local el 20/11/2026) y «Eliminar tratamiento completo» en Plaguicidas (validado en la vista local el 14/12/2026), ambos pendientes de despliegue en Vercel, validados por el usuario
 
 > Anexo de continuidad de `docs/APP_R_V3_ESTADO_MAESTRO.md` para los cambios realizados exclusivamente en DEV. Leer ambos: la memoria maestra general conserva todo el histórico, y este anexo añade los hitos exclusivos de DEV sin reescribir ni recortar ese histórico.
 
@@ -105,6 +105,19 @@
 - **Aceptación del usuario:** «ahora está bien» y «sí, regístralo» (20/11/2026), tras la prueba manual **en la vista local** (servidor local con proxy al backend de DEV).
 - **Límite:** **DEV en Vercel todavía no sirve estos commits** (sigue sirviendo `f7f1c03`; Vercel cancela los commits posteriores con «Ignored Build Step»). La aceptación no cubre una comprobación en la URL de DEV, ni qué datos se guardaron, ni uso en móvil, sincronización offline o impresión.
 - `test/v1.0` y `main` **no modificados**; no promovido a TEST.
+
+## DEV — Plaguicidas: «Eliminar tratamiento completo» — VALIDADO 14/12/2026 (vista local)
+
+**Objetivo:** poder eliminar un tratamiento entero de Plaguicidas. Antes solo existía «Borrar tratamiento», que quita una jornada suelta, no dejaba borrar la primera jornada si había continuaciones y, en Pistola, solo anulaba la jornada.
+
+- Solo `assets/fito-series-v3.js` (módulo de jornadas) y la versión de su enlace en `index.html` (`?v=20261214`). Botón rojo «Eliminar tratamiento completo» en «4. Opciones por invernadero», visible solo al editar una jornada vinculada a una serie (no en altas ni en registros históricos sin vínculo). Pide confirmación con producto, nº de jornadas, nº de calles y fechas, y elimina **todas** las jornadas de la serie (primer día y continuaciones). «Deshacer» queda registrado cuando no hay tareas anuladas.
+- **Pistola** (decisión del usuario: «borrar también»): solo ADMIN/TECNICO. Las tareas vinculadas **pendientes** se **anulan y pasan a Archivo** (no se borran: es la política de Tareas). Si alguna tarea está iniciada, completada/firmada o con conciliación pendiente, **no se elimina nada** y hace falta rectificación de ADMIN. Primero se borra el tratamiento y después se anulan las tareas; si esto último falla, avisa para anularlas desde Tareas.
+- Sin cambios en backend, Firebase, Vercel, el botón «Borrar tratamiento» existente ni el historial.
+- Código: `5988ce9`. Backup previo recuperable: `backup/dev-v1.0-before-fito-eliminar-tratamiento-2026-12-14` (`b37f0a7`).
+- Comprobaciones técnicas previas: sintaxis de los 6 scripts inline y del módulo correcta; prueba en la vista local con guardado y tareas simulados: botón visible al editar una serie y oculto en altas y registros históricos; cancelar no guarda; serie de 3 jornadas y 20 calles eliminada entera; Pistola con 2 tareas pendientes las deja anuladas y archivadas sin tocar otra tarea; Pistola con una tarea iniciada no elimina nada.
+- **Aceptación del usuario:** «está bien, regístralo» (14/12/2026), tras la prueba manual **en la vista local** (servidor local con proxy al backend de DEV).
+- **Límites:** **DEV en Vercel todavía no sirve este commit** (sigue sirviendo `f7f1c03`). La aceptación no cubre una comprobación en la URL de DEV, ni un borrado real de una tarea Pistola de un peón, ni móvil u offline. Este commit contiene también el código de `b37f0a7` (Plaguicidas: «Primer día» opcional y «Guardar e imprimir»), que **no se registra aquí** porque el usuario no lo ha validado por separado.
+- `test/v1.0` y `main` **no modificados**; no promovido a TEST. La copia de `fito-series-v3.js` de DEV difiere de la de TEST: una promoción exigirá reconciliarlas.
 
 ## Guardarraíles
 
