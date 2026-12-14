@@ -187,3 +187,8 @@ El usuario ejecutó en modo lectura el piloto actualizado para 11/12: GS devolvi
 La consulta comparativa del usuario devolvió tres líneas para `PAR_FECE=2026-12-13`, con `PCA_FEC=2026-12-11`: `26006844-2` (51 bandejas), `26006845-4` (15) y `26006845-5` (62). Total: **3 líneas / 128 bandejas**. Esto confirma que el día QC 11/12 de estas filas es `PAR_FECE - 2`.
 
 El usuario había ejecutado una lectura que devolvió **8 / 732** y mostró el texto `Rango:`; el archivo corregido adjunto imprime `Días de preparación QC:`. Esa salida no confirma la ejecución de la versión corregida. Verificar el contenido del archivo local antes de repetir la lectura; no sincronizar hasta que reporte 3 / 128.
+
+
+### Sincronización de las tres líneas — Carga Injerto — 14/12/2026
+
+Tras validar en lectura las tres líneas SQL para el QC del 11/12 (128 bandejas), el usuario ejecutó el piloto actualizado con `--sync-test`. Resultado comunicado: “Sincronización TEST completada: snapshot GS + filas QC Carga Injerto.” Pendiente confirmar en la app TEST que aparecen `26006844-2`, `26006845-4` y `26006845-5`: se esperan **3 para hoy y 34 en la semana**.
