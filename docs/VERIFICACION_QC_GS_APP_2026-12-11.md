@@ -210,3 +210,10 @@ La consulta puntual de `26P03527` y `26P03528` en la tabla activa `partidas` dev
 
 
 La consulta a `partidashis` para `26P03527` y `26P03528` también devolvió cero filas. Ambas son entradas residuales de Firebase, ausentes del maestro activo y del histórico GS. Así se explica la diferencia de dos entre 48 actuales en GS y 50 en la app. Antes de eliminarlas de TEST, revisar si contienen inspecciones QC; no borrar datos de inspección sin comprobarlo.
+
+
+### QC Preinjerto Variedad — semana 14–20/12/2026
+
+El usuario pegó la consulta SQL filtrada por códigos `26C` y `26VE`, con fecha QC `PAR_FECE - 1`. Recuento SQL por día: 14/12=11, 15/12=6, 16/12=4, 17/12=56, 18/12=7, 19/12=0, 20/12=26; **total=110**. La app muestra **110 semanales y 11 para hoy (14/12)**: coincidencia exacta.
+
+La salida SQL de Variedad incluye `26C03527` y `26C03528`; Firebase conserva además en Patrón `26P03527` y `26P03528`, ausentes de las tablas activas e históricas de GS. Los códigos completos difieren; conservar esta coincidencia numérica como pista, sin tratarlos como la misma partida.
