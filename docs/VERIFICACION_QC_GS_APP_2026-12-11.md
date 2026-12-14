@@ -244,3 +244,8 @@ El usuario consultó solo el shard `lasala-control-items-v2-carga-q13` para `dia
 El usuario consultó q12 y q13 juntos. Para `tipo=carga` y días `197..203`, q12 no aportó filas y q13 contiene **53**, igual que la app. La salida completa incluye `H26/1167` en día 197; una lectura manual anterior lo había omitido por error.
 
 Las 20 filas de hoy (día 197 / 14/12) coinciden con SQL. La diferencia semanal de dos está en `26EC0175` y `26EC0176`: Firebase tiene cada código en día 197 y también en día 199, mientras la consulta SQL actual solo los devuelve para día 197. Para determinar si los registros adicionales proceden de otras líneas GS y si guardan inspecciones, revisar `gsDetalles.idLineaCarga` y los campos QC antes de cualquier eliminación.
+
+
+### Origen de las dos líneas Carga normal fuera de la consulta SQL
+
+La inspección de cuatro registros Firebase mostró que las dos partidas adicionales en día QC 199 (16/12) proceden de líneas GS activas: `26006875-5` (`26EC0175`, 243 bandejas) y `26006875-6` (`26EC0176`, 33 bandejas). No son filas residuales. La consulta SQL de Carga normal usada para el contraste las excluía mediante `NOT EXISTS` sobre `p-injertos`, mientras la app las tiene como `tipo=carga`. Verificar directamente `PIN_PAR` para estas dos partidas antes de decidir si, conforme al criterio acordado, deben clasificarse como Carga Injerto.
