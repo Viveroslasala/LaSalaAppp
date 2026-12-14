@@ -222,3 +222,8 @@ La salida SQL de Variedad incluye `26C03527` y `26C03528`; Firebase conserva ade
 ### QC Túnel — semana 14–20/12/2026
 
 El usuario pegó 39 líneas SQL con `PIN_FECP` entre 14 y 20/12: 21 para 15/12, 13 para 16/12 y 5 para 17/12; cero para 14/12 y 18–20/12. La app muestra **39 semanales y 0 hoy (14/12)**. Coincidencia exacta.
+
+
+### QC Carga Injerto — semana 14–20/12/2026
+
+El usuario aportó ocho filas SQL con fecha QC derivada de `PAR_FECE - 2): 14/12=3, 15/12=1, 16/12=3, 17/12=0, 18/12=1, 19/12=0, 20/12=0; **total=8**. La app muestra **8 semanales y 3 hoy (14/12)**. Coincidencia exacta.
