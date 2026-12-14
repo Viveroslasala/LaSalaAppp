@@ -227,3 +227,8 @@ El usuario pegó 39 líneas SQL con `PIN_FECP` entre 14 y 20/12: 21 para 15/12, 
 ### QC Carga Injerto — semana 14–20/12/2026
 
 El usuario aportó ocho filas SQL con fecha QC derivada de `PAR_FECE - 2): 14/12=3, 15/12=1, 16/12=3, 17/12=0, 18/12=1, 19/12=0, 20/12=0; **total=8**. La app muestra **8 semanales y 3 hoy (14/12)**. Coincidencia exacta.
+
+
+### QC Carga normal — semana 14–20/12/2026
+
+El usuario pegó 51 líneas SQL con `PCA_FEC - 2` dentro del rango: 14/12=20, 15/12=10, 16/12=19, 17/12=0, 18/12=0, 19/12=2, 20/12=0; **total SQL=51**. La app muestra **53 semanales y 20 hoy**. Las 20 de hoy coinciden; quedan dos filas de diferencia semanal. Siguiente paso: listar Firebase por shard/día y cotejar los IDs para localizar las dos adicionales.
