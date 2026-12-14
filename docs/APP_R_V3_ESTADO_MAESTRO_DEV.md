@@ -1,6 +1,6 @@
 # APP R v3 — Anexo maestro DEV
 **Última actualización:** 14/12/2026 (España)
-**Rama exclusiva:** `dev/v1.0` · **Estado:** cambios visuales, Riego > Abono, Hojas de riego REGANTE (2 días), Tareas desde Riego (ENTERO), botones Hojas marcadas Salas 3-5, cierre de fumigación del peón y mezclas de Plaguicidas (Normal y Preinjerto) y selector de invernaderos de Riego en Plaguicidas y Específicos (validado en la vista local el 20/11/2026) y «Eliminar tratamiento completo» en Plaguicidas (validado en la vista local el 14/12/2026), ambos pendientes de despliegue en Vercel, validados por el usuario
+**Rama exclusiva:** `dev/v1.0` · **Estado:** cambios visuales, Riego > Abono, Hojas de riego REGANTE (2 días), Tareas desde Riego (ENTERO), botones Hojas marcadas Salas 3-5, cierre de fumigación del peón y mezclas de Plaguicidas (Normal y Preinjerto) y selector de invernaderos de Riego en Plaguicidas y Específicos (validado en la vista local el 20/11/2026) , «Primer día» opcional con «Guardar e imprimir» y «Eliminar tratamiento completo» en Plaguicidas (validados en la vista local el 14/12/2026), todos pendientes de despliegue en Vercel, validados por el usuario
 
 > Anexo de continuidad de `docs/APP_R_V3_ESTADO_MAESTRO.md` para los cambios realizados exclusivamente en DEV. Leer ambos: la memoria maestra general conserva todo el histórico, y este anexo añade los hitos exclusivos de DEV sin reescribir ni recortar ese histórico.
 
@@ -106,6 +106,21 @@
 - **Límite:** **DEV en Vercel todavía no sirve estos commits** (sigue sirviendo `f7f1c03`; Vercel cancela los commits posteriores con «Ignored Build Step»). La aceptación no cubre una comprobación en la URL de DEV, ni qué datos se guardaron, ni uso en móvil, sincronización offline o impresión.
 - `test/v1.0` y `main` **no modificados**; no promovido a TEST.
 
+## DEV — Plaguicidas: «Primer día» opcional y «Guardar e imprimir» — VALIDADO 14/12/2026 (vista local)
+
+**Objetivo:** que «Primer día» deje de venir marcado siempre y sea una marca opcional, y poder imprimir la hoja de la jornada al guardarla.
+
+- Solo `assets/fito-series-v3.js` y la versión de su enlace en `index.html`. **Causa:** el módulo de series calculaba solo el primer día (al guardar, la primera jornada de cada calle quedaba marcada, y se reasignaba al borrar una jornada). En producción (`main`) era una casilla manual desmarcada.
+- **Primer día:** botón «Marcar como primer día» en la tarjeta «Seguimiento del tratamiento», desmarcado por defecto; solo si se pulsa, las calles de esa jornada se pintan de morado en la cuadrícula. Ya no se recalcula al guardar ni al borrar. Al editar, el botón refleja lo guardado y se conserva si no se toca. La casilla antigua por invernadero solo se mantiene en registros históricos sin vínculo. Los registros ya marcados no se modifican.
+- **Guardar e imprimir:** el cuadro de confirmación ofrece Cancelar / Guardar e imprimir / Guardar cuando la jornada está vinculada y lleva caldo (siempre en altas nuevas). «Guardar e imprimir» guarda y abre la hoja oficial de esa jornada (la misma que ya se imprimía desde la consulta).
+- El historial de series («Ver jornadas anteriores») no se ha tocado: sigue mostrando como «Primer día» la primera fecha de cada calle.
+- Código: `b37f0a7`. Backup previo recuperable: `backup/dev-v1.0-before-fito-primer-dia-imprimir-2026-12-10` (`108eb81`).
+- Comprobaciones técnicas previas: sintaxis de los 6 scripts inline y del módulo correcta; prueba en la vista local con guardado e impresión simulados: botón desmarcado por defecto; guardar sin marcar deja las 30 calles sin primer día y marcándolo las deja con primer día; «Guardar e imprimir» abre una hoja con producto, dosis, caldo, método, fecha y objetivos correctos; «Guardar» no imprime y «Cancelar» no guarda ni imprime; en una serie de 3 jornadas solo queda marcada la que se marcó.
+- **Aceptación del usuario:** «sí, regístralo» (14/12/2026), tras la prueba manual **en la vista local** (servidor local con proxy al backend de DEV).
+- **Límites:** **DEV en Vercel todavía no sirve este commit** (sigue sirviendo `f7f1c03`). La aceptación no cubre una comprobación en la URL de DEV, ni la impresión real en papel, ni móvil u offline.
+- **Diferencia con TEST:** la copia de `fito-series-v3.js` de DEV está por detrás de la de TEST (1.117 frente a 1.210 líneas) y TEST conserva el cálculo automático de «Primer día»; una promoción exigirá reconciliarlas.
+- `test/v1.0` y `main` **no modificados**; no promovido a TEST.
+
 ## DEV — Plaguicidas: «Eliminar tratamiento completo» — VALIDADO 14/12/2026 (vista local)
 
 **Objetivo:** poder eliminar un tratamiento entero de Plaguicidas. Antes solo existía «Borrar tratamiento», que quita una jornada suelta, no dejaba borrar la primera jornada si había continuaciones y, en Pistola, solo anulaba la jornada.
@@ -116,7 +131,7 @@
 - Código: `5988ce9`. Backup previo recuperable: `backup/dev-v1.0-before-fito-eliminar-tratamiento-2026-12-14` (`b37f0a7`).
 - Comprobaciones técnicas previas: sintaxis de los 6 scripts inline y del módulo correcta; prueba en la vista local con guardado y tareas simulados: botón visible al editar una serie y oculto en altas y registros históricos; cancelar no guarda; serie de 3 jornadas y 20 calles eliminada entera; Pistola con 2 tareas pendientes las deja anuladas y archivadas sin tocar otra tarea; Pistola con una tarea iniciada no elimina nada.
 - **Aceptación del usuario:** «está bien, regístralo» (14/12/2026), tras la prueba manual **en la vista local** (servidor local con proxy al backend de DEV).
-- **Límites:** **DEV en Vercel todavía no sirve este commit** (sigue sirviendo `f7f1c03`). La aceptación no cubre una comprobación en la URL de DEV, ni un borrado real de una tarea Pistola de un peón, ni móvil u offline. Este commit contiene también el código de `b37f0a7` (Plaguicidas: «Primer día» opcional y «Guardar e imprimir»), que **no se registra aquí** porque el usuario no lo ha validado por separado.
+- **Límites:** **DEV en Vercel todavía no sirve este commit** (sigue sirviendo `f7f1c03`). La aceptación no cubre una comprobación en la URL de DEV, ni un borrado real de una tarea Pistola de un peón, ni móvil u offline. Este commit contiene también el código de `b37f0a7` (Plaguicidas: «Primer día» opcional y «Guardar e imprimir»), registrado en su propia sección (validado el 14/12/2026 en la vista local).
 - `test/v1.0` y `main` **no modificados**; no promovido a TEST. La copia de `fito-series-v3.js` de DEV difiere de la de TEST: una promoción exigirá reconciliarlas.
 
 ## Guardarraíles
