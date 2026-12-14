@@ -237,3 +237,10 @@ El usuario pegó 51 líneas SQL con `PCA_FEC - 2` dentro del rango: 14/12=20, 15
 ### Cotejo de filas Firebase — Carga normal — 14/12/2026
 
 El usuario consultó solo el shard `lasala-control-items-v2-carga-q13` para `dia=197..203`. En el listado pegado cuento 51 filas, aunque la app informa 53. Frente a SQL, dentro de esas 51 filas de q13 falta `H26/1167` en día 197 y aparece `26EC0176` en día 199, mientras SQL sitúa `26EC0176` en día 197. Para explicar también la diferencia del contador app vs. q13, consultar q12 junto con q13 y comparar el origen físico de las filas.
+
+
+### Cotejo completo de shards — QC Carga normal — 14/12/2026
+
+El usuario consultó q12 y q13 juntos. Para `tipo=carga` y días `197..203`, q12 no aportó filas y q13 contiene **53**, igual que la app. La salida completa incluye `H26/1167` en día 197; una lectura manual anterior lo había omitido por error.
+
+Las 20 filas de hoy (día 197 / 14/12) coinciden con SQL. La diferencia semanal de dos está en `26EC0175` y `26EC0176`: Firebase tiene cada código en día 197 y también en día 199, mientras la consulta SQL actual solo los devuelve para día 197. Para determinar si los registros adicionales proceden de otras líneas GS y si guardan inspecciones, revisar `gsDetalles.idLineaCarga` y los campos QC antes de cualquier eliminación.
