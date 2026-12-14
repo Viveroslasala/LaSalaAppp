@@ -86,7 +86,22 @@ function pintarPrimerDiaV3(){
 window.alternarPrimerDiaFitoV3=function(){
  st.primerDia=!st.primerDia;st.primerDiaTocado=true;pintarPrimerDiaV3();
 };
+// Botón «Eliminar tratamiento completo»: solo al editar una jornada vinculada (con serie). Borra todas las jornadas de la serie.
+function pintarEliminarSerieV3(){
+ const cont=document.getElementById('fm-acciones-edicion');if(!cont)return;
+ let b=document.getElementById('fm-btn-eliminar-serie-v3');
+ if(!b){
+  b=document.createElement('button');b.type='button';b.id='fm-btn-eliminar-serie-v3';
+  b.onclick=()=>window.eliminarTratamientoCompletoFitoV3();
+  b.title='Elimina todas las jornadas de este tratamiento (primer día y continuaciones)';
+  b.style.cssText='padding:8px 12px;background:#b91c1c;color:#fff;border:1px solid #b91c1c;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer';
+  b.innerHTML='<i class="ti ti-trash-x" aria-hidden="true"></i> Eliminar tratamiento completo';
+  cont.appendChild(b);
+ }
+ b.style.display=(st.edit&&!st.edit.legacy&&st.edit.id)?'inline-flex':'none';
+}
 function adjustFirstDay(){
+ pintarEliminarSerieV3();
  const legacy=!!st.edit?.legacy;
  // La casilla antigua por invernadero solo se usa en registros históricos sin vínculo; en el resto manda el botón.
  document.querySelectorAll('#fm-bulk-panels input[type="checkbox"]').forEach(c=>{
@@ -1116,6 +1131,94 @@ window.borrarFitoManual=async function(){
   document.getElementById('fito-manual-overlay').style.display='none';
   if(fitoInvSel)renderFitoGrid(fitoInvSel);
   showToast('✓ '+(context.legacy?'Selección histórica':'Jornada')+' borrada: '+records.length+' calles.');
+ }catch(e){showToast(String(e?.message||e));}
+ finally{st.busy=false;}
+};
+
+// Elimina el tratamiento completo (todas las jornadas de la serie). Las tareas Pistola vinculadas y pendientes se
+// anulan y pasan a Archivo (nunca se borran); si alguna está iniciada, firmada o con conciliación pendiente, no se toca nada.
+window.eliminarTratamientoCompletoFitoV3=async function(){
+ if(st.busy||st.uncertain)return;
+ const context=st.edit;
+ if(!context||context.legacy||!context.id){showToast('Solo se puede eliminar un tratamiento vinculado.');return;}
+ st.busy=true;
+ try{
+  if(fitoDirtyCells.size)throw Error('Hay cambios pendientes de sincronizar. Recarga antes de eliminar.');
+  const cells=seriesCells(context.id);
+  if(!cells.length)throw Error('No se encuentra el tratamiento. Recarga y vuelve a consultar.');
+  const jornadas=new Map();
+  cells.forEach(x=>{
+   const j=x.raw.jornadaId||('f'+dayISO(x.day));
+   if(!jornadas.has(j))jornadas.set(j,{id:x.raw.jornadaId||'',fecha:dayISO(x.day),pistola:false});
+   if(x.raw.tipoTrat==='Pistola')jornadas.get(j).pistola=true;
+  });
+  const fmtES=iso=>String(iso).split('-').reverse().join('/');
+  const fechas=[...jornadas.values()].map(j=>j.fecha).sort();
+  const pistolas=[...jornadas.values()].filter(j=>j.pistola);
+  const tareaIds=[];
+  if(pistolas.length){
+   if(!['ADMIN','TECNICO'].includes(currentUserRole))throw Error('Solo técnicos/ADMIN eliminan tratamientos con Pistola.');
+   const cloud=await cLeerClave(TAREAS_KEY,[]);
+   if(!Array.isArray(cloud))throw Error('Datos de Tareas inválidos. No se elimina nada.');
+   for(const j of pistolas){
+    if(!j.id)throw Error('Jornada Pistola sin identificador. Requiere revisión ADMIN.');
+    const linked=cloud.filter(t=>t.origenFito?.serieId===context.id&&t.origenFito?.jornadaId===j.id);
+    if(linked.length>1)throw Error('Varias tareas vinculadas a la jornada del '+fmtES(j.fecha)+'. Revisar conciliación; no se elimina nada.');
+    if(!linked.length||linked[0].estado==='anulada')continue;
+    const t=linked[0];
+    if(t.estado!=='pendiente'||t.conciliacionFito)
+     throw Error('La tarea Pistola del '+fmtES(j.fecha)+(t.conciliacionFito?' tiene una conciliación pendiente':' está en estado «'+t.estado+'»')
+      +'. No se elimina nada: requiere rectificación de ADMIN.');
+    tareaIds.push(t.id);
+   }
+  }
+  const producto=parsearTextoFito(cells[0].raw.texto).trat||'tratamiento';
+  const detalle='Se eliminarán TODAS las jornadas de «'+producto+'»:\n'+jornadas.size+' jornada(s) · '+cells.length+' calle(s) · del '
+   +fmtES(fechas[0])+' al '+fmtES(fechas[fechas.length-1])+'.'
+   +(tareaIds.length?'\n\nLas '+tareaIds.length+' tarea(s) Pistola pendientes vinculadas se anularán y pasarán a Archivo (no se borran).':'')
+   +'\n\nSolo se eliminan los registros de este tratamiento; nunca otras aplicaciones.';
+  if(!(await confirmarFitoAccionV3({titulo:'Eliminar tratamiento completo',detalle,accion:'Eliminar tratamiento',destructivo:true})))return;
+  const affected=cells.map(x=>({invId:x.inv,dia:x.day,calle:x.street,raw:clone(x.raw)}));
+  const grupos=new Map();
+  cells.forEach(x=>{
+   const k=key(x.inv,x.day,'');
+   if(!grupos.has(k))grupos.set(k,{invId:x.inv,dia:x.day,calles:[]});
+   grupos.get(k).calles.push(x.street);
+  });
+  // «Deshacer» solo cuando no hay tareas anuladas: no restauraría la tarea y dejaría datos incoherentes.
+  if(!tareaIds.length)registrarUndoFitoMultiInv([...grupos.values()].map(g=>({invId:g.invId,dia:g.dia,calles:[...g.calles]})));
+  cells.forEach(x=>setFito(x.inv,x.day,x.street,''));
+  if(!tareaIds.length)completarUndoFitoParaTodosGrupos();
+  const saved=await saveFitoPatch([...grupos.values()],affected);
+  if(!saved.ok){
+   st.uncertain=true;
+   showToast('Eliminación sin confirmar. No repitas: recarga y verifica los datos.');
+   return;
+  }
+  let anuladas=0,avisoTareas=false;
+  if(tareaIds.length){
+   try{
+    const fecha=new Date().toISOString();
+    const tx=await actualizarStorageJsonConEtag(TAREAS_KEY,[],list=>{
+     if(!Array.isArray(list))throw Error('Tareas inválidas.');
+     anuladas=0;
+     const out=list.map(t=>{
+      if(!tareaIds.includes(t.id)||t.estado!=='pendiente'||t.conciliacionFito)return t;
+      anuladas++;
+      return {...t,estado:'anulada',archivadaEn:fecha,motivoAnulacion:'Tratamiento Pistola eliminado',anuladaPor:currentUser||'—'};
+     });
+     return anuladas?out:undefined;
+    });
+    if(!tx.ok)throw Error('Anulación de tareas sin confirmar.');
+    if(!tx.noChange){tareasData=tx.value;refreshTareasViews();}
+    avisoTareas=anuladas<tareaIds.length;
+   }catch(e){console.warn('Eliminar tratamiento: tareas Pistola sin anular',e);avisoTareas=true;}
+  }
+  logHistorial('Eliminó el tratamiento completo «'+producto+'» ('+jornadas.size+' jornadas, '+cells.length+' calles)');
+  document.getElementById('fito-manual-overlay').style.display='none';
+  if(fitoInvSel)renderFitoGrid(fitoInvSel);
+  if(avisoTareas)showToast('Tratamiento eliminado, pero no se confirmó anular la tarea Pistola vinculada. Anúlala desde Tareas.','warning');
+  else showToast('✓ Tratamiento eliminado: '+jornadas.size+' jornada(s), '+cells.length+' calles'+(tareaIds.length?' · '+tareaIds.length+' tarea(s) archivada(s)':'')+'.');
  }catch(e){showToast(String(e?.message||e));}
  finally{st.busy=false;}
 };
