@@ -17702,14 +17702,14 @@ function getSeguimientoFito(p, inv){
 // y/o el trabajo que hace el peón — el formulario de alta manual construye
 // el texto final combinando lo que se rellene de cada bloque (todo es
 // opcional; se combina con "+" lo que se haya elegido).
-const RIEGO_AGUA_MINUTOS = [5,10,15,20,25,30,35,45];
-const RIEGO_ABONO_TIEMPOS = [10,15,20,25,30,35,45];
+const RIEGO_AGUA_MINUTOS = [5,10,15,20,25,30,35,40,45,60];
+const RIEGO_ABONO_TIEMPOS = [10,15,20,25,30,35,40,45,60];
 const RIEGO_ABONO_TIPOS = {
-  TINJ: ['T31','T35','T35 SAL','T41','T41 SAL','T5','T6','T7','T8'],
+  TINJ: ['T31','T35','T35 SAL','T41','T41 SAL','T5','T6','T7','T8','T9'],
   SINJ: ['ISO3','ISO2','ISO2 SAL','ISO1','I0','I1'],
-  MINJ: ['M14','M14 SAL','M15','M15 SAL','M16','M17','M18'],
+  MINJ: ['M14','M14 SAL','M15','M15 SAL','M16','M17','M18','M16 SAL'],
   SAL: [],
-  PIMIENTO: ['P1','P1.5','P2','P3','P4'],
+  PIMIENTO: ['P1','P1.5','P2','P3','P4','P1.5 SAL','P2 SAL'],
   SANDIA_PREINJERTO: ['S1','S2','S3','S41'],
   LECHUGA: ['L14','L15','L16','L17','L18','L20'],
   ESCAROLA: ['ESC14','ESC15','ESC16','ESC17','ESC18'],
@@ -17940,7 +17940,7 @@ async function cargarOpcionesRiegoTest(){
     if(!raw || typeof raw!=='object'||Array.isArray(raw)||
        !raw.items||typeof raw.items!=='object'||Array.isArray(raw.items))
       throw new Error('Formato del catálogo no válido');
-    const validGroups=new Set(['agua_minutos','abono_minutos','abono_tinj','abono_sinj','abono_minj','fitosanitarios','horarios_riego','tipos_trabajo','horarios_trabajo']);
+    const validGroups=new Set(['agua_minutos','abono_minutos','abono_tinj','abono_sinj','abono_minj','abono_pimiento','fitosanitarios','horarios_riego','tipos_trabajo','horarios_trabajo']);
     opcionesRiegoTest=Object.entries(raw.items).map(([id,item])=>{
       if(!item||id!==item.id||!validGroups.has(item.group)||typeof item.value!=='string'||
          !item.value||item.value.length>60||typeof item.label!=='string'||
@@ -17964,10 +17964,13 @@ function opcionesRiegoConocidas(grupo,defaults){
 }
 function opcionesRiegoSelectHTML(grupo,defaults,seleccion=''){
   const elegido=String(seleccion||'');
-  const lista=(opcionesRiegoTest===null || !opcionesRiegoTest.some(x=>x.group===grupo))
-    ? defaults.map((v,i)=>({value:String(v),label:String(v),order:i}))
-    : opcionesRiegoTest.filter(x=>x.group===grupo&&x.active)
-      .sort((a,b)=>a.order-b.order||a.value.localeCompare(b.value,'es',{numeric:true}));
+  const configuradas=(opcionesRiegoTest||[]).filter(x=>x.group===grupo);
+  // Los valores nuevos también aparecen si el catálogo guardado es anterior.
+  // Una opción configurada como desactivada conserva ese estado.
+  const nuevas=defaults.map((v,i)=>({value:String(v),label:String(v)==='P1.5 SAL'?'P1,5 SAL':String(v),order:i*10,active:true}))
+    .filter(x=>!configuradas.some(c=>c.value===x.value));
+  const lista=[...configuradas,...nuevas].filter(x=>x.active)
+    .sort((a,b)=>a.order-b.order||a.value.localeCompare(b.value,'es',{numeric:true}));
   if(elegido && !lista.some(x=>x.value===elegido)){
     const previo=(opcionesRiegoTest||[]).find(x=>x.group===grupo&&x.value===elegido);
     lista.push({value:elegido,label:previo?.label||elegido});
