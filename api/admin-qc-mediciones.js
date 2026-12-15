@@ -443,6 +443,32 @@ function validateEvaluationV10(input){
   if(!hasIssue&&global!==0)throw httpError(400,'INVALID_GLOBAL_PERCENT');
   return {categorias:clean,porcentajeInvalidasGlobal:global};
 }
+// V11 separa Oedema de Enfermedades exclusivamente en Túnel.
+function validateEvaluationV11(input){
+  if(input.tipo!=='tunel'||!input.categorias||typeof input.categorias!=='object'||Array.isArray(input.categorias))
+    throw httpError(400,'INVALID_MEASUREMENTS');
+  const {fisiopatias,...base}=input.categorias;
+  if(!fisiopatias||typeof fisiopatias!=='object'||Array.isArray(fisiopatias)||
+     Object.keys(fisiopatias).sort().join('|')!=='opciones|porcentajesIncidencias'||
+     !Array.isArray(fisiopatias.opciones)||fisiopatias.opciones.length>1||
+     fisiopatias.opciones.some(k=>!['ok','oedema'].includes(k))||
+     base.enfermedades?.opciones?.includes('oedema'))
+    throw httpError(400,'INVALID_MEASUREMENTS');
+  const opts=fisiopatias.opciones,details=fisiopatias.porcentajesIncidencias;
+  const oedema=opts.includes('oedema');
+  if(!details||typeof details!=='object'||Array.isArray(details)||
+     Object.keys(details).sort().join('|')!==(oedema?'oedema':'')||
+     oedema&&!validQcPercent(details.oedema,false))
+    throw httpError(400,'INVALID_INCIDENCE_PERCENT');
+  const global=input.porcentajeInvalidasGlobal;
+  if(!validQcPercent(global))throw httpError(400,'INVALID_GLOBAL_PERCENT');
+  // V10 valida el resto de categorías. Oedema también permite un global positivo.
+  const checked=validateEvaluationV10({...input,categorias:base,
+    porcentajeInvalidasGlobal:oedema?0:global});
+  return {categorias:{...checked.categorias,fisiopatias:{
+    opciones:opts,porcentajesIncidencias:oedema?{oedema:details.oedema}:{}
+  }},porcentajeInvalidasGlobal:global};
+}
 function pathFor(id){return DB+'/'+PREFIX+'/'+encodeURIComponent(id)+'.json';}
 function historyRootFor(id){return DB+'/'+HISTORY_PREFIX+'/'+encodeURIComponent(id)+'.json';}
 function historyPathFor(id,version){
@@ -480,7 +506,7 @@ async function legacyRecord(ref,token){
 function validateStored(entry,ref,partida){
   if(entry===null)return {version:0};
   if(!entry||typeof entry!=='object'||Array.isArray(entry)||
-     ![1,2,3,4,5,6,7,8,9,10].includes(entry.schemaVersion)||!Number.isInteger(entry.version)||entry.version<1||
+     ![1,2,3,4,5,6,7,8,9,10,11].includes(entry.schemaVersion)||!Number.isInteger(entry.version)||entry.version<1||
      // El ID de origen identifica la misma línea; la fecha QC puede moverse
      // cuando GS actualiza la fecha de entrega, y no invalida una medición ya guardada.
      entry.legacy?.id!==ref.id||entry.legacy?.tipo!==ref.tipo||
@@ -601,11 +627,11 @@ module.exports=async function handler(req,res){
     const hasDiseaseBreakdown=isPercent&&
       Object.prototype.hasOwnProperty.call(request.categorias?.sanidad||{},'porcentajesEnfermedades');
     // No interpretar formatos antiguos como v4: esos borradores siguen protegidos.
-    const v10=request.schemaVersion===10,v9=request.schemaVersion===9,v4=request.schemaVersion===4,v5=request.schemaVersion===5,
+    const v11=request.schemaVersion===11,v10=request.schemaVersion===10,v9=request.schemaVersion===9,v4=request.schemaVersion===4,v5=request.schemaVersion===5,
       v6=request.schemaVersion===6,v7=request.schemaVersion===7,v8=request.schemaVersion===8;
-    if((v4||v5||v6||v7||v8||v9||v10)&&!isPercent||v4&&hasDiseaseBreakdown||v8&&request.tipo!=='carga_injerto'||v9&&!['preinjerto_patron','preinjerto_variedad'].includes(request.tipo)||v10&&!['tunel','carga','carga_injerto'].includes(request.tipo))
+    if(v11&&request.tipo!=='tunel'||(v4||v5||v6||v7||v8||v9||v10||v11)&&!isPercent||v4&&hasDiseaseBreakdown||v8&&request.tipo!=='carga_injerto'||v9&&!['preinjerto_patron','preinjerto_variedad'].includes(request.tipo)||v10&&!['tunel','carga','carga_injerto'].includes(request.tipo))
       throw httpError(400,'INVALID_MEASUREMENTS');
-    const checked=v10?validateEvaluationV10(request):
+    const checked=v11?validateEvaluationV11(request):v10?validateEvaluationV10(request):
       v9?validateEvaluationV9(request):
       v8?validateEvaluationV8(request):
       v7?validateEvaluationV7(request):
@@ -622,13 +648,13 @@ module.exports=async function handler(req,res){
     if(before.version!==request.version)throw httpError(409,'CONCURRENT_MODIFICATION');
     const now=new Date().toISOString();
     const next={
-      schemaVersion:v10?10:v9?9:v8?8:v7?7:v6?6:v5?5:v4?4:hasDiseaseBreakdown?3:isPercent?2:1,version:before.version+1,
+      schemaVersion:v11?11:v10?10:v9?9:v8?8:v7?7:v6?6:v5?5:v4?4:hasDiseaseBreakdown?3:isPercent?2:1,version:before.version+1,
       legacy:{...ref,partida:source.partida},
-      ...(!v6&&!v7&&!v8&&!v9&&!v10?{bandejasInspeccionadas:request.bandejasInspeccionadas}:{}),
-      ...((v5||v6||v7||v8||v9||v10)?{
+      ...(!v6&&!v7&&!v8&&!v9&&!v10&&!v11?{bandejasInspeccionadas:request.bandejasInspeccionadas}:{}),
+      ...((v5||v6||v7||v8||v9||v10||v11)?{
         categorias:checked.categorias,porcentajeInvalidasGlobal:checked.porcentajeInvalidasGlobal,
         legacyMediciones:before.legacyMediciones||before.mediciones||null,
-        ...((before.legacyCategorias||before.categorias&&![5,6,7,8,9,10].includes(before.schemaVersion))?
+        ...((before.legacyCategorias||before.categorias&&(![5,6,7,8,9,10,11].includes(before.schemaVersion)||v11&&before.categorias.enfermedades?.opciones?.includes('oedema')))?
           {legacyCategorias:before.legacyCategorias||before.categorias}:{})
       }:isPercent?{categorias:checked,
         legacyMediciones:before.legacyMediciones||before.mediciones||null,

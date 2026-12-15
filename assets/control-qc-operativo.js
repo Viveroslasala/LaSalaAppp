@@ -8,7 +8,8 @@
     ['color','Color',[['ok','OK'],['verde','Verde'],['amarillo','Amarillo'],['verdeClaro','Verde claro']]],
     ['tamano','Tamaño',[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
-    ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella'],['oedema','Oedema']]],
+    ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['fisiopatias','Fisiopatías',[['ok','OK'],['oedema','Oedema']]],
     ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
     ['flores','Flores',[['ok','No'],['si','Sí']]],
     ['raices','Raíces',[['ok','OK'],['pocaRaiz','Poca raíz'],['raizVieja','Raíz vieja']]],
@@ -59,9 +60,9 @@
    const validQcPercent=n=>Number.isInteger(n)&&n>=0&&n<=100&&(n===0||n===1||n===5||n%10===0);
    const QC_PERCENT_STEPS=[0,1,5,...Array.from({length:10},(_,i)=>(i+1)*10)];
    const floorQcPercent=value=>QC_PERCENT_STEPS.reduce((best,n)=>n<=value?n:best,0);
-  const isMultiCategory=cat=>['sanidad','plagas','enfermedades','quemadurasHojas'].includes(cat);
+  const isMultiCategory=cat=>['sanidad','plagas','enfermedades','fisiopatias','quemadurasHojas'].includes(cat);
   const isPercentOption=(cat,key)=>key!=='noEvaluada'&&
-    (cat==='sanidad'?isDisease(key):cat==='quemadurasHojas'?key==='si':['plagas','enfermedades'].includes(cat)&&key!=='ok');
+    (cat==='sanidad'?isDisease(key):cat==='quemadurasHojas'?key==='si':['plagas','enfermedades','fisiopatias'].includes(cat)&&key!=='ok');
   const percentProperty=cat=>cat==='sanidad'?'porcentajesEnfermedades':'porcentajesIncidencias';
   const selectedOf=wrap=>Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked')).map(b=>b.value);
   const sumHealth=wrap=>Array.from(wrap.querySelectorAll('.qco-disease-select')).reduce((n,p)=>
@@ -426,15 +427,19 @@
     const total=saved?strCount(saved.bandejasInspeccionadas):strCount(rec?.numBandejas);
     active.querySelector('.qco-total input').value=total===null?'':String(total);
     active.querySelector('.qco-total-value').textContent=total===null?'No disponible':total.toLocaleString('es-ES');
-    const savedV5=[5,6,7,8,9,10].includes(saved?.schemaVersion);
+    const savedV5=[5,6,7,8,9,10,11].includes(saved?.schemaVersion);
     const aggregate=active.querySelector('.qco-global-percent');
      for(const [cat] of CATS){
       const wrap=active.querySelector('[data-qco-cat="'+cat+'"]');
       const old=saved?.mediciones?.[cat];
       let chosen=saved?.categorias?.[cat]?.opciones;
       let issue='';
+      if(record?.tipo==='tunel'&&cat==='enfermedades'&&Array.isArray(chosen)&&chosen.includes('oedema')){
+        chosen=chosen.filter(k=>k!=='oedema');
+        if(!chosen.length)chosen=['ok'];
+      }
       if(!Array.isArray(chosen)){
-        if(cat==='raicesInjerto')chosen=[];
+        if(cat==='raicesInjerto'||cat==='fisiopatias')chosen=[];
         else{
           const legacy=old?Object.keys(old).filter(k=>Number(old[k])>0):[];
           chosen=legacy.length?legacy:
@@ -480,12 +485,20 @@
           wrap.dataset.legacyUnresolved='1';
       }
      }
+    const oldOedema=saved?.categorias?.enfermedades;
+    if(record?.tipo==='tunel'&&oldOedema?.opciones?.includes('oedema')){
+      const wrap=active.querySelector('[data-qco-cat="fisiopatias"]');
+      const pct=oldOedema.porcentajesIncidencias?.oedema;
+      if(wrap)wrap.append(node('small','Oedema histórico en Enfermedades'+(Number.isInteger(pct)?' ('+pct+' %)':'')+'. Sin marcar en el nuevo bloque.'));
+    }
     const global=saved?.porcentajeInvalidasGlobal;
     aggregate.value=String(floorQcPercent(savedV5&&Number.isInteger(global)?global:0));
     savedMeasurement=saved;lastTotal=total;loading=false;
     restorePercentControls();
-    // Históricos no poseen un global unificado: proponer el nuevo cálculo sin avisos.
-    syncGlobal(true);
+    // Conservar el global histórico hasta que se edite la evaluación.
+    if(record?.tipo==='tunel'&&savedV5&&Number.isInteger(global)){
+      aggregate.value=String(floorQcPercent(global));aggregate.disabled=!hasProblems();
+    }else syncGlobal(true);
     initialSnapshot=JSON.stringify(snapshot());
     original=saved?initialSnapshot:'';
     updateIndicatorVisibility();report('','');
@@ -543,7 +556,7 @@
       const wrap=active.querySelector('[data-qco-cat="'+cat+'"]');
       const allowed=new Set(opts.map(([key])=>key));
       if(wrap.dataset.legacyUnresolved==='1')errors.push(name+': revisa las opciones anteriores.');
-      if((!a.length&&cat!=='raicesInjerto')||new Set(a).size!==a.length||a.some(k=>!allowed.has(k)))
+      if((!a.length&&cat!=='raicesInjerto'&&cat!=='fisiopatias')||new Set(a).size!==a.length||a.some(k=>!allowed.has(k)))
         errors.push(name+': selecciona una opción válida.');
       if(isMultiCategory(cat)){
         const incidences=a.filter(k=>isPercentOption(cat,k));
@@ -574,7 +587,7 @@
       if(!saved)return {state:'absent'};
       if(!Number.isInteger(saved.version)||saved.version<=previousVersion)
         return {state:'different'};
-      const expectedSchema=['preinjerto_patron','preinjerto_variedad'].includes(ref.tipo)?9:10;
+      const expectedSchema=ref.tipo==='tunel'?11:['preinjerto_patron','preinjerto_variedad'].includes(ref.tipo)?9:10;
       const same=saved.schemaVersion===expectedSchema&&
         saved.porcentajeInvalidasGlobal===expected.porcentajeInvalidasGlobal&&
         Object.keys(expected.categorias).every(cat=>JSON.stringify(saved.categorias?.[cat])===JSON.stringify(expected.categorias[cat]));
@@ -623,7 +636,7 @@
         method:'POST',headers:{Authorization:'Bearer '+jwt,'Content-Type':'application/json'},
         body:JSON.stringify({
           id:record.id,tipo:record.tipo,dia:record.dia,partida:record.partida,
-          schemaVersion:['preinjerto_patron','preinjerto_variedad'].includes(record.tipo)?9:10,version,
+          schemaVersion:record.tipo==='tunel'?11:['preinjerto_patron','preinjerto_variedad'].includes(record.tipo)?9:10,version,
           categorias:checked.categorias,porcentajeInvalidasGlobal:checked.porcentajeInvalidasGlobal
         }),cache:'no-store'
       });
@@ -640,7 +653,7 @@
       const data=await r.json();
       if(!data.ok||!Number.isInteger(data.version))throw Error('INVALID_RESPONSE');
       version=data.version;original=JSON.stringify(snapshot());initialSnapshot=original;
-      savedMeasurement={schemaVersion:['preinjerto_patron','preinjerto_variedad'].includes(record.tipo)?9:10,version,
+      savedMeasurement={schemaVersion:record.tipo==='tunel'?11:['preinjerto_patron','preinjerto_variedad'].includes(record.tipo)?9:10,version,
         categorias:checked.categorias,porcentajeInvalidasGlobal:checked.porcentajeInvalidasGlobal};
       confirmed=true;
     }catch(err){
