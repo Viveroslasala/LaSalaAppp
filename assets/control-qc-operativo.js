@@ -8,7 +8,7 @@
     ['color','Color',[['ok','OK'],['verde','Verde'],['amarillo','Amarillo'],['verdeClaro','Verde claro']]],
     ['tamano','Tamaño',[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
-    ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella'],['oedema','Oedema']]],
     ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
     ['flores','Flores',[['ok','No'],['si','Sí']]],
     ['raices','Raíces',[['ok','OK'],['pocaRaiz','Poca raíz'],['raizVieja','Raíz vieja']]],

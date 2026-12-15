@@ -381,7 +381,8 @@ function validateEvaluationV10(input){
     raices:['ok','pocaRaiz','raizVieja']
   };
   let options;
-  if(input.tipo==='tunel')options={...base,raicesInjerto:['si','no']};
+  if(input.tipo==='tunel')options={...base,
+    enfermedades:[...base.enfermedades,'oedema'],raicesInjerto:['si','no']};
   else if(input.tipo==='carga')options={
     ...base,...(input.dia>=155?{firmeza:['ok','duro','tierno']}:{})
   };
