@@ -2953,23 +2953,25 @@ function abrirJornadaPistolaDesdeTareas(id){
     </div></div>`;
   overlay.style.display='flex';
 }
+function salasDeTarea(t){
+ const ids=[t.inv,...(Array.isArray(t.objetivos)?t.objetivos.map(o=>o?.inv):[])];
+ return [...new Set(ids.filter(Boolean).map(salaDeInv).filter(Boolean))];
+}
 function imprimirTareasGestorActivas(){
- // Se imprimen únicamente partes operativos activos de PEÓN; los partes de
- // Pistola y Específicos mantienen su propio circuito e impresión.
+ // Imprimir exactamente los partes activos que cumplen los filtros.
  const f=tareasGestorFiltros;
  const buscar=String(f.busqueda||'').toLocaleLowerCase('es').trim();
  const tareas=tareasData.filter(t=>{
-   if(USER_ROLES[t.asignadoA]!=='PEON'||esTareaArchivada(t)||['completada','anulada'].includes(t.estado))return false;
-   if(t.origenFito?.serieId||t.categoria==='fumigacion'||t.categoria==='especifico')return false;
+   if(!['PEON','REGANTE'].includes(USER_ROLES[t.asignadoA])||esTareaArchivada(t)||['completada','anulada'].includes(t.estado))return false;
    // Lo impreso respeta los filtros visibles de Operativas.
    if(buscar&&![t.titulo,t.descripcion,t.inv,t.calles,t.fechaISO,t.asignadoA,t.horario,tareaOrigenGestion(t)].join(' ').toLocaleLowerCase('es').includes(buscar))return false;
    if(f.estado!=='todas'&&t.estado!==f.estado)return false;
    if(f.origen!=='todos'&&tareaOrigenGestion(t)!==f.origen)return false;
-   if(f.sala!=='todas'&&salaDeInv(t.inv)!==f.sala)return false;
+   if(f.sala!=='todas'&&!(salasDeTarea(t).length===1&&salasDeTarea(t)[0]===f.sala))return false;
    if(f.asignado!=='todos'&&t.asignadoA!==f.asignado)return false;
    return !f.fecha||t.fechaISO===f.fecha;
  });
- if(!tareas.length){showToast('No hay partes operativos imprimibles con estos filtros');return;}
+ if(!tareas.length){showToast('No hay tareas imprimibles con estos filtros');return;}
  showImprimirTareasSelector(tareas,'operativas');
 }
 async function descargarRespaldoTareas(){
@@ -2998,7 +3000,7 @@ function renderTareasGestorFullScreen(overlay){
    if(buscar&&![t.titulo,t.descripcion,t.inv,t.calles,t.fechaISO,t.asignadoA,t.horario,tareaOrigenGestion(t),t.motivoAnulacion,t.firmante,t.firmaPreparador,t.firmaAplicador].join(' ').toLocaleLowerCase('es').includes(buscar))return false;
    if(f.estado!=='todas'&&t.estado!==f.estado)return false;
    if(f.origen!=='todos'&&tareaOrigenGestion(t)!==f.origen)return false;
-   if(f.sala!=='todas'&&salaDeInv(t.inv)!==f.sala)return false;
+   if(f.sala!=='todas'&&!(salasDeTarea(t).length===1&&salasDeTarea(t)[0]===f.sala))return false;
    if(f.asignado!=='todos'&&(vista==='archivo'?!String(t.asignadoA||'').split(/\s*,\s*/).includes(f.asignado):t.asignadoA!==f.asignado))return false;
    return !f.fecha||t.fechaISO===f.fecha;
  });
@@ -3285,7 +3287,7 @@ function showImprimirTareasSelector(tareas,origen='peon'){
   const fechas = [...new Set(tareas.map(t=>t.fechaISO).filter(Boolean))].sort();
   const hoyISO = fechaLocalISO(new Date());
   const fechaInicial=fechas.includes(hoyISO)?hoyISO:fechas[0];
-  const salasDisponibles=[...new Set(tareas.map(t=>t.inv?salaDeInv(t.inv):null).filter(Boolean))].sort();
+  const salasDisponibles=[...new Set(tareas.flatMap(salasDeTarea))].sort();
   const mo = getOrCreateOverlay('imprimir-tareas-selector-overlay');
   mo.dataset.itIds = JSON.stringify(tareas.map(t=>t.id));
   const labelFecha = f => {
@@ -3296,7 +3298,7 @@ function showImprimirTareasSelector(tareas,origen='peon'){
   mo.innerHTML = `
     <div style="background:#fff;border-radius:12px;max-width:420px;width:100%;padding:16px;box-shadow:0 8px 40px rgba(0,0,0,.3)">
       <div style="font-size:15px;font-weight:800;margin-bottom:5px;color:#1558a0">Imprimir tareas · ${tareas.length}</div>
-      ${esOperativas?'<div style="font-size:11px;color:#55687e;line-height:1.4;margin-bottom:12px">Partes activos asignados a PEÓN según los filtros. Pistola y Específicos tienen impresión propia.</div>':''}
+      ${esOperativas?'<div style="font-size:11px;color:#55687e;line-height:1.4;margin-bottom:12px">Se imprimirán las tareas seleccionadas con su plantilla correspondiente.</div>':''}
       ${fechas.length ? `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
         <label style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Días con tareas</label>
@@ -3332,8 +3334,9 @@ function tareasElegidasParaImprimir(){
   return tareasData.filter(t=>{
     if(!ids.includes(t.id))return false;
     if(diasChk.length&&!dias.includes(t.fechaISO))return false;
-    const sala=t.inv?salaDeInv(t.inv):null;
-    return !sala||salas.includes(sala);
+    const ubicaciones=salasDeTarea(t);
+    // Las preparaciones de varias salas se imprimen íntegras si todas están seleccionadas.
+    return ubicaciones.length?ubicaciones.every(s=>salas.includes(s)):!salasChk.length||salas.length===salasChk.length;
   });
 }
 function actualizarConteoImprimirTareas(){
@@ -3358,7 +3361,75 @@ function imprimirTareaSuelta(id){
   if(!t){ showToast('Tarea no encontrada'); return; }
   imprimirTareas([t]);
 }
-function imprimirTareas(tareasConPosiblesDuplicados){
+// Una selección, un diálogo y una hoja por tarea con su plantilla.
+function imprimirTareas(lista){
+  const vistos=new Set(),tareas=(lista||[]).filter(t=>{
+    if(!t||!t.id||vistos.has(t.id))return false;
+    vistos.add(t.id);return true;
+  });
+  if(!tareas.length){showToast('No hay tareas para imprimir');return;}
+  if(tareas.every(t=>!['pistola','especificos'].includes(tareaOrigenGestion(t)))){
+    imprimirTareasGenericas(tareas);return;
+  }
+  const hojas=[];
+  for(const t of tareas){
+    const origen=tareaOrigenGestion(t);
+    let html,tipo;
+    if(origen==='pistola'){
+      tipo='fito';
+      const objetivos=Array.isArray(t.objetivos)&&t.objetivos.length?t.objetivos:
+        (t.inv?[{inv:t.inv,calles:t.calles||''}]:[]);
+      if(!objetivos.length){showToast('Pistola sin ubicación: '+(t.titulo||t.id));return;}
+      html=imprimirHojaFitoConDatos({producto:t.producto||'',dosis:t.dosis||'',
+        caldoLitros:t.caldoLitros||null,caldoLabel:t.caldoLabel||'',fechaISO:t.fechaISO,
+        horario:t.horario||'',asignadoPor:t.asignadoPor||currentUser,objetivos,tipoTrat:'Pistola'},true);
+    }else if(origen==='especificos'){
+      tipo='especifico';
+      const filas=Array.isArray(t.objetivos)&&t.objetivos.length
+        ?t.objetivos.map(o=>({invId:o.inv,calles:o.calles,obs:o.obs||''}))
+        :(t.inv?[{invId:t.inv,calles:t.calles||'',obs:t.descripcion||''}]:[]);
+      if(!filas.length){showToast('Específico sin ubicación: '+(t.titulo||t.id));return;}
+      html=imprimirHojaEspecificoConDatos({fechaISO:t.fechaISO,trat:t.producto||t.titulo||'',
+        dosis:t.dosis||'',caldoLitros:t.caldoLitros||null,caldoLabel:t.caldoLabel||'',
+        horario:t.horario||'',filas},true);
+    }else{
+      tipo='generica';html=imprimirTareasGenericas([t],true);
+    }
+    if(typeof html!=='string')return;
+    hojas.push({tipo,html});
+  }
+  if(hojas.length===1){imprimirDocumentoTareas(hojas[0].html,hojas[0].tipo==='fito');return;}
+  const estilos=new Set(),paginas=[];
+  for(const hoja of hojas){
+    const estilo=/<style>([\s\S]*?)<\/style>/.exec(hoja.html);
+    const cuerpo=/<body>([\s\S]*?)<\/body>/.exec(hoja.html);
+    if(!estilo||!cuerpo){showToast('No se pudo preparar una de las hojas.');return;}
+    estilos.add(estilo[1].replace(/@page\s*\{[^}]*\}/g,''));
+    paginas.push('<section class="task-print-sheet task-print-'+hoja.tipo+'">'+cuerpo[1]+'</section>');
+  }
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tareas</title><style>'+
+    [...estilos].join('\n')+
+    '@page{size:A4;margin:0} .task-print-sheet{box-sizing:border-box;width:210mm;margin:0 auto}'+
+    '.task-print-sheet + .task-print-sheet{break-before:page;page-break-before:always}'+
+    '.task-print-generica{width:148mm;padding:10mm;min-height:210mm}'+
+    '.task-print-especifico{padding:14mm} .task-print-fito .hf-print-page{break-after:auto;page-break-after:auto}'+
+    '</style></head><body>'+paginas.join('')+'</body></html>';
+  imprimirDocumentoTareas(html,hojas.some(h=>h.tipo==='fito'));
+}
+function imprimirDocumentoTareas(html,conImagenes){
+  let iframe=document.getElementById('print-tareas-lote-iframe');
+  if(!iframe){
+    iframe=document.createElement('iframe');iframe.id='print-tareas-lote-iframe';
+    iframe.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:none';
+    document.body.appendChild(iframe);
+  }
+  const doc=iframe.contentWindow.document;
+  doc.open();doc.write(html);doc.close();
+  if(conImagenes){lanzarImpresionFitoUnaVez(iframe,doc);return;}
+  const ticket=String(Number(iframe.dataset.printTicket||0)+1);iframe.dataset.printTicket=ticket;
+  setTimeout(()=>{if(iframe.dataset.printTicket===ticket){iframe.contentWindow.focus();iframe.contentWindow.print();}},200);
+}
+function imprimirTareasGenericas(tareasConPosiblesDuplicados,soloHTML=false){
   // Una misma tarea puede llegar repetida (ej. si aparece en más de una
   // lista de origen antes de filtrar) — se quita por id para que cada
   // tarea salga una sola vez en la hoja impresa.
@@ -3370,27 +3441,8 @@ function imprimirTareas(tareasConPosiblesDuplicados){
   });
   if(!tareas.length){ showToast('No hay tareas para imprimir'); return; }
   const escapar = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  // Mismo trabajo (mismo título) + mismo día + mismo horario: salen juntos
-  // en UNA sola hoja, con un bloque INV→calles por cada invernadero, en vez
-  // de una hoja por invernadero — a petición de Paula, 2026-08-10 (ejemplo
-  // real: "Puntas de pasillo + Puntas de atrás" en INV 2A/2B/3B, todos Sala
-  // 1). Las tareas sin invernadero (fumigaciones con objetivos propios,
-  // etc.) no se agrupan, cada una imprime su propia hoja como siempre.
-  // A petición de Vigueras (2026-09-21): el agua NO tiene restricción de
-  // cuba (cualquier invernadero se puede combinar en la misma hoja); el
-  // abono foliar SÍ respeta la misma cuba fija que Plaguicidas/Específicos
-  // (ver grupoCubaDeInv/CUBA_GRUPOS) — t.esFoliar ya viene calculado desde
-  // generarTareasDesdeRiego (ver tituloTrabajoEsFoliar). Una tarea sin ese
-  // campo (creada por otra vía, ej. tareas manuales) se trata como sin
-  // restricción, igual que el agua.
-  const grupos = [];
-  const indice = new Map();
-  tareas.forEach(t=>{
-    const grupoCuba = t.esFoliar ? grupoCubaDeInv(t.inv) : 'SIN_RESTRICCION_CUBA';
-    const key = t.inv ? [t.fechaISO||'', t.titulo, t.horario||t.turno||'', grupoCuba].join('||') : ('sola_'+t.id);
-    if(indice.has(key)) grupos[indice.get(key)].push(t);
-    else { indice.set(key, grupos.length); grupos.push([t]); }
-  });
+  // Cada tarea conserva su identidad en una hoja propia.
+  const grupos=tareas.map(t=>[t]);
   const paginas = grupos.map(grupo=>{
     const primero = grupo[0];
     const bloques = grupo.map(t=>{
@@ -3416,16 +3468,7 @@ function imprimirTareas(tareasConPosiblesDuplicados){
       ${(primero.horario || primero.turno) ? `<div class="p-horario">${escapar(primero.horario || primero.turno)}</div>` : ''}
     </div>`;
   }).join('');
-  let iframe = document.getElementById('print-tareas-iframe');
-  if(!iframe){
-    iframe = document.createElement('iframe');
-    iframe.id = 'print-tareas-iframe';
-    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:none';
-    document.body.appendChild(iframe);
-  }
-  const doc = iframe.contentWindow.document;
-  doc.open();
-  doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tareas</title>
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tareas</title>
     <style>
       @page { size: 148mm 210mm; margin: 10mm; }
       html, body { width:auto; height:auto; margin:0; padding:0; }
@@ -3445,7 +3488,18 @@ function imprimirTareas(tareasConPosiblesDuplicados){
       .p-inv-box { border: 4px solid #1a1e18; border-radius: 12px; padding: 14px 26px; }
       .p-arrow { font-size: 52px; font-weight:800; }
       .p-horario { font-size: 54px; font-weight: 800; color:#c62828; text-align:center; border:4px solid #c62828; border-radius:14px; padding:10px 26px; }
-    </style></head><body>${paginas}</body></html>`);
+    </style></head><body>${paginas}</body></html>`;
+  if(soloHTML)return html;
+  let iframe = document.getElementById('print-tareas-iframe');
+  if(!iframe){
+    iframe = document.createElement('iframe');
+    iframe.id = 'print-tareas-iframe';
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:none';
+    document.body.appendChild(iframe);
+  }
+  const doc = iframe.contentWindow.document;
+  doc.open();
+  doc.write(html);
   doc.close();
   // Una sola impresión de la última selección si se pulsa varias veces.
   const ticket=String(Number(iframe.dataset.printTicket||0)+1);
@@ -4180,7 +4234,7 @@ function imprimirHojaFumigacionTarea(id){
 // cubrir Cañón también porque el caldo ya se guarda siempre en la celda.
 // datos: {producto, dosis, caldoLitros, caldoLabel, fechaISO, horario,
 // asignadoPor, tipoTrat, objetivos:[{inv,calles}]}
-function imprimirHojaFitoConDatos(datos){
+function imprimirHojaFitoConDatos(datos,soloHTML=false){
   const hojas=Array.isArray(datos)?datos:[datos];
   if(!hojas.length)return false;
   // Validar todas las preparaciones antes de abrir un único diálogo para el lote.
@@ -4246,16 +4300,7 @@ function imprimirHojaFitoConDatos(datos){
     </div></section>`;
   return pagina;
   });
-  let iframe = document.getElementById('print-fito-iframe');
-  if(!iframe){
-    iframe = document.createElement('iframe');
-    iframe.id = 'print-fito-iframe';
-    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:none';
-    document.body.appendChild(iframe);
-  }
-  const doc = iframe.contentWindow.document;
-  doc.open();
-  doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tratamientos con plaguicidas</title>
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tratamientos con plaguicidas</title>
     <style>
       @page { size: A4; margin: 0; }
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; color-adjust: exact; }
@@ -4277,7 +4322,18 @@ function imprimirHojaFitoConDatos(datos){
       .hf-arrow { font-size:24px; font-weight:800; }
       .hf-espera-carga { color:#e65100; font-weight:900; font-size:17px; }
       .ov-firma { text-align:center; }
-    </style></head><body>${paginas.join('')}</body></html>`);
+    </style></head><body>${paginas.join('')}</body></html>`;
+  if(soloHTML)return html;
+  let iframe = document.getElementById('print-fito-iframe');
+  if(!iframe){
+    iframe = document.createElement('iframe');
+    iframe.id = 'print-fito-iframe';
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:none';
+    document.body.appendChild(iframe);
+  }
+  const doc = iframe.contentWindow.document;
+  doc.open();
+  doc.write(html);
   doc.close();
   lanzarImpresionFitoUnaVez(iframe,doc);
 }
@@ -24178,10 +24234,10 @@ function imprimirHojaEspecificoManual(){
 // ahora también se llama desde el resumen de la quincena del dashboard (ver
 // renderResumenQuincenaTratamientos/imprimirHojaResumen).
 // datos: {fechaISO, trat, dosis, caldoLitros, horario, filas:[{invId,calles,tipo,obs}]}
-function imprimirHojaEspecificoConDatos(datos){
+function imprimirHojaEspecificoConDatos(datos,soloHTML=false){
   const escapar = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const fechaLabel = fechaCompletaImprimir({fechaISO: datos.fechaISO});
-  const caldoLabel = (FITO_CALDO_OPCIONES.find(o=>o.litros===datos.caldoLitros)||{}).label || (datos.caldoLitros?`${datos.caldoLitros}L`:'');
+  const caldoLabel = datos.caldoLabel || (FITO_CALDO_OPCIONES.find(o=>o.litros===datos.caldoLitros)||{}).label || (datos.caldoLitros?`${datos.caldoLitros}L`:'');
   const gastoCc = (datos.dosis && datos.caldoLitros) ? Math.round(parseFloat(datos.dosis) * datos.caldoLitros * 100) / 100 : null;
 
   const filasHTML = (datos.filas||[]).map(f=>{
@@ -24208,16 +24264,7 @@ function imprimirHojaEspecificoConDatos(datos){
       <div class="e-lista-tramos">${filasHTML}</div>
     </div>`;
 
-  let iframe = document.getElementById('print-especifico-iframe');
-  if(!iframe){
-    iframe = document.createElement('iframe');
-    iframe.id = 'print-especifico-iframe';
-    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:none';
-    document.body.appendChild(iframe);
-  }
-  const doc = iframe.contentWindow.document;
-  doc.open();
-  doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Hoja de específico</title>
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Hoja de específico</title>
     <style>
       @page { size: 210mm 297mm; margin: 14mm; }
       body { font-family: Arial, Helvetica, sans-serif; margin:0; color:#1a1e18; }
@@ -24232,7 +24279,18 @@ function imprimirHojaEspecificoConDatos(datos){
       .e-arrow-sm { font-size:16px; font-weight:800; }
       .e-tipo-sm { font-size:12px; font-weight:700; color:#2e7d32; background:#eaf5ea; border-radius:999px; padding:2px 10px; margin-left:auto; }
       .e-obs-fila { font-size:13px; color:#555; margin-top:6px; font-style:italic; }
-    </style></head><body>${pagina}</body></html>`);
+    </style></head><body>${pagina}</body></html>`;
+  if(soloHTML)return html;
+  let iframe = document.getElementById('print-especifico-iframe');
+  if(!iframe){
+    iframe = document.createElement('iframe');
+    iframe.id = 'print-especifico-iframe';
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:none';
+    document.body.appendChild(iframe);
+  }
+  const doc = iframe.contentWindow.document;
+  doc.open();
+  doc.write(html);
   doc.close();
   setTimeout(()=>{ iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 200);
 }
