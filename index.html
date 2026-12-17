@@ -3667,14 +3667,17 @@ function renderRiegosGestor(){
  const users=Object.keys(USER_ROLES).filter(u=>USER_ROLES[u]==='REGANTE').sort();
  el.innerHTML=`<div class="op-seccion-cab"><h3>Riegos pendientes</h3><span>${filas.length}</span></div>
  <nav class="ia-dias">${['Hoy','Mañana'].map((n,i)=>`<button aria-pressed="${diaAsignacionRiego===i}" onclick="cambiarDiaRiegoGestor(${i})">${n}</button>`).join('')}</nav>
- <div class="op-lista" style="margin-top:12px">${filas.map((f,i)=>`<article class="op-tarjeta">
- <div class="op-tarjeta-cab"><strong>INV ${e(f.invId)} · ${e(f.horario||'Sin horario')}</strong><span class="op-estado">Pendiente</span></div>
- <div class="op-ubicacion">Calles ${e(callesEnRangosRiego(f.calles))}</div>
- <div class="op-metadatos">Responsable · ${e(f.asignadoA?nombreLegibleUsuario(f.asignadoA):'Sin asignar')}</div>
- ${esGestorAsignacionTareas()?`<div class="op-reasignacion-inline" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
- <label for="riego-persona-${i}">Responsable</label><select id="riego-persona-${i}" style="flex:1;min-width:120px;padding:8px"><option value="">Seleccionar persona</option>${users.map(u=>`<option value="${e(u)}" ${u===f.asignadoA?'selected':''}>${e(nombreLegibleUsuario(u))}</option>`).join('')}</select>
- <button class="op-btn" onclick="asignarRiegoNominal(${i},document.getElementById('riego-persona-${i}').value)">${f.asignadoA?'Reasignar':'Asignar'}</button>
- <button class="op-btn" onclick="anularRiegoNominal(${i})">Anular</button></div>`:''}</article>`).join('')||'<p>No hay riegos pendientes para este día.</p>'}</div>`;
+ <div class="op-lista" style="margin-top:12px">${filas.map((f,i)=>`<article class="op-tarjeta tarea-card">
+ <div class="op-tarjeta-cab"><strong>Riego · INV ${e(f.invId)}</strong><span class="op-estado" style="background:#fff8e1;color:#c47f00">⏳ Pendiente</span></div>
+ <div class="op-ubicacion"><i class="ti ti-map-pin"></i> INV ${e(f.invId)} · ${e(callesEnRangosRiego(f.calles))}</div>
+ <div class="op-metadatos"><span class="op-origen">Riego</span>
+ <span><i class="ti ti-user"></i> ${e(f.asignadoA?nombreLegibleUsuario(f.asignadoA):'Sin asignar')}</span>
+ ${f.horario?`<span><i class="ti ti-clock"></i> ${e(f.horario)}</span>`:''}</div>
+ ${esGestorAsignacionTareas()?`<div class="op-acciones"><button type="button" class="op-btn" onclick="anularRiegoNominal(${i})"><i class="ti ti-ban"></i> Anular</button></div>
+ <div class="op-reasignacion-inline" style="display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding-top:9px;border-top:1px solid #e1ebf6;margin-top:9px">
+ <label style="font-size:12px;font-weight:700;color:#1558a0" for="riego-persona-${i}">Responsable</label>
+ <select id="riego-persona-${i}" style="flex:1;min-width:120px;padding:8px;border:1px solid #a8c4e8;border-radius:7px;color:#1558a0;background:#fff"><option value="">Seleccionar persona…</option>${users.map(u=>`<option value="${e(u)}" ${u===f.asignadoA?'selected':''}>${e(nombreLegibleUsuario(u))}</option>`).join('')}</select>
+ <button type="button" class="op-btn" onclick="asignarRiegoNominal(${i},document.getElementById('riego-persona-${i}').value)"><i class="ti ti-user-share"></i> ${f.asignadoA?'Reasignar':'Asignar'}</button></div>`:''}</article>`).join('')||'<p>No hay riegos pendientes para este día.</p>'}</div>`;
 }
 function cambiarDiaRiegoGestor(d){diaAsignacionRiego=d===1?1:0;renderRiegosGestor();}
 function refrescarAsignacionesRiego(){
