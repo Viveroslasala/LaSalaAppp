@@ -475,6 +475,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .regante-tareas-body .peon-qc-panel{margin-bottom:10px!important}
 .regante-tareas-lista{display:flex;flex-direction:column;gap:12px}
 .regante-especificos-contenido{width:min(760px,100%);margin:0 auto}
+.regante-tareas-tabs{display:flex;gap:6px;padding:0 0 10px}
+.regante-tareas-tabs button{flex:1;min-width:0;border:1px solid #aac4df;border-radius:8px;background:#fff;color:#1558a0;font-weight:700;font-size:14px;padding:10px 4px;cursor:pointer}
+.regante-tareas-tabs button[aria-pressed=true]{background:#1558a0;color:#fff;border-color:#1558a0}
 
 .ia-contenido{width:min(840px,100%);margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .ia-dias{display:flex;gap:8px}.ia-dias button,.ia-sala-titulo button{border:1px solid #a8c4e8;border-radius:8px;background:#fff;color:#1558a0;font-weight:800;padding:8px 14px;cursor:pointer}
@@ -1244,14 +1247,10 @@ function applyRoleHomeUI(){
           <button class="home-shortcut-card" onclick="showHojasRiego()" style="padding:14px 20px;font-size:14px;font-weight:700;background:var(--verde);color:#fff;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px">
             <i class="ti ti-droplet" style="font-size:18px"></i><span>Hojas de riego</span>
           </button>
-          <button class="home-shortcut-card" onclick="showIndiceAbonosReganteModule()" style="padding:14px 20px;font-size:14px;font-weight:700;background:#a35d00;color:#fff;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px">
-            <i class="ti ti-clipboard-list" style="font-size:18px"></i><span>Índice Abonos</span>
-          </button>
-          <button class="home-shortcut-card" onclick="showEspecificosReganteModule()" style="padding:14px 20px;font-size:14px;font-weight:700;background:#2e7d32;color:#fff;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px">
-            <i class="ti ti-target-arrow" style="font-size:18px"></i><span>Específicos <span id="regante-tareas-badge"></span></span>
-          </button>
+          
+          
           <button class="home-shortcut-card" onclick="showTareasModule()" style="padding:14px 20px;font-size:14px;font-weight:700;background:#1558a0;color:#fff;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px">
-            <i class="ti ti-list-check" style="font-size:18px"></i><span>Mis tareas</span>
+            <i class="ti ti-list-check" style="font-size:18px"></i><span>Mis tareas <span id="regante-tareas-badge"></span></span>
           </button>
         </div>`;
     }
@@ -3409,36 +3408,72 @@ function renderTareaSalaBloque(salaLabel, activasSala, completadasSala){
     </div>` : ''}`;
 }
 let filtroEstadoRegante='todas',usuarioFiltroRegante=null;
+let tipoVistaRegante='tareas', filtroIndiceRegante='todos', indiceReganteCarga=0, indiceReganteError=false;
 function renderTareasReganteHomogeneas(overlay){
-  const mias=tareasData.filter(t=>t.asignadoA===currentUser&&!esTareaArchivada(t));
-  if(usuarioFiltroRegante!==currentUser){usuarioFiltroRegante=currentUser;filtroEstadoRegante='todas';}
-  const contar=estado=>mias.filter(t=>t.estado===estado).length;
-  const completadas=contar('completada');
-  const activas=ordenarTareasPorHorario(mias.filter(t=>['pendiente','iniciada'].includes(t.estado)));
-  const finalizadas=ordenarTareasCompletadas(mias.filter(t=>t.estado==='completada'));
-  const visibles=[...activas,...finalizadas].filter(t=>filtroEstadoRegante==='todas'||t.estado===filtroEstadoRegante);
-  const opciones=[['todas','Todos',mias.length],['pendiente','Pendientes',contar('pendiente')],
-    ['iniciada','En curso',contar('iniciada')],['completada','Completadas',completadas]];
+  if(usuarioFiltroRegante!==currentUser){usuarioFiltroRegante=currentUser;filtroEstadoRegante='todas';tipoVistaRegante='tareas';filtroIndiceRegante='todos';}
+  if(usuarioEspecificosRegante!==currentUser){usuarioEspecificosRegante=currentUser;filtroEspecificosRegante='todas';}
+  const tipo=tipoVistaRegante;
+  let cuerpo='';
+  if(tipo==='abonos'){
+    cuerpo=indiceReganteCarga?'<div role="status" class="peon-tarea-vacia">Cargando abonos…</div>':
+      indiceReganteError?'<div class="peon-tarea-vacia">No se pudieron cargar los abonos. <button type="button" onclick="cambiarTipoTareasRegante(\'abonos\')">Reintentar</button></div>':
+      `<div id="regante-abonos-embed" class="indice-abonos-lista">${renderIndiceAbonos(true)}</div>`;
+  } else {
+    const esEsp=tipo==='especificos';
+    const todas=tareasData.filter(t=>esEsp?puedeConsultarEspecificoRegante(t):t.asignadoA===currentUser&&!esTareaArchivada(t)&&t.categoria!=='especifico');
+    const filtro=esEsp?filtroEspecificosRegante:filtroEstadoRegante;
+    const contar=e=>todas.filter(t=>t.estado===e).length;
+    const completadas=contar('completada');
+    const visibles=[...ordenarTareasPorHorario(todas.filter(t=>['pendiente','iniciada'].includes(t.estado))),
+      ...ordenarTareasCompletadas(todas.filter(t=>t.estado==='completada'))].filter(t=>filtro==='todas'||t.estado===filtro);
+    const opciones=[['todas','Todos',todas.length],['pendiente','Pendientes',contar('pendiente')],['iniciada','En curso',contar('iniciada')],['completada','Completadas',completadas]];
+    const resumen=esEsp?`${todas.length} específicos · ${completadas} completados`:`${todas.length} tareas · ${completadas} completadas`;
+    cuerpo=`<section class="peon-qc-panel qc-work-panel">
+      <div class="qc-work-counter">${resumen}</div>
+      <label class="qc-list-state" for="regante-estado-filtro"><span>Estado</span>
+      <select class="qc-list-select" id="regante-estado-filtro" onchange="cambiarFiltroTareasRegante(this.value)">
+      ${opciones.map(([v,label,n])=>`<option value="${v}" ${v===filtro?'selected':''}>${label} (${n})</option>`).join('')}</select></label>
+    </section>
+    <div class="regante-tareas-lista">${visibles.length?visibles.map(t=>esEsp?buildTareaCardPeonQC(t,false,t.asignadoA!==currentUser):buildTareaCardPeonQC(t)).join(''):'<div class="peon-tarea-vacia">No hay elementos en este estado.</div>'}</div>`;
+  }
   overlay.innerHTML=`<div class="regante-tareas-panel">
     <header class="control-ui-header">
       <div style="display:flex;align-items:center;gap:7px;font-size:14px;font-weight:800"><i class="ti ti-list-check" aria-hidden="true"></i> Mis tareas</div>
-      <button type="button" class="control-ui-close" title="Cerrar Mis tareas" aria-label="Cerrar Mis tareas" onclick="document.getElementById('tareas-overlay').style.display='none'">&times;</button>
+      <button type="button" class="control-ui-close" aria-label="Cerrar Mis tareas" onclick="document.getElementById('tareas-overlay').style.display='none'">&times;</button>
     </header>
     <div class="regante-tareas-body">
-      <section class="peon-qc-panel qc-work-panel">
-        <div class="qc-work-counter">${mias.length} tarea${mias.length===1?'':'s'} · ${completadas} completada${completadas===1?'':'s'}</div>
-        <label class="qc-list-state" for="regante-estado-filtro"><span>Estado</span>
-          <select class="qc-list-select" id="regante-estado-filtro" onchange="cambiarFiltroTareasRegante(this.value)">
-            ${opciones.map(([v,label,n])=>`<option value="${v}" ${v===filtroEstadoRegante?'selected':''}>${label} (${n})</option>`).join('')}
-          </select>
-        </label>
-      </section>
-      <div class="regante-tareas-lista">${visibles.length?visibles.map(t=>buildTareaCardPeonQC(t)).join(''):'<div class="peon-tarea-vacia">No hay tareas en este estado.</div>'}</div>
-    </div>
-  </div>`;
+      <nav class="regante-tareas-tabs" aria-label="Tipo de tarea">
+      ${[['tareas','Tareas'],['especificos','Específicos'],['abonos','Abonos']].map(([v,n])=>`<button type="button" aria-pressed="${tipo===v}" onclick="cambiarTipoTareasRegante('${v}')">${n}</button>`).join('')}
+      </nav>${cuerpo}
+    </div></div>`;
+}
+async function cambiarTipoTareasRegante(tipo){
+  if(currentUserRole!=='REGANTE'||!['tareas','especificos','abonos'].includes(tipo))return;
+  tipoVistaRegante=tipo;
+  const overlay=document.getElementById('tareas-overlay');
+  if(!overlay)return;
+  if(tipo!=='abonos'){renderTareasReganteHomogeneas(overlay);return;}
+  const intento=++indiceReganteCarga, usuario=currentUser;
+  indiceReganteError=false;
+  renderTareasReganteHomogeneas(overlay);
+  try{
+    const salas={REGANTE1:['sala1'],REGANTE2:['sala2'],REGANTE3:['sala3','sala4','sala5']}[usuario]||[];
+    const r=await Promise.all([loadRiegoInvsData(riegoInvIdsDeSalas(salas),false),loadRiegoEjecutadoData(),loadIndiceAbonosEstadoData(),loadIndiceAbonosOrdenData()]);
+    if(r[0]===false)indiceReganteError=true;
+  }catch(e){console.error(e);indiceReganteError=true;}
+  finally{
+    if(indiceReganteCarga===intento)indiceReganteCarga=0;
+    if(currentUser===usuario&&currentUserRole==='REGANTE'&&tipoVistaRegante==='abonos'&&overlay.style.display==='flex')renderTareasReganteHomogeneas(overlay);
+  }
 }
 function cambiarFiltroTareasRegante(valor){
-  filtroEstadoRegante=['todas','pendiente','iniciada','completada'].includes(valor)?valor:'todas';
+  const v=['todas','pendiente','iniciada','completada'].includes(valor)?valor:'todas';
+  if(tipoVistaRegante==='especificos')filtroEspecificosRegante=v; else filtroEstadoRegante=v;
+  const overlay=document.getElementById('tareas-overlay');
+  if(overlay&&currentUserRole==='REGANTE')renderTareasReganteHomogeneas(overlay);
+}
+function cambiarFiltroIndiceRegante(valor){
+  filtroIndiceRegante=['todos','sin_marcar','programado','preparado','revisado'].includes(valor)?valor:'todos';
   const overlay=document.getElementById('tareas-overlay');
   if(overlay&&currentUserRole==='REGANTE')renderTareasReganteHomogeneas(overlay);
 }
@@ -20285,7 +20320,7 @@ async function guardarCampoIndiceAbonos(clave,campo,valor,control){
   }finally{if(control)control.disabled=false;}
 }
 function renderIndiceAbonosEnContenedorActual(){
-  document.querySelectorAll('.indice-abonos-lista').forEach(wrap=>{wrap.innerHTML=renderIndiceAbonos();});
+  document.querySelectorAll('.indice-abonos-lista').forEach(wrap=>{wrap.innerHTML=renderIndiceAbonos(wrap.id==='regante-abonos-embed');});
 }
 function seleccionarDiaIndiceAbonos(offset){
   diaVistaIndiceAbonos=offset===1?1:0;
@@ -20414,7 +20449,7 @@ async function restablecerOrdenIndiceAbonos(){
   if(ok) document.getElementById('ordenar-indice-overlay').style.display='none';
   renderIndiceAbonosEnContenedorActual();
 }
-function renderIndiceAbonos(){
+function renderIndiceAbonos(embebido=false){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const hoy=riegoDiaDeHoy(),regante=currentUserRole==='REGANTE';
   const salas=regante?({REGANTE1:['sala1'],REGANTE2:['sala2'],REGANTE3:['sala3','sala4','sala5']}[currentUser]||[]):['sala1','sala2','sala3','sala4','sala5'];
@@ -20445,7 +20480,16 @@ function renderIndiceAbonos(){
       </details>
     </article>`;
   }).join('');
+  const opcionesEstado=[['todos','Todos'],...Object.entries(etiquetas)];
+  const registros=embebido&&regante?recolectarIndiceRiegoDia(hoy+diaVistaIndiceAbonos).filter(f=>salas.includes(salaDeInv(f.invId))):[];
+  const estadoFila=(f,dia)=>estadoUnicoIndiceAbonos(indiceAbonosEstadoData[claveIndiceAbono(dia,f.invId,f.texto,f.horario)]||{});
   return `<div class="ia-contenido">
+    ${embebido&&regante?`<section class="peon-qc-panel qc-work-panel">
+      <div class="qc-work-counter">${registros.length} abonos · ${registros.filter(f=>estadoFila(f,hoy+diaVistaIndiceAbonos)==='revisado').length} revisados</div>
+      <label class="qc-list-state" for="regante-indice-estado"><span>Estado</span>
+      <select class="qc-list-select" id="regante-indice-estado" onchange="cambiarFiltroIndiceRegante(this.value)">
+      ${opcionesEstado.map(([v,n])=>`<option value="${v}" ${filtroIndiceRegante===v?'selected':''}>${n} (${v==='todos'?registros.length:registros.filter(f=>estadoFila(f,hoy+diaVistaIndiceAbonos)===v).length})</option>`).join('')}
+      </select></label></section>`:''}
     ${regante?`<nav class="ia-dias" aria-label="Día del índice">
       <button type="button" aria-pressed="${diaVistaIndiceAbonos===0}" onclick="seleccionarDiaIndiceAbonos(0)">Hoy</button>
       <button type="button" aria-pressed="${diaVistaIndiceAbonos===1}" onclick="seleccionarDiaIndiceAbonos(1)">Mañana</button>
@@ -20454,10 +20498,11 @@ function renderIndiceAbonos(){
       const base=recolectarIndiceRiegoDia(dia).sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario))
         .map(f=>({...f,_clave:claveIndiceAbono(dia,f.invId,f.texto,f.horario)}));
       const total=base.filter(f=>salas.includes(salaDeInv(f.invId))).length;
+      const filtrada=embebido&&regante&&filtroIndiceRegante!=='todos'?base.filter(f=>estadoFila(f,dia)===filtroIndiceRegante):base;
       return `<section class="ia-dia">
         <div class="ia-contador">${dia===hoy?'Hoy':'Mañana'} · ${e(riegoDiaLabelCorto(dia))} · ${total} registro${total===1?'':'s'}</div>
         ${salas.map(sala=>{
-          const filas=aplicarOrdenManualIndice(base.filter(f=>salaDeInv(f.invId)===sala),dia,sala);
+          const filas=aplicarOrdenManualIndice(filtrada.filter(f=>salaDeInv(f.invId)===sala),dia,sala);
           if(!filas.length)return '';
           return `<div class="ia-sala">
             ${(!regante||salas.length>1)?`<div class="ia-sala-titulo">${e(sala.replace('sala','Sala '))}
@@ -20470,9 +20515,7 @@ function renderIndiceAbonos(){
     }).join('')}
   </div>`;
 }
-// Módulos independientes (a petición de Paula, 2026-08-19): Índice Abonos y
-// Específicos ya NO viven dentro de "Mis tareas" del Regante, salen como
-// accesos propios en el menú principal (ver applyRoleHomeUI).
+// Los accesos anteriores se conservan para enlaces existentes. El menú del regante los integra en Mis tareas.
 async function showIndiceAbonosReganteModule(){
   const SALAS_REGANTE = {REGANTE1:['sala1'], REGANTE2:['sala2'], REGANTE3:['sala3','sala4','sala5']};
   const salas = SALAS_REGANTE[currentUser] || ['sala1'];
