@@ -379,6 +379,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .mant-ui #nm-recurrencia-campos input,.mant-ui #nm-recurrencia-campos select{border:1px solid #cddced;border-radius:7px;padding:7px;background:#fff}
 .mant-form-acciones{display:flex;gap:8px;justify-content:flex-end;border-top:1px solid #d6e3f1;padding-top:10px;margin-top:12px}
 @media(max-width:510px){.mant-cabecera{align-items:center}.mant-cabecera h2{font-size:15px}.mant-cabecera .mant-btn{padding:7px 9px}.mant-grid{grid-template-columns:1fr}.mant-herramientas select{max-width:132px}.mant-form{padding:10px}.mant-ticket{padding:10px}}
+.mant-nuevo-form .mant-nuevo-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#1558a0;margin-bottom:8px}
+.mant-nuevo-form .mant-nuevo-label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#1558a0;margin:10px 0 6px}
+.mant-nuevo-tipos{display:flex;flex-wrap:wrap;gap:6px}
+.mant-nuevo-form .nm-trabajo-btn,.mant-nuevo-form .mant-nuevo-sec{background:#fff;color:#1558a0;border:1px solid #cbdcec}
+.mant-nuevo-form .nm-trabajo-btn.activo{background:#1558a0;color:#fff;border-color:#1558a0}
+.mant-nuevo-form .mant-sala-select{margin:0;min-width:0}
+.mant-nuevo-form .mant-sala-select>div{padding:7px;max-height:160px;overflow:auto}
+.mant-nuevo-form .mant-nuevo-campos{align-items:end;margin-top:10px}
+.mant-nuevo-campos>label{font-size:11px;font-weight:700;color:#4d6580}
+.mant-nuevo-form .mant-nuevo-check{display:flex;align-items:center;gap:7px;font-size:12px;color:#4d6580}
+.mant-nuevo-form input[type=checkbox]{width:auto;min-height:0;margin:0;accent-color:#1558a0}
+.mant-nuevo-recur{margin-top:10px}
+.mant-nuevo-recur #nm-recurrencia-campos{align-items:center;gap:6px;flex-wrap:wrap}
+.mant-nuevo-recur #nm-recur-cada{width:58px}.mant-nuevo-recur #nm-recur-unidad{width:auto}
+.mant-nuevo-form .op-nt-footer{border-top:1px solid #d6e3f1;padding-top:8px}
 
 </style>
 <link rel="stylesheet" href="assets/qc-sync-global.css?v=115">
@@ -1653,7 +1668,7 @@ function renderFichaTareaDigital(t){
       ${t.descripcion?`<section><h4>Observaciones</h4><p>${e(t.descripcion)}</p></section>`:''}
       ${(t.horaInicio||t.horaFin||t.firmante||t.firmaPreparador||t.firmaAplicador||t.caldoSobrante!=null)?`<section><h4>Ejecución</h4><dl class="ft-grid">
         ${fila('Inicio',t.horaInicio)}${fila('Fin',t.horaFin)}${fila('Firma',t.firmante)}
-        ${fila('Caldo sobrante',t.caldoSobrante)}${fila('Preparó',t.firmaPreparador)}${fila('Aplicó',t.firmaAplicador)}
+        ${fila('Caldo sobrante',t.caldoSobrante)}
       </dl></section>`:''}
       ${t.conciliacionFito?'<p class="ft-aviso">Tarea en conciliación · avisa al técnico.</p>':''}
       ${propio&&disponibilidadTareaPeon(t)==='espera'?'<p class="ft-aviso">En espera de la tarea anterior.</p>':''}
@@ -2329,6 +2344,7 @@ function categoriaFechaTarea(t){
 // ════════════════════════════════════════════════════════════════
 const MANTENIMIENTO_KEY = 'lasala-mantenimiento-v1';
 function ticketMantenimientoArchivado(t){return !!(t&&t.archivadaEn);}
+function ticketMantenimientoRetirado(t){return ticketMantenimientoArchivado(t)||t?.estado==='anulada';}
 let mantenimientoData = [];
 
 const MANT_ESTADOS = [
@@ -2375,12 +2391,12 @@ async function loadMantenimientoData(){
 // se dispara la próxima vez que alguien abra el tablero.
 async function revisarTicketsMantenimientoProgramados(){
   const hoyISO=fechaLocalISO(new Date());
-  if(!mantenimientoData.some(t=>!ticketMantenimientoArchivado(t)&&t.recurrencia&&t.estado==='cerrado'&&t.proximaFecha&&t.proximaFecha<=hoyISO))return;
+  if(!mantenimientoData.some(t=>!ticketMantenimientoRetirado(t)&&t.recurrencia&&t.estado==='cerrado'&&t.proximaFecha&&t.proximaFecha<=hoyISO))return;
   const tx=await actualizarStorageJsonConEtag(MANTENIMIENTO_KEY,[],cloud=>{
     if(!Array.isArray(cloud))throw Error('Mantenimiento: formato inválido');
     let cambios=0;
     const actualizado=cloud.map(t=>{
-      if(ticketMantenimientoArchivado(t)||!t.recurrencia||t.estado!=='cerrado'||!t.proximaFecha||t.proximaFecha>hoyISO)return t;
+      if(ticketMantenimientoRetirado(t)||!t.recurrencia||t.estado!=='cerrado'||!t.proximaFecha||t.proximaFecha>hoyISO)return t;
       const ejecucion={
         id:'ejecucion_'+(t.horaFinTs||t.completadoISO||t.proximaFecha),
         completadoISO:t.completadoISO||parseFechaHoraToISO(t.horaFin)||null,
@@ -2411,7 +2427,7 @@ async function persistMantenimientoData(){
       const map={};
       cloud.forEach(t=>map[t.id]=t);
       // Una sesión obsoleta no puede reactivar un ticket archivado.
-      locales.forEach(t=>{if(!ticketMantenimientoArchivado(map[t.id]))map[t.id]=t;});
+      locales.forEach(t=>{if(!ticketMantenimientoRetirado(map[t.id]))map[t.id]=t;});
       return Object.values(map);
     });
     if(!tx.ok){ avisarFalloGuardado(); return; }
@@ -2423,7 +2439,7 @@ async function transicionarMantenimientoPeonSeguro(id,estadoAnterior,campos){
   const tx=await actualizarStorageJsonConEtag(MANTENIMIENTO_KEY,[],cloud=>{
     if(!Array.isArray(cloud))throw Error('Mantenimiento: formato inválido');
     const t=cloud.find(x=>x.id===id);
-    if(!t||ticketMantenimientoArchivado(t)||t.estado!==estadoAnterior||!(t.asignados||[]).includes(currentUser))return undefined;
+    if(!t||ticketMantenimientoRetirado(t)||t.estado!==estadoAnterior||!(t.asignados||[]).includes(currentUser))return undefined;
     return cloud.map(x=>x.id===id?{...x,...campos}:x);
   });
   if(!tx.ok||tx.noChange){
@@ -2461,7 +2477,7 @@ async function showTareasModule(){
     await loadTareasData(false);
     if(!sigueAbierta())return;
     if(!esGestor)await avisarNuevasTareas(usuarioAlAbrir);
-    if(esGestor)await loadMantenimientoData();
+    if(esGestor||rolAlAbrir==='PEON')await loadMantenimientoData();
     if(esGestor){
       await procesarColaRiegoTareas();
       // Releer estado remoto: otra sesión puede haber generado tareas en los últimos 30 segundos.
@@ -2692,7 +2708,7 @@ function formatDuracionMant(ms){
   return h>0 ? `${h}h ${m}min` : `${m} min`;
 }
 function renderMantenimientoColgandoHTML(){
- const activos=mantenimientoData.filter(t=>!ticketMantenimientoArchivado(t)&&t.estado!=='cerrado');
+ const activos=mantenimientoData.filter(t=>!ticketMantenimientoRetirado(t)&&t.estado!=='cerrado');
  const cuenta=estado=>activos.filter(t=>estado==='pendiente'?['sin_asignar','asignado'].includes(t.estado):t.estado===estado).length;
  const visibles=activos.filter(t=>(mantEstadoActual==='todos'||(mantEstadoActual==='pendiente'?['sin_asignar','asignado'].includes(t.estado):t.estado===mantEstadoActual))&&
    (mantResponsableFiltro==='todos'||(mantResponsableFiltro==='sin_asignar'?!(t.asignados||[]).length:(t.asignados||[]).includes(mantResponsableFiltro))));
@@ -2700,7 +2716,7 @@ function renderMantenimientoColgandoHTML(){
  const grupos=[['Pendientes',['sin_asignar','asignado']],['En curso',['en_proceso']]];
  return `<div class="mant-ui">
    <div class="mant-cabecera"><div><h2>Mantenimiento</h2><div class="mant-resumen">${activos.length} tickets activos</div></div>
-   ${esGestorAsignacionTareas()?`<button type="button" class="op-btn" onclick="showNuevoTicketMantenimientoForm()"><i class="ti ti-plus"></i> Nuevo ticket</button>`:''}</div>
+   ${esGestorAsignacionTareas()?`<button type="button" class="op-btn" onclick="showNuevoTicketMantenimientoForm()"><i class="ti ti-plus"></i> Añadir mantenimiento</button>`:''}</div>
    <div id="nuevo-ticket-mant-wrap"></div>
    <div class="op-ui op-buscador" style="align-items:end">
     <label class="mant-filtro-label">Estado<select aria-label="Estado" onchange="filtrarEstadoMantenimiento(this.value)">
@@ -2735,7 +2751,7 @@ function buildTarjetaMantenimiento(t){
     ${rec?`<span><i class="ti ti-repeat"></i> ${e(rec)}</span>`:''}
     ${t.prioridad==='alta'?'<span class="op-prioridad">Prioridad alta</span>':''}
    </div>
-   ${esGestorAsignacionTareas()? `<div class="op-acciones"><button type="button" class="op-btn" data-id="${id}" onclick="archivarTicketMantenimiento(this.dataset.id)"><i class="ti ti-archive"></i> Archivar</button></div>`:''}
+   ${esGestorAsignacionTareas()&&['sin_asignar','asignado','en_proceso'].includes(t.estado)? `<div class="op-acciones"><button type="button" class="op-btn" data-id="${id}" onclick="anularTicketMantenimiento(this.dataset.id)"><i class="ti ti-ban"></i> Anular</button></div>`:''}
    ${editable?`<div class="op-reasignacion-inline mant-asignacion-simple" style="display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding-top:9px;border-top:1px solid #e1ebf6;margin-top:9px">
     <label for="mant-persona-${id}" style="font-size:12px;font-weight:700;color:#1558a0">Responsable</label>
     <select id="mant-persona-${id}" class="mant-asignado-select" data-ticket="${id}" style="flex:1;min-width:120px;padding:8px;border:1px solid #a8c4e8;border-radius:7px;color:#1558a0;background:#fff">
@@ -2755,7 +2771,7 @@ async function devolverMantenimientoASinAsignar(ids){
   const tx=await actualizarStorageJsonConEtag(MANTENIMIENTO_KEY,[],cloud=>{
     if(!Array.isArray(cloud))throw Error('Mantenimiento: formato inválido');
     const encontrados=cloud.filter(t=>unicos.includes(String(t.id)));
-    if(encontrados.length!==unicos.length||encontrados.some(t=>ticketMantenimientoArchivado(t)||t.estado!=='asignado'))return undefined;
+    if(encontrados.length!==unicos.length||encontrados.some(t=>ticketMantenimientoRetirado(t)||t.estado!=='asignado'))return undefined;
     return cloud.map(t=>unicos.includes(String(t.id))?{...t,estado:'sin_asignar',asignados:[],visto:{}}:t);
   });
   if(!tx.ok||tx.noChange){
@@ -2797,7 +2813,7 @@ async function reasignarTicketMantenimiento(id){
     const tx=await actualizarStorageJsonConEtag(MANTENIMIENTO_KEY,[],cloud=>{
       if(!Array.isArray(cloud))throw Error('Mantenimiento: formato inválido');
       const t=cloud.find(x=>String(x.id)===String(id));
-      if(!t||ticketMantenimientoArchivado(t)||t.estado!=='asignado')return undefined;
+      if(!t||ticketMantenimientoRetirado(t)||t.estado!=='asignado')return undefined;
       const prev=(t.asignados||[]).slice();
       anterior=prev.join(', ')||'Sin asignar';
       if(prev.length===1&&prev[0]===nuevo)return undefined;
@@ -2847,7 +2863,7 @@ async function confirmarAsignacionesMantenimiento(id){
     const tx=await actualizarStorageJsonConEtag(MANTENIMIENTO_KEY,[],cloud=>{
       if(!Array.isArray(cloud))throw Error('Mantenimiento: formato inválido');
       const ticket=cloud.find(t=>String(t.id)===String(id));
-      if(!ticket||ticketMantenimientoArchivado(ticket)||ticket.estado!=='sin_asignar')return undefined;
+      if(!ticket||ticketMantenimientoRetirado(ticket)||ticket.estado!=='sin_asignar')return undefined;
       return cloud.map(t=>String(t.id)===String(id)
         ?{...t,estado:'asignado',asignados:[operario],visto:{[operario]:false}}
         :t);
@@ -2873,38 +2889,41 @@ async function confirmarAsignacionesMantenimiento(id){
 
 let nmTrabajoBulkSel = null;
 function showNuevoTicketMantenimientoForm(){
+  if(!esGestorAsignacionTareas())return;
   const wrap=document.getElementById('nuevo-ticket-mant-wrap');
   if(!wrap)return;
   nmTrabajoBulkSel=null;
   const salas=[INV_LAYOUT_SALA1,INV_LAYOUT_SALA2,INV_LAYOUT_SALA3,INV_LAYOUT_SALA4,INV_LAYOUT_SALA5];
-  wrap.innerHTML=`<div class="mant-form">
-    <div class="mant-form-titulo"><h3>Nuevo ticket</h3><button class="mant-btn mant-btn-secundario" type="button" onclick="document.getElementById('nuevo-ticket-mant-wrap').innerHTML=''"><i class="ti ti-x"></i> Cerrar</button></div>
-    <div class="mant-form-label">1. Tipo de trabajo</div>
-    <div class="mant-trabajos">
-      ${MANT_TRABAJOS_PREDETERMINADOS.map(t=>`<button type="button" class="nm-trabajo-btn" data-trabajo="${t.id}" aria-pressed="false" onclick="seleccionarTrabajoMant('${t.id}')">${mantHTML(t.label)}</button>`).join('')}
+  wrap.innerHTML=`<div class="op-nt-form mant-nuevo-form">
+    <div class="mant-nuevo-cab"><strong>Nuevo mantenimiento</strong>
+      <button type="button" class="op-btn mant-nuevo-sec" onclick="document.getElementById('nuevo-ticket-mant-wrap').innerHTML=''" aria-label="Cerrar formulario"><i class="ti ti-x"></i></button>
     </div>
-    <div id="nm-paso2" style="display:none">
-      <div class="mant-form-label">2. Invernaderos <span id="nm-cuenta-inv" class="mant-contador">0 invernaderos seleccionados</span></div>
+    <div class="mant-nuevo-label">Tipo de trabajo</div>
+    <div class="mant-nuevo-tipos">
+      ${MANT_TRABAJOS_PREDETERMINADOS.map(t=>`<button type="button" class="op-btn nm-trabajo-btn" data-trabajo="${t.id}" aria-pressed="false" onclick="seleccionarTrabajoMant('${t.id}')"><i class="ti ${t.icon}" aria-hidden="true"></i> ${mantHTML(t.label.replace(/^\S+\s/,''))}</button>`).join('')}
+    </div>
+    <div id="nm-paso2">
+      <div class="mant-nuevo-label">Invernaderos <span id="nm-cuenta-inv" class="mant-contador">0 invernaderos seleccionados</span></div>
       <div class="mant-salas">
-        ${salas.map((s,i)=>`<details class="mant-sala" ${i===0?'open':''}><summary>Sala ${i+1}<span data-mant-sala-count="sala${i+1}"></span></summary>
+        ${salas.map((s,i)=>`<details class="op-personal mant-sala-select" ${i===0?'open':''}><summary>Sala ${i+1}<span data-mant-sala-count="sala${i+1}"></span></summary>
           <div class="mant-lista-inv">${Object.keys(s).map(id=>`<label><input type="checkbox" class="nm-inv-chk" value="${mantHTML(id)}" data-sala="sala${i+1}" onchange="actualizarNuevoTicketMantenimiento()"> INV ${mantHTML(id)}</label>`).join('')}</div>
         </details>`).join('')}
       </div>
-      <div class="mant-form-opciones">
-        <label class="mant-check"><input type="checkbox" id="nm-prioridad"> Prioridad alta</label>
-        <label class="mant-fecha">Fecha programada <input id="nm-fecha-programada" type="date"></label>
+      <div class="op-nt-grid mant-nuevo-campos">
+        <label>Fecha programada <input id="nm-fecha-programada" type="date"></label>
+        <label class="mant-nuevo-check"><input type="checkbox" id="nm-prioridad"> Prioridad alta</label>
       </div>
-      <div class="mant-recur">
-        <label class="mant-check"><input type="checkbox" id="nm-recurrente" onchange="document.getElementById('nm-recurrencia-campos').style.display=this.checked?'flex':'none'"> Repetir periódicamente</label>
+      <div class="mant-recur mant-nuevo-recur">
+        <label class="mant-nuevo-check"><input type="checkbox" id="nm-recurrente" onchange="document.getElementById('nm-recurrencia-campos').style.display=this.checked?'flex':'none'"> Repetir periódicamente</label>
         <div id="nm-recurrencia-campos" style="display:none">
-          <span>Cada</span><input id="nm-recur-cada" type="number" min="1" value="1">
-          <select id="nm-recur-unidad">${MANT_RECUR_UNIDADES.map(u=>`<option value="${u.key}" ${u.key==='anos'?'selected':''}>${mantHTML(u.label)}</option>`).join('')}</select>
+          <span>Cada</span><input id="nm-recur-cada" type="number" min="1" value="1" aria-label="Intervalo">
+          <select id="nm-recur-unidad" aria-label="Unidad de repetición">${MANT_RECUR_UNIDADES.map(u=>`<option value="${u.key}" ${u.key==='anos'?'selected':''}>${mantHTML(u.label)}</option>`).join('')}</select>
         </div>
       </div>
     </div>
-    <div class="mant-form-acciones">
-      <button type="button" class="mant-btn mant-btn-secundario" onclick="document.getElementById('nuevo-ticket-mant-wrap').innerHTML=''">Cancelar</button>
-      <button type="button" id="nm-btn-crear" class="mant-btn mant-btn-principal" onclick="crearTicketMantenimientoConTrabajo()" disabled><i class="ti ti-check"></i> Crear ticket</button>
+    <div class="op-nt-footer">
+      <button type="button" class="op-btn mant-nuevo-sec" onclick="document.getElementById('nuevo-ticket-mant-wrap').innerHTML=''">Cancelar</button>
+      <button type="button" id="nm-btn-crear" class="op-btn" onclick="crearTicketMantenimientoConTrabajo()" disabled><i class="ti ti-check"></i> Crear mantenimiento</button>
     </div>
   </div>`;
 }
@@ -2943,7 +2962,7 @@ async function crearTicketMantenimientoConTrabajo(){
         showToast('Revisa el intervalo de repetición.');return;
       }
       recurrencia={cada,unidad};
-      proximaFecha=calcularProximaFechaMant(cada,unidad);
+      proximaFecha=calcularProximaFechaMant(cada,unidad,fechaProgramada||fechaLocalISO(fecha));
     }
     const registros=invSeleccionados.map((invId,i)=>({
       id:'mant_'+momento+'_'+i+'_'+Math.random().toString(36).slice(2,8),
@@ -2978,36 +2997,54 @@ async function crearTicketMantenimientoConTrabajo(){
 // alguien la hubiera vuelto a enganchar habría dado siempre "Indica un
 // título". El alta real de tickets es crearTicketMantenimientoConTrabajo,
 // justo aquí arriba.)
-function archivarTicketMantenimiento(id){
+function anularTicketMantenimiento(id){
   if(!['ADMIN','TECNICO'].includes(currentUserRole))return;
-  const ticket=mantenimientoData.find(t=>t.id===id&&!ticketMantenimientoArchivado(t));
-  if(!ticket){showToast('El ticket ya no está activo.');return;}
-  if(!confirm('¿Archivar el ticket "'+ticket.titulo+'"?\n\nSe retirará de Mantenimiento y de las asignaciones activas. Sus datos y ejecuciones seguirán disponibles en Archivo.'))return;
-  archivarTicketMantenimientoConfirmado(id,ticket.titulo);
+  const ticket=mantenimientoData.find(t=>t.id===id&&!ticketMantenimientoRetirado(t));
+  if(!ticket||!['sin_asignar','asignado','en_proceso'].includes(ticket.estado)){showToast('El ticket ya no está activo.');return;}
+  const overlay=getOrCreateOverlay('anular-mantenimiento-overlay');
+  overlay.style.zIndex='2150';
+  overlay.innerHTML=`<div class="op-ui" style="width:min(420px,100%);background:#fff;border-radius:12px;padding:12px">
+    <form class="op-nt-form" onsubmit="event.preventDefault();void confirmarAnulacionTicketMantenimiento(this)">
+      <strong style="color:#1558a0">Anular mantenimiento</strong>
+      <p style="font-size:13px;color:#4d6580">${mantHTML(ticket.titulo)}</p>
+      <label for="mant-motivo-anulacion" style="font-size:12px;font-weight:700;color:#1558a0">Motivo de anulación</label>
+      <textarea id="mant-motivo-anulacion" required maxlength="1000" placeholder="Indica el motivo"></textarea>
+      <div class="op-nt-footer">
+        <button type="button" class="op-btn" onclick="document.getElementById('anular-mantenimiento-overlay').style.display='none'">Cancelar</button>
+        <button type="submit" class="op-btn" data-id="${mantHTML(id)}">Confirmar anulación</button>
+      </div>
+    </form>
+  </div>`;
+  overlay.style.display='flex';
+  document.getElementById('mant-motivo-anulacion')?.focus();
 }
-// Baja lógica ETag idempotente; ningún ticket se elimina físicamente.
-async function archivarTicketMantenimientoConfirmado(id,titulo){
-  if(!['ADMIN','TECNICO'].includes(currentUserRole))return false;
-  const fecha=new Date();
-  const tx=await actualizarStorageJsonConEtag(MANTENIMIENTO_KEY,[],cloud=>{
-    if(!Array.isArray(cloud))throw Error('Mantenimiento: formato inválido');
-    const idx=cloud.findIndex(t=>t.id===id);
-    if(idx<0||ticketMantenimientoArchivado(cloud[idx]))return undefined;
-    return cloud.map((t,i)=>i!==idx?t:{...t,archivadaEn:fecha.toISOString(),
-      fechaArchivoISO:fechaLocalISO(fecha),archivadoPor:currentUser||'—',
-      estadoAntesArchivo:t.estado,motivoArchivo:'Retirado de Mantenimiento'});
-  });
-  if(!tx.ok){avisarFalloGuardado();return false;}
-  mantenimientoData=tx.value;
-  if(tx.noChange){
-    showToast('El ticket ya no está activo.');
-    renderTareasContent(document.getElementById('tareas-overlay'),true);
-    return false;
+async function confirmarAnulacionTicketMantenimiento(form){
+  if(!['ADMIN','TECNICO'].includes(currentUserRole))return;
+  const btn=form.querySelector('[data-id]'),id=btn?.dataset.id;
+  const motivo=form.querySelector('#mant-motivo-anulacion')?.value.trim();
+  if(!id||!motivo||btn.disabled)return;
+  btn.disabled=true;
+  const fecha=new Date(),usuario=currentUser;
+  try{
+    const tx=await actualizarStorageJsonConEtag(MANTENIMIENTO_KEY,[],cloud=>{
+      if(!Array.isArray(cloud))throw Error('Mantenimiento: formato inválido');
+      const t=cloud.find(x=>x.id===id);
+      if(!t||ticketMantenimientoRetirado(t)||!['sin_asignar','asignado','en_proceso'].includes(t.estado))return undefined;
+      return cloud.map(x=>x.id===id?{...x,estado:'anulada',anuladaEn:fecha.toISOString(),
+        anuladaPor:usuario,motivoAnulacion:motivo,estadoAntesAnulacion:x.estado}:x);
+    });
+    if(!tx.ok){avisarFalloGuardado();return;}
+    mantenimientoData=tx.value;
+    if(tx.noChange){showToast('El ticket ya ha cambiado.');return;}
+    logHistorial('Anuló el mantenimiento "'+id+'"');
+    document.getElementById('anular-mantenimiento-overlay').style.display='none';
+    showToast('✓ Mantenimiento anulado');
+  }catch(e){showToast('No se pudo confirmar la anulación.');}
+  finally{
+    if(btn.isConnected)btn.disabled=false;
+    const overlay=document.getElementById('tareas-overlay');
+    if(overlay?.style.display==='flex')renderTareasContent(overlay,true);
   }
-  logHistorial('Archivó el ticket de mantenimiento "'+(titulo||'')+'"');
-  showToast('✓ Ticket archivado');
-  renderTareasContent(document.getElementById('tareas-overlay'),true);
-  return true;
 }
 // Secciones del menú lateral de la vista de gestión (ADMIN/TÉCNICO) — 3 por
 // fecha (ver categoriaFechaTarea) + Mantenimiento de Parcelas (tablero
@@ -3159,7 +3196,13 @@ function archivoMantenimientoRegistros(){
     });
     const registros=(t.historialEjecuciones||[]).map(convertir);
     if(t.estado==='cerrado')registros.push(convertir(t));
-    if(ticketMantenimientoArchivado(t))registros.push({
+    if(t.estado==='anulada')registros.push({
+      id:String(t.id)+'@anulacion',categoria:'mantenimiento',titulo:t.titulo,descripcion:t.descripcion||'',
+      fechaISO:t.anuladaEn?fechaLocalISO(new Date(t.anuladaEn)):t.fechaProgramada||null,
+      asignadoA:(t.asignados||[]).join(', '),inv,estado:'anulada',anuladaEn:t.anuladaEn,
+      motivoAnulacion:t.motivoAnulacion,firmante:t.firmante||null
+    });
+    else if(ticketMantenimientoArchivado(t))registros.push({
       id:String(t.id)+'@archivo',categoria:'mantenimiento',titulo:t.titulo,
       descripcion:[t.descripcion,'Archivado por: '+(t.archivadoPor||'—'),
         'Estado anterior: '+(t.estadoAntesArchivo||t.estado),
@@ -3187,8 +3230,6 @@ function renderTareaArchivoConsultable(t){
  if(t.horaInicio)detalles.push('Inicio: '+esc(t.horaInicio));
  if(t.horaFin)detalles.push('Fin: '+esc(t.horaFin));
  if(t.firmante)detalles.push('Firma: '+esc(t.firmante));
- if(t.firmaPreparador)detalles.push('Preparó: '+esc(t.firmaPreparador));
- if(t.firmaAplicador)detalles.push('Aplicó: '+esc(t.firmaAplicador));
  return `<article class="op-archivo-tarjeta">
    <div class="op-archivo-cab"><strong>${esc(t.titulo||'Tarea sin título')}</strong><span class="op-archivo-estado ${completada?'op-archivo-ok':'op-archivo-anulada'}">${estado}</span></div>
    <div class="op-archivo-meta">${meta.join('')}</div>
@@ -3201,7 +3242,7 @@ function renderTareaArchivoConsultable(t){
 function ordenarArchivoTareas(lista){
  const fecha=t=>t.estado==='completada'
    ?(fechaEjecucionTareaISO(t)||t.fechaISO||'')
-   :String(t.archivadoEn||t.fechaISO||'').slice(0,10);
+   :String(t.anuladaEn||t.archivadoEn||t.fechaISO||'').slice(0,10);
  return lista.slice().sort((a,b)=>fecha(b).localeCompare(fecha(a))||String(b.id||'').localeCompare(String(a.id||'')));
 }
 function renderGrupoArchivoTareas(nombre,lista){
@@ -3224,7 +3265,7 @@ function abrirJornadaPistolaDesdeTareas(id){
       <div>PEÓN: ${esc(t.asignadoA)} · ${esc(t.estado)}</div>
       <div>Caldo inicial: ${esc(t.caldoLabel)}</div>
       <div>Inicio: ${esc(t.horaInicio||'—')} · Fin: ${esc(t.horaFin||'—')}</div>
-      <div>Preparó: ${esc(t.firmaPreparador||'—')} · Aplicó: ${esc(t.firmaAplicador||'—')}</div></div>
+      <div>Firmante: ${esc(t.firmante||t.firmaAplicador||'—')}</div></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:15px">
       <button onclick="document.getElementById('jornada-pistola-tareas-overlay').style.display='none'" style="padding:9px 14px;border:1px solid #a8c4e8;background:#fff;color:#1558a0;border-radius:7px">Cerrar</button>
       <button onclick="document.getElementById('jornada-pistola-tareas-overlay').style.display='none';document.getElementById('tareas-overlay').style.display='none';showFitoModule()" style="padding:9px 14px;border:0;background:#1558a0;color:#fff;border-radius:7px">Plaguicidas</button>
@@ -3390,7 +3431,7 @@ function renderTareasGestorFullScreen(overlay){
      <select id="gestor-seccion-select" aria-label="Sección de tareas" onchange="irATareasGestorVista(this.value)" class="control-ui-select">
        ${[['operativas','Operativas',tareasData.filter(t=>!esTareaArchivada(t)).length],
           ['riegos','Riegos',conteoRiegosGestor],
-          ['mantenimiento','Mantenimiento',mantenimientoData.filter(t=>!ticketMantenimientoArchivado(t)&&t.estado!=='cerrado').length]]
+          ['mantenimiento','Mantenimiento',mantenimientoData.filter(t=>!ticketMantenimientoRetirado(t)&&t.estado!=='cerrado').length]]
          .map(([v,n,c])=>`<option value="${v}" ${vista===v?'selected':''}>${n} (${c===null?'…':c})</option>`).join('')}
      </select>
     </label>
@@ -3445,7 +3486,7 @@ function renderTareasGestorVistaHTML(vista, porFecha){
     return `
       <div style="margin-bottom:1rem">
         <h2 style="font-size:22px;font-weight:800;color:var(--text)">🌱 Mantenimiento de Parcelas</h2>
-        <p style="font-size:13px;color:var(--muted)">${mantenimientoData.filter(t=>!ticketMantenimientoArchivado(t)&&t.estado!=='cerrado').length} tickets abiertos.</p>
+        <p style="font-size:13px;color:var(--muted)">${mantenimientoData.filter(t=>!ticketMantenimientoRetirado(t)&&t.estado!=='cerrado').length} tickets abiertos.</p>
       </div>
       ${renderMantenimientoColgandoHTML()}`;
   }
@@ -3942,15 +3983,8 @@ function renderTareasContent(overlay, esGestor){
     const activasOrdenadas = ordenarTareasPorHorario(activas), completadasRev = ordenarTareasCompletadas(completadas);
     tareasImprimirMias = activasOrdenadas;
     const actual = activasOrdenadas[0];
-    if(actual) peonVistaMantenimiento = false;
-    const bloqueSinActiva = !peonVistaMantenimiento ? `
-      <div style="text-align:center;padding:2rem 1rem">
-        <div style="font-size:16px;font-weight:800;color:#2e7d32;margin-bottom:16px">✓ Has terminado todas las tareas de riego.<br>Continúa con las tareas de mantenimiento.</div>
-        <button onclick="continuarConMantenimientoPeon()" style="padding:12px 32px;font-size:14px;font-weight:800;background:#1558a0;color:#fff;border:none;border-radius:10px;cursor:pointer">Continuar</button>
-      </div>` : renderMantenimientoPeonHTML();
-    const cardsHTML = todasMias.length===0
-      ? `<div style="text-align:center;padding:2.5rem;color:var(--muted);font-style:italic">No tienes tareas asignadas.</div>`
-      : (actual ? activasOrdenadas.map(t=>buildTareaCardParaPeon(t)).join('') : bloqueSinActiva)
+    const bloqueSinActiva=renderMantenimientoPeonHTML();
+    const cardsHTML = (actual ? activasOrdenadas.map(t=>buildTareaCardParaPeon(t)).join('') : bloqueSinActiva || (!completadasRev.length?'<div class="peon-tarea-vacia">No tienes tareas asignadas.</div>':''))
         + (completadasRev.length ? `
         <div style="font-size:11px;font-weight:800;color:#2e7d32;text-transform:uppercase;letter-spacing:.04em;margin-top:6px">✓ Completadas</div>
         ${completadasRev.map(t=>buildTareaCard(t)).join('')}` : '');
@@ -4210,22 +4244,9 @@ function refreshTareasViews(){
   // Sala 1 no se ve devuelto al principio cada vez que algo cambia.
   if(overlay && overlay.style.display==='flex') renderTareasContent(overlay, ['ADMIN','TECNICO'].includes(currentUserRole));
 }
-// A petición de Paula: en cuanto el peón termina TODAS sus tareas de riego
-// activas, en vez de "no te quedan tareas pendientes" se le invita a
-// continuar con Mantenimiento de Parcelas (los tickets que le asignen
-// técnicos/admins desde el kanban). peonVistaMantenimiento controla si ya
-// pulsó "Continuar" — se resetea a false en cuanto vuelva a tener una tarea
-// de riego activa (para no quedarse "atascado" en mantenimiento).
-let peonVistaMantenimiento = false;
-function continuarConMantenimientoPeon(){
-  peonVistaMantenimiento = true;
-  renderPeonTareasInline();
-}
 function renderMantenimientoPeonHTML(){
-  const misTickets = mantenimientoData.filter(t => !ticketMantenimientoArchivado(t) && (t.asignados||[]).includes(currentUser) && t.estado!=='cerrado');
-  if(!misTickets.length){
-    return `<div style="text-align:center;padding:2.5rem;color:var(--muted);font-style:italic">No tienes tareas de mantenimiento asignadas todavía.</div>`;
-  }
+  const misTickets = mantenimientoData.filter(t => !ticketMantenimientoRetirado(t) && (t.asignados||[]).includes(currentUser) && t.estado!=='cerrado');
+  if(!misTickets.length)return '';
   return `<div style="display:flex;flex-direction:column;gap:10px">${misTickets.map(t=>buildTarjetaMantenimientoPeon(t)).join('')}</div>`;
 }
 function buildTarjetaMantenimientoPeon(t){
@@ -4355,8 +4376,8 @@ async function renderPeonTareasInline(){
   tareasImprimirMias = activasOrdenadas;
   const actual = activasOrdenadas[0];
 
-  if(actual) peonVistaMantenimiento = false;
-  if(!actual && peonVistaMantenimiento) await loadMantenimientoData();
+  if(!actual && filtroEstadoPeon==='todas') await loadMantenimientoData();
+  if(gen !== tareasInlineGen)return;
 
   // Dashboard Factorial: tarjeta actual grande, próximas difuminadas
   const tareaActualHTML = actual && (filtroEstadoPeon==='todas'||actual.estado===filtroEstadoPeon) ? buildTareaCardPeonFactorial(actual) : '';
@@ -4366,14 +4387,7 @@ async function renderPeonTareasInline(){
 
   const completadasHTML = completadasRev.map(t=>buildTareaCardPeonCompletada(t)).join('');
 
-  const sinTareasActuales = !actual && !peonVistaMantenimiento ? `
-    <div style="text-align:center;padding:2.5rem 1.25rem;background:linear-gradient(135deg,#e8f5e9,#f0f8f0);border-radius:20px;border:2px solid #2e7d32">
-      <div style="font-size:48px;margin-bottom:12px">🌱</div>
-      <div style="font-size:18px;font-weight:800;color:#2e7d32;margin-bottom:14px;line-height:1.4">¡Excelente trabajo!</div>
-      <div style="font-size:14px;color:#555;margin-bottom:18px">Terminaste todas las tareas de riego. Continúa con las tareas de mantenimiento.</div>
-      <button onclick="continuarConMantenimientoPeon()" style="padding:14px 28px;font-size:15px;font-weight:800;background:linear-gradient(135deg,#2e7d32,#1b5e20);color:#fff;border:none;border-radius:12px;cursor:pointer;min-height:48px;display:inline-flex;align-items:center;gap:8px"><i class="ti ti-arrow-right" style="font-size:16px"></i> Continuar</button>
-    </div>
-  ` : (peonVistaMantenimiento ? renderMantenimientoPeonHTML() : '');
+  const sinTareasActuales = !actual ? renderMantenimientoPeonHTML() || (!completadasRev.length?'<div class="peon-tarea-vacia">No tienes tareas asignadas.</div>':'') : '';
 
   container.innerHTML = `
     <div style="max-width:520px;margin:0 auto">
@@ -4432,7 +4446,7 @@ function buildTareaCardPeonQC(t,actual=false,soloConsulta=false){
       ${disponibilidad==='espera'?'<div class="peon-qc-wait">Disponible al terminar la tarea anterior.</div>':''}
       ${t.conciliacionFito?'<div class="peon-qc-warning">Tarea en conciliación · avisa al técnico.</div>':''}
       ${hecho?`<div class="peon-qc-result">${fumi
-        ?`${fact('ti-flask','Caldo sobrante',t.caldoSobrante??'—')}${fact('ti-pencil','Preparó',t.firmaPreparador||'—')}${fact('ti-pencil','Aplicó',t.firmaAplicador||t.firmante||'—')}`
+        ?`${fact('ti-flask','Caldo sobrante',t.caldoSobrante??'—')}${fact('ti-pencil','Firmante',t.firmante||t.firmaAplicador||'—')}`
         :`${fact('ti-clock','Hora inicio',t.horaInicio||'—')}${fact('ti-clock','Hora fin',t.horaFin||'—')}${fact('ti-pencil','Firma',t.firmante||t.firmaAplicador||'—')}`}
         ${t.horaInicioTs&&t.horaFinTs?fact('ti-clock','Duración',formatDuracionMant(t.horaFinTs-t.horaInicioTs)):''}</div>`:''}
       ${actual&&estado==='iniciada'&&fumi?`<div class="peon-qc-timer" id="fumig-timer-${id}">00:00</div>`:''}
@@ -4458,7 +4472,7 @@ async function cambiarEjecucionPistolaVinculada(id,accion,firmas){
     const cambio=accion==='iniciar'
       ?{estado:'iniciada',horaInicio:hora,horaInicioTs:ts}
       :{estado:'completada',horaFin:hora,horaFinTs:ts,completadoISO:fechaLocalISO(fecha),
-        caldoSobrante:firmas.caldoSobrante,firmaPreparador:firmas.firmaPreparador,
+        caldoSobrante:firmas.caldoSobrante,
         firmaAplicador:firmas.firmaAplicador,firmante:firmas.firmaAplicador};
     return cloud.map(t=>t.id===id?{...t,...cambio}:t);
   });
@@ -4578,8 +4592,7 @@ function buildTareaCardFumigacion(t){
     ${t.estado==='iniciada' ? `<div style="margin-top:10px;font-size:22px;font-weight:800;color:#1558a0;text-align:center;letter-spacing:.05em" id="fumig-timer-${t.id}">00:00</div>` : ''}
     ${t.estado==='completada' ? `<div style="margin-top:8px;font-size:12px;color:var(--muted);line-height:1.6">
         <div><b>Caldo sobrante:</b> ${escapar(t.caldoSobrante)}</div>
-        <div><b>Preparó la mezcla:</b> ${escapar(t.firmaPreparador)}</div>
-        <div><b>Aplicó:</b> ${escapar(t.firmaAplicador)}</div>
+        <div><b>Firmante:</b> ${escapar(t.firmante||t.firmaAplicador||'')}</div>
       </div>` : ''}
     <div style="margin-top:10px;display:flex;gap:8px">
       ${t.estado==='pendiente'&&!t.conciliacionFito ? `
@@ -4612,10 +4625,8 @@ function showCompletarFumigacionDialog(id){
       <div style="font-size:15px;font-weight:800;margin-bottom:14px">Completar fumigación</div>
       <label style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:4px">Caldo sobrante</label>
       <input id="cf-caldo-sobrante" type="text" placeholder="Ej. 5L" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;margin-bottom:12px">
-      <label style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:4px">Firma preparador de la mezcla</label>
-      <input id="cf-firma-preparador" type="text" placeholder="Nombre" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;margin-bottom:12px">
-      <label style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:4px">Firma aplicador</label>
-      <input id="cf-firma-aplicador" type="text" placeholder="Nombre" value="${currentUser?currentUser[0]+currentUser.slice(1).toLowerCase():''}"
+      <label for="cf-firmante" style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;display:block;margin-bottom:4px">Firmante (peón)</label>
+      <input id="cf-firmante" type="text" placeholder="Nombre del peón" value="${currentUser?mantHTML(nombreLegibleUsuario(currentUser)):''}"
         style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;margin-bottom:14px">
       <div style="display:flex;justify-content:flex-end;gap:10px">
         <button onclick="this.closest('.modal-overlay-dyn').style.display='none'" style="padding:9px 16px;font-size:12px;background:#f5f5f5;color:#555;border:1px solid #ddd;border-radius:7px;cursor:pointer">Cancelar</button>
@@ -4626,18 +4637,18 @@ function showCompletarFumigacionDialog(id){
 }
 async function completarFumigacion(id){
  const caldoSobrante=document.getElementById('cf-caldo-sobrante')?.value?.trim();
- const firmaPreparador=document.getElementById('cf-firma-preparador')?.value?.trim();
- const firmaAplicador=document.getElementById('cf-firma-aplicador')?.value?.trim();
- if(!caldoSobrante||!firmaPreparador||!firmaAplicador){showToast('Rellena las tres casillas antes de confirmar');return;}
+ const firmante=document.getElementById('cf-firmante')?.value?.trim();
+ if(!caldoSobrante||!firmante){showToast('Indica el caldo sobrante y el firmante.');return;}
+ const firmaAplicador=firmante;
  await loadTareasData(true);
  const t=tareasData.find(x=>x.id===id);
  if(!t)return;
  if(t.origenFito?.serieId){
-   await cambiarEjecucionPistolaVinculada(id,'completar',{caldoSobrante,firmaPreparador,firmaAplicador});
+   await cambiarEjecucionPistolaVinculada(id,'completar',{caldoSobrante,firmaAplicador});
    return;
  }
  const ahora=new Date();
- const ok=await transicionarTareaOperarioSegura(id,'iniciada',{estado:'completada',horaFin:ahora.toLocaleString('es-ES'),horaFinTs:ahora.getTime(),completadoISO:fechaLocalISO(ahora),caldoSobrante,firmaPreparador,firmaAplicador,firmante:firmaAplicador});
+ const ok=await transicionarTareaOperarioSegura(id,'iniciada',{estado:'completada',horaFin:ahora.toLocaleString('es-ES'),horaFinTs:ahora.getTime(),completadoISO:fechaLocalISO(ahora),caldoSobrante,firmaAplicador,firmante:firmaAplicador});
  if(!ok)return;
  logHistorial(`Completó fumigación "${t.titulo}"`);
  const overlay=document.getElementById('completar-fumigacion-overlay');if(overlay)overlay.style.display='none';
@@ -4785,7 +4796,7 @@ async function autoAsignarTareaFumigacion(objetivos, dia, titulo, horario, extra
     fecha:fechaLabel,fechaISO,turno:'',horario:horario||'',categoria:'fumigacion',
     producto:extra?.producto||'',dosis:extra?.dosis||'',caldoLabel,caldoLitros:extra?.caldoLitros||null,
     prioridad:'normal',estado:'pendiente',horaInicio:null,horaInicioTs:null,horaFin:null,firmante:null,
-    caldoSobrante:null,firmaPreparador:null,firmaAplicador:null,visto:false,
+    caldoSobrante:null,firmaAplicador:null,visto:false,
     creadoEn:new Date().toLocaleString('es-ES')
   });
   if(vinculo){
