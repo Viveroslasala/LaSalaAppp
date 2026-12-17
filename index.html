@@ -498,6 +498,22 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .ia-horas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ia-detalle{border-top:1px solid #e0eaf3;padding-top:8px;line-height:1.5}
 .ia-detalle summary{cursor:pointer;font-weight:750;color:#1558a0}.ia-detalle[open] summary{margin-bottom:6px}
 </style>
+<style>
+/* Vista de gestión de tareas */
+#tareas-overlay .op-ui{--op-azul:#1558a0;--op-borde:#cbdce9}
+#tareas-overlay .op-tarjeta{border-radius:12px;padding:14px;gap:9px;box-shadow:0 2px 6px #1939570d}
+#tareas-overlay .op-tarjeta-cab strong{font-size:16px;color:#1558a0}
+#tareas-overlay .op-estado{font-size:11px;border-radius:20px;padding:4px 9px}
+#tareas-overlay .op-ubicacion,#tareas-overlay .op-descripcion,#tareas-overlay .op-metadatos,#tareas-overlay .op-ejecucion{font-size:12px}
+#tareas-overlay .op-descripcion{display:block;overflow:visible}
+#tareas-overlay .op-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+#tareas-overlay .op-btn{border:1px solid #c2d6e8;border-radius:8px;color:#1558a0;background:#f0f6fc;font-weight:700;min-height:34px;padding:7px 11px}
+#tareas-overlay .op-buscador{background:#e8f1fa;padding:10px 14px;gap:8px}
+#tareas-overlay .op-buscador input,#tareas-overlay .op-buscador select{font-size:13px;min-height:36px}
+#tareas-overlay .gestor-resumen{font-size:13px;color:#496783;font-weight:700;margin:8px 0 12px}
+#tareas-overlay .op-seccion-cab h3{font-size:15px}
+#tareas-overlay .op-toolbar{gap:8px;margin-bottom:12px}
+</style>
 </head>
 <body>
 
@@ -2435,6 +2451,7 @@ function buildTareaGestorRow(t, conSeleccion){
       <span class="op-estado" style="background:${est.bg};color:${est.color}">${est.label}</span>
     </div>
     ${subtitulo?`<div class="op-ubicacion"><i class="ti ti-map-pin"></i> ${esc(subtitulo)}</div>`:''}
+    ${t.notaGestor?`<div class="op-descripcion">Nota de gestión: ${esc(t.notaGestor)}</div>`:''}
     ${t.descripcion?`<div class="op-descripcion">${esc(t.descripcion)}</div>`:''}
     <div class="op-metadatos">
       <span class="op-origen">${esc(origenLabel)}</span>
@@ -2448,6 +2465,9 @@ function buildTareaGestorRow(t, conSeleccion){
       ${esGestorAsignacionTareas()&&manual&&t.estado==='pendiente'&&!t.conciliacionFito?`
         <button type="button" class="op-btn" onclick="showEditarTareaForm('${t.id}')"><i class="ti ti-pencil"></i> Editar</button>
         <button type="button" class="op-btn" onclick="eliminarTarea('${t.id}')"><i class="ti ti-ban"></i> Anular</button>`:''}
+      ${esGestorAsignacionTareas()&&t.estado==='pendiente'&&!t.conciliacionFito&&!manual?`
+        <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="editarGestionTarea(this.dataset.id)"><i class="ti ti-pencil"></i> Editar gestión</button>
+        <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="anularGestionTarea(this.dataset.id)"><i class="ti ti-ban"></i> Anular</button>`:''}
       <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="abrirFichaTareaDigital(this.dataset.id)"><i class="ti ti-eye"></i> Ver ficha</button>
       ${pistolaVinculada?`<button type="button" class="op-btn" onclick="abrirJornadaPistolaDesdeTareas('${t.id}')"><i class="ti ti-eye"></i> Ver jornada</button>`:''}
     </div>
@@ -3194,7 +3214,8 @@ function renderTareasGestorFullScreen(overlay){
    if(f.estado!=='todas'&&t.estado!==f.estado)return false;
    if(f.origen!=='todos'&&tareaOrigenGestion(t)!==f.origen)return false;
    if(f.sala!=='todas'&&!(salasDeTarea(t).length===1&&salasDeTarea(t)[0]===f.sala))return false;
-   if(f.asignado!=='todos'&&(vista==='archivo'?!String(t.asignadoA||'').split(/\s*,\s*/).includes(f.asignado):t.asignadoA!==f.asignado))return false;
+   if(f.asignado==='sin_asignar'&&t.asignadoA)return false;
+   if(f.asignado!=='todos'&&f.asignado!=='sin_asignar'&&(vista==='archivo'?!String(t.asignadoA||'').split(/\s*,\s*/).includes(f.asignado):t.asignadoA!==f.asignado))return false;
    return !f.fecha||t.fechaISO===f.fecha;
  });
  const active=filtered.filter(t=>t.estado!=='completada'&&t.estado!=='anulada'),done=filtered.filter(t=>t.estado==='completada');
@@ -3202,7 +3223,7 @@ function renderTareasGestorFullScreen(overlay){
  const select=(campo,ops)=>`<select aria-label="${campo}" onchange="cambiarFiltroTareasGestor('${campo}',this.value)" style="min-width:110px;max-width:190px;padding:8px;border:1px solid #a8c4e8;border-radius:7px;background:#fff;color:#1558a0;font-size:12px">${ops.map(([val,label])=>`<option value="${val}" ${f[campo]===val?'selected':''}>${label}</option>`).join('')}</select>`;
  const origen=[['todos','Todos los orígenes'],['manual','Manual'],['riego','Riego'],['especificos','Específicos'],['pistola','Pistola'],['mantenimiento','Mantenimiento'],['sin_origen','Antiguos']];
  const salas=[['todas','Todas las salas'],...['sala1','sala2','sala3','sala4','sala5'].map((v,i)=>[v,'Sala '+(i+1)])];
- const personal=[['todos','Todos los operarios'],...Object.keys(USER_ROLES).map(u=>[u,u])];
+ const personal=[['todos','Todas las personas'],['sin_asignar','Sin asignar'],...Object.keys(USER_ROLES).filter(u=>['PEON','REGANTE'].includes(USER_ROLES[u])).sort().map(u=>[u,nombreLegibleUsuario(u)])];
  const estadoExtra=vista==='operativas'?select('estado',[['todas','Todos los estados'],['pendiente','Pendientes'],['iniciada','En curso'],['completada','Completadas']]):'';
  const fechaBar=vista!=='operativas'?'':`<div class="op-fecha">
    <button type="button" class="op-btn" onclick="cambiarFechaTareasGestor(-1)" aria-label="Día anterior" title="Día anterior"><i class="ti ti-chevron-left"></i></button>
@@ -3215,9 +3236,10 @@ function renderTareasGestorFullScreen(overlay){
    <div class="op-ui op-buscador">
      <input id="tareas-gestor-buscar" type="search" aria-label="Buscar tareas" value="${qSafe}" placeholder="Buscar tarea, INV, persona…" oninput="cambiarBusquedaTareasGestor(this)">
      ${fechaBar}
+     ${estadoExtra}
      <button type="button" class="op-btn" onclick="abrirFiltrosTareasGestor()" aria-expanded="${tareasGestorFiltrosAbiertos}"><i class="ti ti-filter"></i> Filtros${tareasGestorFiltrosAbiertos?' −':' +'}</button>
      ${tareasGestorFiltrosAbiertos?`<div class="op-filtros-extra">
-       ${select('origen',origen)}${select('sala',salas)}${select('asignado',personal)}${estadoExtra}
+       ${select('origen',origen)}${select('sala',salas)}${select('asignado',personal)}
        <button type="button" class="op-btn" onclick="resetFiltrosTareasGestor()"><i class="ti ti-x"></i> Limpiar</button>
      </div>`:''}
    </div>`:
@@ -3258,14 +3280,15 @@ function renderTareasGestorFullScreen(overlay){
        '<div class="op-archivo-empty">No hay registros para los filtros seleccionados.</div>'}
    </div>`
    :`<div class="op-ui">${toolbar}${batch}
+       <div class="gestor-resumen">${filtered.length} tareas · ${active.filter(t=>!t.asignadoA).length} sin asignar · ${done.length} completadas</div>
        <div class="op-seccion-cab"><h3>Pendientes y en curso</h3><span class="op-count">${active.length}</span></div>
        ${cards(ordenarTareasPorHorario(active),true)}
        ${done.length?`<div class="op-seccion-cab"><h3>Completadas recientes</h3><span class="op-count">${done.length}</span></div>
        ${cards(ordenarTareasCompletadas(done),false)}`:''}
      </div>`;
- overlay.innerHTML=`<div style="background:#f7faff;width:100vw;height:100vh;max-width:100vw;overflow:hidden;display:flex;flex-direction:column">
-   <div style="background:var(--grad-blue);padding:7px 11px;color:#fff;display:flex;align-items:center;justify-content:space-between">
-     <strong style="font-size:16px"><i class="ti ti-clipboard-list"></i> Tareas</strong>
+ overlay.innerHTML=`<div style="background:#f2f4f0;width:100vw;height:100vh;max-width:100vw;overflow:hidden;display:flex;flex-direction:column">
+   <div class="gestor-cabecera" style="background:var(--grad-blue);padding:10px 16px;color:#fff;display:flex;align-items:center;justify-content:space-between">
+     <strong style="font-size:16px"><i class="ti ti-clipboard-list"></i> Tareas · Técnico</strong>
      <div style="display:flex;align-items:center;gap:6px">
        <button type="button" onclick="document.getElementById('tareas-overlay').style.display='none'" style="background:#1558a0;color:#fff;border:0;border-radius:6px;width:34px;height:34px;cursor:pointer" aria-label="Cerrar"><i class="ti ti-x"></i></button>
      </div>
