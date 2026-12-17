@@ -546,6 +546,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 #tareas-overlay .tareas-seccion-nav .control-ui-select{height:36px!important;min-height:36px!important;max-height:36px!important;padding:4px 12px 4px 36px!important;line-height:20px!important;font-size:15px!important;box-sizing:border-box!important;margin:0!important;border-radius:7px!important}
 #tareas-overlay .tareas-seccion-nav .control-ui-select-icon{left:11px;font-size:17px}
 </style>
+<style>
+.mant-ui .mant-cabecera{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
+.mant-ui .mant-cabecera h2{font-size:18px;color:#1558a0;margin:0}
+.mant-ui .mant-filtro-label{display:grid;gap:4px;font-size:12px;font-weight:700;color:#335b7e}
+.mant-ui .mant-filtro-label select{min-height:36px;border:1px solid #bbd1e8;border-radius:7px;background:#fff;color:#1558a0;padding:6px 10px;font-size:13px}
+.mant-ui .mant-grupo{margin:12px 0}
+</style>
 </head>
 <body>
 
@@ -2605,102 +2612,65 @@ function actualizarNuevoTicketMantenimiento(){
   const btn=document.getElementById('nm-btn-crear');
   if(btn)btn.disabled=!nmTrabajoBulkSel||marcados.length===0;
 }
-function renderMantenimientoColgandoHTML(){
-  const activos=mantenimientoData.filter(t=>!ticketMantenimientoArchivado(t)&&t.estado!=='cerrado');
-  const cuenta=(estados)=>activos.filter(t=>estados.includes(t.estado)).length;
-  const buscar=mantBusquedaActual.toLocaleLowerCase('es').trim();
-  const visibles=activos.filter(t=>{
-    if(mantEstadoActual!=='todos'){
-      const estadoGrupo=['sin_asignar','asignado'].includes(t.estado)?'pendiente':t.estado;
-      if(estadoGrupo!==mantEstadoActual)return false;
-    }
-    if(!buscar)return true;
-    return [t.titulo,t.descripcion,mantInvTicket(t),t.fechaProgramada,(t.asignados||[]).join(' '),t.prioridad].join(' ').toLocaleLowerCase('es').includes(buscar);
-  });
-  const grupos=[
-    {estados:['sin_asignar','asignado'],titulo:'Pendientes',nombre:'pendiente',icon:'ti-clock'},
-    {estados:['en_proceso'],titulo:'En curso',nombre:'curso',icon:'ti-player-play'}
-  ];
-  const bloques=grupos.map(g=>{
-    const items=visibles.filter(t=>g.estados.includes(t.estado));
-    if(!items.length)return '';
-    return `<section class="mant-grupo">
-      <div class="mant-grupo-cab"><h3><i class="ti ${g.icon}"></i> ${g.titulo}</h3><span>${items.length}</span></div>
-      <div class="mant-grid">${items.map(t=>buildTarjetaMantenimiento(t,t.estado==='sin_asignar')).join('')}</div>
-    </section>`;
-  }).join('');
-
-  return `<div class="mant-ui">
-    <div class="mant-cabecera">
-      <div><h2>Mantenimiento</h2><div class="mant-resumen">${activos.length} tickets activos</div></div>
-      <button type="button" class="mant-btn mant-btn-principal" onclick="showNuevoTicketMantenimientoForm()"><i class="ti ti-plus"></i> Nuevo ticket</button>
-    </div>
-    <div id="nuevo-ticket-mant-wrap"></div>
-    <div class="mant-herramientas">
-      <input id="mant-buscar" type="search" aria-label="Buscar en mantenimiento" placeholder="Buscar ticket, invernadero, operario…" value="${mantHTML(mantBusquedaActual)}" oninput="cambiarBusquedaMantenimiento(this)">
-      <select aria-label="Filtrar por estado" onchange="filtrarEstadoMantenimiento(this.value)">
-        <option value="todos" ${mantEstadoActual==='todos'?'selected':''}>Todos (${activos.length})</option>
-        <option value="pendiente" ${mantEstadoActual==='pendiente'?'selected':''}>Pendientes (${cuenta(['sin_asignar','asignado'])})</option>
-        <option value="en_proceso" ${mantEstadoActual==='en_proceso'?'selected':''}>En curso (${cuenta(['en_proceso'])})</option>
-      </select>
-    </div>
-    ${bloques||'<div class="mant-vacio">No hay tickets activos para este filtro.</div>'}
-  </div>`;
-}
-// Tarjeta de un ticket: arrastrable (ratón, escritorio) + un desplegable
-// "Mover a..." como alternativa para pantallas táctiles, donde arrastrar y
-// soltar nativo del navegador no funciona. mostrarAsignarPersonas solo se ve
-// en la columna "Sin asignar" (ver patrón "marcar en todas"/"confirmar
-// todas" de la guía de referencia).
-// A petición de Paula: al cerrarse un ticket de mantenimiento se muestra
-// cuánto ha tardado (horaFinTs - horaInicioTs, puestos por iniciarMantenimientoPeon
-// / completarMantenimientoPeon). Formato corto: "45 min" o "1h 23min".
 function formatDuracionMant(ms){
   const minTotales = Math.max(0, Math.round(ms/60000));
   const h = Math.floor(minTotales/60), m = minTotales%60;
   return h>0 ? `${h}h ${m}min` : `${m} min`;
 }
-function buildTarjetaMantenimiento(t, mostrarAsignarPersonas){
-  const id=mantHTML(t.id);
-  const rec=t.recurrencia?'Cada '+mantHTML(t.recurrencia.cada)+' '+mantHTML((MANT_RECUR_UNIDADES.find(u=>u.key===t.recurrencia.unidad)||{}).label||t.recurrencia.unidad).toLowerCase()+(t.proximaFecha?' · próxima '+mantHTML(t.proximaFecha):''):'';
-  const estado={sin_asignar:'Sin asignar',asignado:'Asignado',en_proceso:'En curso',cerrado:'Completado'}[t.estado]||t.estado;
-  const badgeClass={sin_asignar:'pendiente',asignado:'asignado',en_proceso:'curso',cerrado:'completo'}[t.estado]||'pendiente';
-  const personas=(t.asignados||[]).length?mantHTML(t.asignados.join(', ')):'Sin asignar';
-  // Listbox único para asignar o reasignar un ticket, según su estado. Solo PEÓN puede ejecutarlo.
-  const puedeAsignar=t.estado==='sin_asignar', puedeReasignar=t.estado==='asignado';
-  const responsableActual=(t.asignados||[])[0]||'';
-  const personalElegible=Object.keys(USER_ROLES).filter(u=>USER_ROLES[u]==='PEON');
-  const selector=(puedeAsignar||puedeReasignar)?`
-    <div class="mant-asignacion-simple">
-      <select aria-label="${puedeReasignar?'Nuevo responsable':'Operario'} para ${mantHTML(t.titulo)}"
-        class="mant-asignado-select" data-ticket="${id}">
-        <option value="" ${!puedeReasignar?'selected':''}>${puedeReasignar?'Sin asignar':'Seleccionar operario…'}</option>
-        ${personalElegible.map(u=>`<option value="${mantHTML(u)}" ${responsableActual===u?'selected':''}>${mantHTML(u)}</option>`).join('')}
-        ${puedeReasignar&&responsableActual&&!personalElegible.includes(responsableActual)?`<option value="${mantHTML(responsableActual)}" selected>${mantHTML(responsableActual)} · anterior</option>`:''}
-      </select>
-      <button type="button" class="mant-btn ${puedeReasignar?'mant-btn-secundario':'mant-btn-principal'}"
-        onclick="${puedeReasignar?'reasignarTicketMantenimiento':'confirmarAsignacionesMantenimiento'}('${id}')">
-        <i class="ti ${puedeReasignar?'ti-user-edit':'ti-user-check'}"></i> ${puedeReasignar?'Reasignar':'Asignar'}
-      </button>
-    </div>`:'';
-  return `<article class="mant-ticket">
-    <div class="mant-ticket-superior">
-      <strong>${mantHTML(t.titulo)} ${t.prioridad==='alta'?'<span class="mant-prioridad">Prioridad alta</span>':''}</strong>
-      <span class="mant-estado mant-estado-${badgeClass}">${estado}</span>
-    </div>
-    ${t.descripcion?`<div class="mant-ticket-descripcion">${mantHTML(t.descripcion)}</div>`:''}
-    <div class="mant-ticket-datos">
-      ${mantInvTicket(t)?`<span><i class="ti ti-building-greenhouse"></i> INV ${mantHTML(mantInvTicket(t))}</span>`:''}
-      ${t.fechaProgramada?`<span><i class="ti ti-calendar"></i> ${mantHTML(t.fechaProgramada)}</span>`:''}
-      ${rec?`<span><i class="ti ti-repeat"></i> ${rec}</span>`:''}
-      ${t.estado==='cerrado'&&t.horaInicioTs&&t.horaFinTs?`<span><i class="ti ti-clock"></i> ${formatDuracionMant(t.horaFinTs-t.horaInicioTs)}</span>`:''}
-    </div>
-    <div class="mant-ticket-responsable"><i class="ti ti-user"></i> ${personas}</div>
-    ${selector}
-    <div class="mant-ticket-acciones">
-      <button type="button" class="mant-btn mant-btn-archivo" onclick="archivarTicketMantenimiento('${id}')" title="Conservar ticket y ejecuciones en Archivo"><i class="ti ti-archive"></i> Archivar</button>
-    </div>
-  </article>`;
+function renderMantenimientoColgandoHTML(){
+ const activos=mantenimientoData.filter(t=>!ticketMantenimientoArchivado(t)&&t.estado!=='cerrado');
+ const cuenta=estado=>activos.filter(t=>estado==='pendiente'?['sin_asignar','asignado'].includes(t.estado):t.estado===estado).length;
+ const visibles=activos.filter(t=>(mantEstadoActual==='todos'||(mantEstadoActual==='pendiente'?['sin_asignar','asignado'].includes(t.estado):t.estado===mantEstadoActual))&&
+   (mantResponsableFiltro==='todos'||(mantResponsableFiltro==='sin_asignar'?!(t.asignados||[]).length:(t.asignados||[]).includes(mantResponsableFiltro))));
+ const peones=Object.keys(USER_ROLES).filter(u=>USER_ROLES[u]==='PEON').sort();
+ const grupos=[['Pendientes',['sin_asignar','asignado']],['En curso',['en_proceso']]];
+ return `<div class="mant-ui">
+   <div class="mant-cabecera"><div><h2>Mantenimiento</h2><div class="mant-resumen">${activos.length} tickets activos</div></div>
+   ${esGestorAsignacionTareas()?`<button type="button" class="op-btn" onclick="showNuevoTicketMantenimientoForm()"><i class="ti ti-plus"></i> Nuevo ticket</button>`:''}</div>
+   <div id="nuevo-ticket-mant-wrap"></div>
+   <div class="op-ui op-buscador" style="align-items:end">
+    <label class="mant-filtro-label">Estado<select aria-label="Estado" onchange="filtrarEstadoMantenimiento(this.value)">
+     ${[['todos','Todos',activos.length],['pendiente','Pendientes',cuenta('pendiente')],['en_proceso','En curso',cuenta('en_proceso')]].map(([v,n,c])=>`<option value="${v}" ${mantEstadoActual===v?'selected':''}>${n} (${c})</option>`).join('')}</select></label>
+    <label class="mant-filtro-label">Responsable<select aria-label="Responsable" onchange="filtrarResponsableMantenimiento(this.value)">
+     ${[['todos','Todos'],['sin_asignar','Sin asignar'],...peones.map(u=>[u,nombreLegibleUsuario(u)])].map(([v,n])=>`<option value="${mantHTML(v)}" ${mantResponsableFiltro===v?'selected':''}>${mantHTML(n)}</option>`).join('')}</select></label>
+    ${mantEstadoActual!=='todos'||mantResponsableFiltro!=='todos'?'<button type="button" class="op-btn" onclick="limpiarFiltrosMantenimiento()">Limpiar filtros</button>':''}
+   </div>
+   ${grupos.map(([nombre,estados])=>{
+     const items=visibles.filter(t=>estados.includes(t.estado));
+     return items.length?`<section class="mant-grupo"><div class="op-seccion-cab"><h3>${nombre}</h3><span>${items.length}</span></div>
+       <div class="op-lista">${items.map(buildTarjetaMantenimiento).join('')}</div></section>`:'';
+   }).join('')||'<p class="mant-vacio">No hay tickets para estos filtros.</p>'}
+ </div>`;
+}
+let mantResponsableFiltro='todos';
+function filtrarResponsableMantenimiento(v){mantResponsableFiltro=v;renderTareasContent(document.getElementById('tareas-overlay'),true);}
+function limpiarFiltrosMantenimiento(){mantResponsableFiltro='todos';mantEstadoActual='todos';mantBusquedaActual='';renderTareasContent(document.getElementById('tareas-overlay'),true);}
+function buildTarjetaMantenimiento(t){
+ const e=mantHTML,id=e(t.id), actual=(t.asignados||[])[0]||'';
+ const estado={sin_asignar:'Sin asignar',asignado:'Pendiente',en_proceso:'En curso',cerrado:'Completado'}[t.estado]||t.estado;
+ const colores=estadoTareaColores(t.estado==='en_proceso'?'iniciada':t.estado==='cerrado'?'completada':'pendiente');
+ const editable=esGestorAsignacionTareas()&&['sin_asignar','asignado'].includes(t.estado);
+ const rec=t.recurrencia?'Cada '+t.recurrencia.cada+' '+((MANT_RECUR_UNIDADES.find(u=>u.key===t.recurrencia.unidad)||{}).label||t.recurrencia.unidad)+(t.proximaFecha?' · próxima '+fechaTareaVisual({fechaISO:t.proximaFecha}):''):'';
+ return `<article class="op-tarjeta tarea-card">
+   <div class="op-tarjeta-cab"><strong>${e(t.titulo)}</strong><span class="op-estado" style="background:${colores.bg};color:${colores.color}">${e(estado)}</span></div>
+   ${mantInvTicket(t)?`<div class="op-ubicacion"><i class="ti ti-map-pin"></i> INV ${e(mantInvTicket(t))}</div>`:''}
+   ${t.descripcion?`<div class="op-descripcion">${e(t.descripcion)}</div>`:''}
+   <div class="op-metadatos"><span class="op-origen">Mantenimiento</span>
+    <span><i class="ti ti-user"></i> ${e((t.asignados||[]).map(nombreLegibleUsuario).join(', ')||'Sin asignar')}</span>
+    ${t.fechaProgramada?`<span><i class="ti ti-calendar"></i> ${e(fechaTareaVisual({fechaISO:t.fechaProgramada}))}</span>`:''}
+    ${rec?`<span><i class="ti ti-repeat"></i> ${e(rec)}</span>`:''}
+    ${t.prioridad==='alta'?'<span class="op-prioridad">Prioridad alta</span>':''}
+   </div>
+   ${esGestorAsignacionTareas()? `<div class="op-acciones"><button type="button" class="op-btn" data-id="${id}" onclick="archivarTicketMantenimiento(this.dataset.id)"><i class="ti ti-archive"></i> Archivar</button></div>`:''}
+   ${editable?`<div class="op-reasignacion-inline mant-asignacion-simple" style="display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding-top:9px;border-top:1px solid #e1ebf6;margin-top:9px">
+    <label for="mant-persona-${id}" style="font-size:12px;font-weight:700;color:#1558a0">Responsable</label>
+    <select id="mant-persona-${id}" class="mant-asignado-select" data-ticket="${id}" style="flex:1;min-width:120px;padding:8px;border:1px solid #a8c4e8;border-radius:7px;color:#1558a0;background:#fff">
+     <option value="">${actual?'Sin asignar':'Seleccionar persona…'}</option>
+     ${Object.keys(USER_ROLES).filter(u=>USER_ROLES[u]==='PEON').sort().map(u=>`<option value="${e(u)}" ${u===actual?'selected':''}>${e(nombreLegibleUsuario(u))}</option>`).join('')}
+    </select>
+    <button type="button" class="op-btn" data-id="${id}" onclick="${actual?'reasignarTicketMantenimiento':'confirmarAsignacionesMantenimiento'}(this.dataset.id)"><i class="ti ti-user-share"></i> ${actual?'Reasignar':'Asignar'}</button>
+   </div>`:''}
+ </article>`;
 }
 
 // Coordinación solo puede devolver una asignación a la cola; no puede simular un inicio ni un cierre firmado.
