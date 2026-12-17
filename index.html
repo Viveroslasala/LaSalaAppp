@@ -1479,6 +1479,11 @@ async function abrirTareaNotificada(id){
   overlay.style.zIndex='2000';overlay.style.display='flex';
   refrescarTareaNotificada();
 }
+function fechaTareaVisual(t){
+  const valor=t.fechaISO||t.fecha||'';
+  const m=/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(String(valor).trim());
+  return m?`${m[3]}/${m[2]}/${m[1]}`:valor;
+}
 function renderFichaTareaDigital(t){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fila=(label,v)=>v===null||v===undefined||v===''?'':`<div class="ft-dato"><dt>${label}</dt><dd>${e(v)}</dd></div>`;
@@ -1492,7 +1497,7 @@ function renderFichaTareaDigital(t){
       <h3>${e(t.titulo)||'Tarea'}</h3>
       <span class="ft-estado">${e(estadoTareaLabel(t.estado))}</span>
       <dl class="ft-grid">
-        ${fila('Fecha',t.fechaISO||t.fecha)}${fila('Horario',t.horario)}${fila('Turno',t.turno)}
+        ${fila('Fecha',fechaTareaVisual(t))}${fila('Horario',t.horario)}${fila('Turno',t.turno)}
         ${fila('Asignado a',t.asignadoA)}${fila('Asignado por',t.asignadoPor)}
         ${fila('Origen',tareaOrigenGestion(t))}${fila('Prioridad',t.prioridad)}
       </dl>
