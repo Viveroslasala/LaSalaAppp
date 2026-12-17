@@ -2187,6 +2187,7 @@ let tareasGestorVista = 'operativas';
 function irATareasGestorVista(v){
   if(!['operativas','riegos','mantenimiento','archivo'].includes(v))return;
   if(v!==tareasGestorVista){
+    if(!confirmarDescartarSeleccionFiltros())return;
     tareasGestorFiltros={estado:'todas',origen:'todos',sala:'todas',asignado:'todos',fecha:'',busqueda:''};
     tareasGestorFiltrosAbiertos=false;
   }
@@ -2969,6 +2970,7 @@ function cambiarFechaTareasGestor(n){
  d.setDate(d.getDate()+n);cambiarFiltroTareasGestor('fecha',fechaLocalISO(d));
 }
 function cambiarBusquedaTareasGestor(el){
+ if(!confirmarDescartarSeleccionFiltros()){el.value=tareasGestorFiltros.busqueda||'';return;}
  const pos=el.selectionStart;
  tareasGestorFiltros.busqueda=el.value;
  tareasSeleccionadas.clear();
@@ -3053,13 +3055,20 @@ function tareaOrigenGestion(t){
  if(t.categoria==='manual'||t.origenTarea==='manual')return 'manual';
  return 'sin_origen';
 }
+function confirmarDescartarSeleccionFiltros(){
+ if(!tareasSeleccionadas.size)return true;
+ if(!confirm('Cambiar los filtros quitará las tareas seleccionadas. ¿Continuar?'))return false;
+ tareasSeleccionadas.clear();return true;
+}
 function cambiarFiltroTareasGestor(campo,valor){
  if(!['estado','origen','sala','asignado','fecha'].includes(campo))return;
+ if(!confirmarDescartarSeleccionFiltros()){renderTareasContent(document.getElementById('tareas-overlay'),true);return;}
  tareasGestorFiltros[campo]=valor;
  tareasSeleccionadas.clear();
  renderTareasContent(document.getElementById('tareas-overlay'),true);
 }
 function resetFiltrosTareasGestor(){
+ if(!confirmarDescartarSeleccionFiltros())return;
  tareasGestorFiltros={estado:'todas',origen:'todos',sala:'todas',asignado:'todos',fecha:'',busqueda:''};
  tareasSeleccionadas.clear();
  renderTareasContent(document.getElementById('tareas-overlay'),true);
@@ -3235,17 +3244,17 @@ function renderTareasGestorFullScreen(overlay){
  const filtered=all.filter(t=>{
    const buscar=String(f.busqueda||'').toLocaleLowerCase('es').trim();
    if(buscar&&![t.titulo,t.descripcion,t.inv,t.calles,t.fechaISO,t.asignadoA,t.horario,tareaOrigenGestion(t),t.motivoAnulacion,t.firmante,t.firmaPreparador,t.firmaAplicador].join(' ').toLocaleLowerCase('es').includes(buscar))return false;
-   if(f.estado!=='todas'&&t.estado!==f.estado)return false;
+   if(f.estado!=='todas'&&(f.estado==='archivadas'?t.estado!=='completada':t.estado!==f.estado))return false;
    if(f.origen!=='todos'&&tareaOrigenGestion(t)!==f.origen)return false;
-   if(f.sala!=='todas'&&!(salasDeTarea(t).length===1&&salasDeTarea(t)[0]===f.sala))return false;
+   if(f.sala!=='todas'&&!salasDeTarea(t).includes(f.sala))return false;
    if(f.asignado==='sin_asignar'&&t.asignadoA)return false;
    if(f.asignado!=='todos'&&f.asignado!=='sin_asignar'&&(vista==='archivo'?!String(t.asignadoA||'').split(/\s*,\s*/).includes(f.asignado):t.asignadoA!==f.asignado))return false;
-   return !f.fecha||t.fechaISO===f.fecha;
+   return !f.fecha||String(t.fechaISO||'').slice(0,10)===f.fecha;
  });
  const active=filtered.filter(t=>t.estado!=='completada'&&t.estado!=='anulada'),done=filtered.filter(t=>t.estado==='completada');
  const nav=(key,label,count,icon)=>`<button onclick="irATareasGestorVista('${key}')" style="flex:1;min-width:0;padding:7px 3px;font-size:11px;font-weight:800;background:${vista===key?'#0d396b':'#1558a0'};color:#fff;border:1px solid ${vista===key?'#c8def7':'#8eb1d5'};border-radius:7px;cursor:pointer;white-space:nowrap"><i class="ti ${icon}"></i> ${label} ${count}</button>`;
  const select=(campo,ops)=>`<select aria-label="${campo}" onchange="cambiarFiltroTareasGestor('${campo}',this.value)" style="min-width:110px;max-width:190px;padding:8px;border:1px solid #a8c4e8;border-radius:7px;background:#fff;color:#1558a0;font-size:12px">${ops.map(([val,label])=>`<option value="${val}" ${f[campo]===val?'selected':''}>${label}</option>`).join('')}</select>`;
- const origen=[['todos','Todos los orígenes'],['manual','Manual'],['riego','Riego'],['especificos','Específicos'],['pistola','Pistola'],['mantenimiento','Mantenimiento'],['sin_origen','Antiguos']];
+ const origen=[['todos','Todos los orígenes'],['manual','Manual'],['riego','Riego'],['especificos','Específicos'],['pistola','Pistola'],...(vista==='archivo'?[['mantenimiento','Mantenimiento']]:[]),['sin_origen','Antiguos']];
  const salas=[['todas','Todas las salas'],...['sala1','sala2','sala3','sala4','sala5'].map((v,i)=>[v,'Sala '+(i+1)])];
  const personal=[['todos','Todas las personas'],['sin_asignar','Sin asignar'],...Object.keys(USER_ROLES).filter(u=>['PEON','REGANTE'].includes(USER_ROLES[u])).sort().map(u=>[u,nombreLegibleUsuario(u)])];
  const estadoExtra=vista==='operativas'?select('estado',[['todas','Todos los estados'],['pendiente','Pendientes'],['iniciada','En curso'],['completada','Completadas']]):'';
@@ -3256,12 +3265,14 @@ function renderTareasGestorFullScreen(overlay){
    <button type="button" class="op-btn" onclick="cambiarFiltroTareasGestor('fecha','')">Todos</button>
  </div>`;
  const qSafe=String(f.busqueda||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+ const filtrosActivos=f.estado!=='todas'||f.origen!=='todos'||f.sala!=='todas'||f.asignado!=='todos'||!!f.fecha||!!String(f.busqueda||'').trim();
  const filtroHTML=vista==='mantenimiento'?'':vista==='operativas'?`
    <div class="op-ui op-buscador">
      <input id="tareas-gestor-buscar" type="search" aria-label="Buscar tareas" value="${qSafe}" placeholder="Buscar tarea, INV, persona…" oninput="cambiarBusquedaTareasGestor(this)">
      ${fechaBar}
      ${estadoExtra}
-     <button type="button" class="op-btn" onclick="abrirFiltrosTareasGestor()" aria-expanded="${tareasGestorFiltrosAbiertos}"><i class="ti ti-filter"></i> Filtros${tareasGestorFiltrosAbiertos?' −':' +'}</button>
+     <button type="button" class="op-btn" onclick="abrirFiltrosTareasGestor()" aria-expanded="${tareasGestorFiltrosAbiertos}"><i class="ti ti-filter"></i> Filtros${tareasGestorFiltrosAbiertos?' −':' +'}${filtrosActivos?' · Activos':''}</button>
+     ${filtrosActivos?'<button type="button" class="op-btn" onclick="resetFiltrosTareasGestor()">Limpiar filtros</button>':''}
      ${tareasGestorFiltrosAbiertos?`<div class="op-filtros-extra">
        ${select('origen',origen)}${select('sala',salas)}${select('asignado',personal)}
        <button type="button" class="op-btn" onclick="resetFiltrosTareasGestor()"><i class="ti ti-x"></i> Limpiar</button>
@@ -3269,9 +3280,10 @@ function renderTareasGestorFullScreen(overlay){
    </div>`:
    `<div class="op-ui op-buscador">
      <input id="tareas-gestor-buscar" type="search" aria-label="Buscar archivo" value="${qSafe}" placeholder="Buscar en archivo…" oninput="cambiarBusquedaTareasGestor(this)">
-     <button type="button" class="op-btn" onclick="abrirFiltrosTareasGestor()" aria-expanded="${tareasGestorFiltrosAbiertos}"><i class="ti ti-filter"></i> Filtros${tareasGestorFiltrosAbiertos?' −':' +'}</button>
+     <button type="button" class="op-btn" onclick="abrirFiltrosTareasGestor()" aria-expanded="${tareasGestorFiltrosAbiertos}"><i class="ti ti-filter"></i> Filtros${tareasGestorFiltrosAbiertos?' −':' +'}${filtrosActivos?' · Activos':''}</button>
+     ${filtrosActivos?'<button type="button" class="op-btn" onclick="resetFiltrosTareasGestor()">Limpiar filtros</button>':''}
      ${tareasGestorFiltrosAbiertos?`<div class="op-filtros-extra">
-       ${select('estado',[['todas','Todos los estados'],['completada','Completadas'],['anulada','Anuladas / archivadas']])}
+       ${select('estado',[['todas','Todos los estados'],['completada','Completadas'],['archivadas','Anuladas / archivadas']])}
        ${select('origen',origen)}${select('sala',salas)}${select('asignado',personal)}
        <input type="date" aria-label="Fecha de tarea" title="Fecha programada de la tarea" value="${f.fecha}" onchange="cambiarFiltroTareasGestor('fecha',this.value)">
        <button type="button" class="op-btn" onclick="resetFiltrosTareasGestor()"><i class="ti ti-x"></i> Limpiar</button>
