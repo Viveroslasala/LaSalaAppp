@@ -2185,7 +2185,7 @@ async function avisarHojasCorregidas(){
 // directamente, sin pasar por aquí, para no perder en qué sección estaba).
 let tareasGestorVista = 'operativas';
 function irATareasGestorVista(v){
-  if(!['operativas','riegos','mantenimiento','archivo'].includes(v))return;
+  if(!['operativas','riegos','mantenimiento'].includes(v))return;
   if(v!==tareasGestorVista){
     if(!confirmarDescartarSeleccionFiltros())return;
     tareasGestorFiltros={estado:'todas',origen:'todos',sala:'todas',asignado:'todos',fecha:'',busqueda:''};
@@ -3267,29 +3267,15 @@ function renderTareasGestorFullScreen(overlay){
  </div>`;
  const qSafe=String(f.busqueda||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
  const filtrosActivos=f.estado!=='todas'||f.origen!=='todos'||f.sala!=='todas'||f.asignado!=='todos'||!!f.fecha||!!String(f.busqueda||'').trim();
- const filtroHTML=vista==='mantenimiento'?'':vista==='operativas'?`
-   <div class="op-ui op-buscador">
-     <input id="tareas-gestor-buscar" type="search" aria-label="Buscar tareas" value="${qSafe}" placeholder="Buscar tarea, INV, persona…" oninput="cambiarBusquedaTareasGestor(this)">
-     ${fechaBar}
-     ${estadoExtra}
-     <button type="button" class="op-btn" onclick="abrirFiltrosTareasGestor()" aria-expanded="${tareasGestorFiltrosAbiertos}"><i class="ti ti-filter"></i> Filtros${tareasGestorFiltrosAbiertos?' −':' +'}${filtrosActivos?' · Activos':''}</button>
-     ${filtrosActivos?'<button type="button" class="op-btn" onclick="resetFiltrosTareasGestor()">Limpiar filtros</button>':''}
-     ${tareasGestorFiltrosAbiertos?`<div class="op-filtros-extra">
-       ${select('origen',origen)}${select('sala',salas)}${select('asignado',personal)}
-       <button type="button" class="op-btn" onclick="resetFiltrosTareasGestor()"><i class="ti ti-x"></i> Limpiar</button>
-     </div>`:''}
-   </div>`:
-   `<div class="op-ui op-buscador">
-     <input id="tareas-gestor-buscar" type="search" aria-label="Buscar archivo" value="${qSafe}" placeholder="Buscar en archivo…" oninput="cambiarBusquedaTareasGestor(this)">
-     <button type="button" class="op-btn" onclick="abrirFiltrosTareasGestor()" aria-expanded="${tareasGestorFiltrosAbiertos}"><i class="ti ti-filter"></i> Filtros${tareasGestorFiltrosAbiertos?' −':' +'}${filtrosActivos?' · Activos':''}</button>
-     ${filtrosActivos?'<button type="button" class="op-btn" onclick="resetFiltrosTareasGestor()">Limpiar filtros</button>':''}
-     ${tareasGestorFiltrosAbiertos?`<div class="op-filtros-extra">
-       ${select('estado',[['todas','Todos los estados'],['completada','Completadas'],['archivadas','Anuladas / archivadas']])}
-       ${select('origen',origen)}${select('sala',salas)}${select('asignado',personal)}
-       <input type="date" aria-label="Fecha de tarea" title="Fecha programada de la tarea" value="${f.fecha}" onchange="cambiarFiltroTareasGestor('fecha',this.value)">
-       <button type="button" class="op-btn" onclick="resetFiltrosTareasGestor()"><i class="ti ti-x"></i> Limpiar</button>
-     </div>`:''}
-   </div>`;
+ const filtroHTML=vista!=='operativas'?'':`<div class="op-ui op-buscador" style="align-items:end">
+   <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:#335b7e">Estado
+    ${select('estado',[['todas','Todos los estados'],['pendiente','Pendientes'],['iniciada','En curso'],['completada','Completadas']])}</label>
+   <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:#335b7e">Responsable
+    ${select('asignado',[['todos','Todos'],['sin_asignar','Sin asignar']])}</label>
+   <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:#335b7e">Fecha
+    <input type="date" aria-label="Fecha de tareas" value="${f.fecha}" onchange="cambiarFiltroTareasGestor('fecha',this.value)"></label>
+   ${filtrosActivos?'<button type="button" class="op-btn" onclick="resetFiltrosTareasGestor()"><i class="ti ti-x"></i> Limpiar filtros</button>':''}
+ </div>`;
  const action=(fn,icon,label)=>`<button type="button" class="op-btn" onclick="${fn}()"><i class="ti ${icon}"></i> ${label}</button>`;
  const pendientesRiego=leerColaRiegoTareas().length;
  const avisoRiegoPendiente=vista==='operativas'&&pendientesRiego?`<div role="status" style="padding:9px 12px;background:#fff8e1;color:#795300;border-bottom:1px solid #e4d39b;font-size:12px;font-weight:700">
@@ -3334,8 +3320,7 @@ function renderTareasGestorFullScreen(overlay){
      <select id="gestor-seccion-select" aria-label="Sección de tareas" onchange="irATareasGestorVista(this.value)" style="display:block;width:100%;box-sizing:border-box;min-height:40px;border:1px solid #b7cde3;border-radius:8px;background:#fff;color:#1558a0;font-size:15px;font-weight:700;padding:8px 12px">
        ${[['operativas','Operativas',tareasData.filter(t=>!esTareaArchivada(t)).length],
           ['riegos','Riegos',conteoRiegosGestor],
-          ['mantenimiento','Mantenimiento',mantenimientoData.filter(t=>!ticketMantenimientoArchivado(t)&&t.estado!=='cerrado').length],
-          ['archivo','Archivo',tareasData.filter(esTareaArchivada).length+archivoMantenimientoRegistros().length]]
+          ['mantenimiento','Mantenimiento',mantenimientoData.filter(t=>!ticketMantenimientoArchivado(t)&&t.estado!=='cerrado').length]]
          .map(([v,n,c])=>`<option value="${v}" ${vista===v?'selected':''}>${n} (${c===null?'…':c})</option>`).join('')}
      </select>
    </div>
