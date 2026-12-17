@@ -1218,10 +1218,6 @@ function applyRoleHomeUI(){
     if(block){
       block.style.display='block';
       block.innerHTML = `
-        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem;display:flex;align-items:center;justify-content:space-between;gap:6px">
-          <span style="display:flex;align-items:center;gap:6px"><i class="ti ti-bolt" style="font-size:15px;color:var(--verde-mid)"></i>Acceso de Regante</span>
-          <button onclick="pedirPermisoNotificaciones()" title="Recibir un aviso cuando te asignen una tarea nueva" style="padding:5px 10px;font-size:10px;font-weight:700;background:#f2f4f0;color:var(--muted);border:1px solid var(--border);border-radius:7px;cursor:pointer;text-transform:none;letter-spacing:normal;white-space:nowrap">&#128276; Activar avisos</button>
-        </div>
         <div id="regante-home-accesos" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
           <button class="home-shortcut-card" onclick="showHojasRiego()" style="padding:14px 20px;font-size:14px;font-weight:700;background:var(--verde);color:#fff;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px">
             <i class="ti ti-droplet" style="font-size:18px"></i><span>Hojas de riego</span>
@@ -1234,9 +1230,6 @@ function applyRoleHomeUI(){
           </button>
           <button class="home-shortcut-card" onclick="showTareasModule()" style="padding:14px 20px;font-size:14px;font-weight:700;background:#1558a0;color:#fff;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px">
             <i class="ti ti-list-check" style="font-size:18px"></i><span>Mis tareas</span>
-          </button>
-          <button class="home-shortcut-card" onclick="mostrarNotificarProblemaRiego()" style="padding:14px 20px;font-size:14px;font-weight:700;background:#c62828;color:#fff;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px">
-            <i class="ti ti-alert-triangle" style="font-size:18px"></i><span>Notificar problema de ejecución</span>
           </button>
         </div>`;
     }
