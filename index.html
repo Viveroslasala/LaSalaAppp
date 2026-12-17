@@ -20502,7 +20502,7 @@ function renderIndiceAbonos(embebido=false){
       const total=base.filter(f=>salas.includes(salaDeInv(f.invId))).length;
       const filtrada=embebido&&regante&&filtroIndiceRegante!=='todos'?base.filter(f=>estadoFila(f,dia)===filtroIndiceRegante):base;
       return `<section class="ia-dia">
-        <div class="ia-contador">${dia===hoy?'Hoy':'Mañana'} · ${e(riegoDiaLabelCorto(dia))} · ${total} registro${total===1?'':'s'}</div>
+        ${embebido&&regante?'':`<div class="ia-contador">${dia===hoy?'Hoy':'Mañana'} · ${e(riegoDiaLabelCorto(dia))} · ${total} registro${total===1?'':'s'}</div>`}
         ${salas.map(sala=>{
           const filas=aplicarOrdenManualIndice(filtrada.filter(f=>salaDeInv(f.invId)===sala),dia,sala);
           if(!filas.length)return '';
