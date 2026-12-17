@@ -3202,6 +3202,23 @@ async function revisarCoberturaRiego(){
   }catch(e){showToast('No se completó la revisión: '+e.message,'warning');}
 }
 
+function imprimirTareasGestor(){
+ if(!['ADMIN','TECNICO'].includes(currentUserRole))return;
+ const f=tareasGestorFiltros;
+ const lista=tareasData.filter(t=>!esTareaArchivada(t)&&
+   (f.estado==='todas'||t.estado===f.estado)&&(f.origen==='todos'||tareaOrigenGestion(t)===f.origen)&&
+   (f.sala==='todas'||salasDeTarea(t).length===1&&salasDeTarea(t)[0]===f.sala)&&
+   (f.asignado==='todos'||f.asignado==='sin_asignar'&&!t.asignadoA||t.asignadoA===f.asignado)&&
+   (!f.fecha||t.fechaISO===f.fecha)&&
+   (!String(f.busqueda||'').trim()||[t.titulo,t.descripcion,t.inv,t.calles,t.fechaISO,t.asignadoA,t.horario,tareaOrigenGestion(t),t.motivoAnulacion,t.firmante,t.firmaPreparador,t.firmaAplicador].join(' ').toLocaleLowerCase('es').includes(String(f.busqueda).trim().toLocaleLowerCase('es'))));
+ if(!lista.length){showToast('No hay tareas para imprimir con estos filtros.');return;}
+ const e=escaparAsignaciones;
+ const filas=ordenarTareasPorHorario(lista).map(t=>'<tr><td>'+e(fechaCompletaImprimir(t))+'</td><td>'+e(t.titulo)+'<br>'+e(t.descripcion||'')+'</td><td>'+e(t.inv?'INV '+t.inv:'')+' '+e(t.calles||'')+'</td><td>'+e(t.horario||'')+'</td><td>'+e(t.asignadoA||'Sin asignar')+'</td><td>'+e(t.estado)+'</td></tr>').join('');
+ const frame=document.createElement('iframe');frame.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(frame);
+ const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="es"><head><title>Tareas La Sala</title><style>body{font:12px Arial;color:#18384e}h1{font-size:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #b9c9d6;padding:6px;text-align:left;vertical-align:top}th{background:#e8f1fa}tr{break-inside:avoid}@page{size:landscape;margin:12mm}</style></head><body><h1>Tareas · La Sala</h1><p>'+lista.length+' tareas</p><table><thead><tr><th>Fecha</th><th>Tarea</th><th>Ubicación</th><th>Horario</th><th>Responsable</th><th>Estado</th></tr></thead><tbody>'+filas+'</tbody></table></body></html>');doc.close();
+ frame.contentWindow.addEventListener('afterprint',()=>frame.remove(),{once:true});
+ setTimeout(()=>{if(frame.isConnected){frame.contentWindow.focus();frame.contentWindow.print();}},250);
+}
 function renderTareasGestorFullScreen(overlay){
  overlay.style.padding='0';
  const old=overlay.querySelector('#tareas-gestor-content-wrap'),scroll=old?old.scrollTop:0;
@@ -3261,6 +3278,7 @@ function renderTareasGestorFullScreen(overlay){
  </div>`:'';
  const toolbar=vista==='operativas'?`<div class="op-toolbar">
    ${esGestorAsignacionTareas()?action('showNuevaTareaForm','ti-plus','Nueva tarea')+action('showAsignacionesNominales','ti-users','Asignaciones'):''}
+   ${action('imprimirTareasGestor','ti-printer','Imprimir tareas')}
    ${['ADMIN','TECNICO'].includes(currentUserRole)?action('revisarCoberturaRiego','ti-map-check','Revisar cobertura Riego'):''}
  </div><div id="nueva-tarea-form-wrap"></div>`:'';
  const batch=esGestorAsignacionTareas()&&vista==='operativas'&&active.some(t=>t.estado==='pendiente'&&tareaOrigenGestion(t)==='manual')?`<div class="op-batch">
