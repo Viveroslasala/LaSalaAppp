@@ -3420,7 +3420,7 @@ function renderTareasReganteHomogeneas(overlay){
       `<div id="regante-abonos-embed" class="indice-abonos-lista">${renderIndiceAbonos(true)}</div>`;
   } else {
     const esEsp=tipo==='especificos';
-    const todas=tareasData.filter(t=>esEsp?puedeConsultarEspecificoRegante(t):t.asignadoA===currentUser&&!esTareaArchivada(t));
+    const todas=tareasData.filter(t=>esEsp?puedeConsultarEspecificoRegante(t):t.asignadoA===currentUser&&!esTareaArchivada(t)&&t.categoria!=='especifico');
     const filtro=esEsp?filtroEspecificosRegante:filtroEstadoRegante;
     const contar=e=>todas.filter(t=>t.estado===e).length;
     const completadas=contar('completada');
@@ -3434,7 +3434,7 @@ function renderTareasReganteHomogeneas(overlay){
       <select class="qc-list-select" id="regante-estado-filtro" onchange="cambiarFiltroTareasRegante(this.value)">
       ${opciones.map(([v,label,n])=>`<option value="${v}" ${v===filtro?'selected':''}>${label} (${n})</option>`).join('')}</select></label>
     </section>
-    <div class="regante-tareas-lista">${visibles.length?visibles.map(t=>esEsp?buildTareaCardPeonQC(t,false,t.asignadoA!==currentUser):buildTareaCardPeonQC(t)).join(''):'<div class="peon-tarea-vacia">No hay elementos en este estado.</div>'}</div>`;
+    <div class="regante-tareas-lista">${visibles.length?visibles.map(t=>esEsp?buildTareaCardPeonQC(t,false,t.asignadoA!==currentUser):buildTareaCardPeonQC(t)).join(''):(esEsp?'<div class="peon-tarea-vacia">No hay específicos en este estado.</div>':'<div class="peon-tarea-vacia">No hay tareas ordinarias en este estado. Los específicos están en su pestaña.</div>')}</div>`;
   }
   overlay.innerHTML=`<div class="regante-tareas-panel">
     <header class="control-ui-header">
