@@ -2340,6 +2340,7 @@ async function showTareasModule(){
     tareasGestorVista='operativas';
     resetFiltrosTareasGestorSinRender();
     renderTareasContent(overlay,esGestor);
+    if(rolAlAbrir==='REGANTE')await cambiarTipoTareasRegante('riegos');
   } catch (e) {
     console.error('Error al abrir Tareas:',e);
     if(!sigueAbierta())return;
@@ -3412,12 +3413,73 @@ function renderTareaSalaBloque(salaLabel, activasSala, completadasSala){
 }
 let filtroEstadoRegante='todas',usuarioFiltroRegante=null;
 let tipoVistaRegante='tareas', filtroIndiceRegante='todos', indiceReganteCarga=0, indiceReganteError=false;
+let diaRiegosRegante=0,filtroRiegosRegante='todos';
+function recolectarRiegosReganteDia(dia,salas){
+  const filas=new Map();
+  for(const invId of riegoInvIdsDeSalas(salas)){
+    const layout=INV_LAYOUT[invId];
+    if(!layout)continue;
+    for(const br of detectBrackets(invId,dia,[...layout.row1,...layout.row2])){
+      const entradas=parsearAguaAbonoDeTexto(br.text);
+      const porHorario=new Map();
+      for(const entrada of entradas){
+        const horario=entrada.horario||'';
+        if(!porHorario.has(horario))porHorario.set(horario,[]);
+        porHorario.get(horario).push(entrada);
+      }
+      const marcas=estadoEjecutadoRiego(invId,dia,br.calles.join(','));
+      for(const [horario,grupo] of porHorario){
+        const tipos=[...new Set(grupo.map(e=>e.tipo))];
+        const estado=tipos.every(t=>marcas[t])?'ejecutado':tipos.some(t=>marcas[t])?'parcial':'pendiente';
+        const clave=JSON.stringify([invId,horario,grupo,estado]);
+        if(!filas.has(clave))filas.set(clave,{invId,horario,entradas:grupo,estado,calles:[]});
+        filas.get(clave).calles.push(...br.calles);
+      }
+    }
+  }
+  return [...filas.values()].sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario)||String(a.invId).localeCompare(String(b.invId), 'es',{numeric:true}));
+}
+function renderRiegosRegante(){
+  const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const salas={REGANTE1:['sala1'],REGANTE2:['sala2'],REGANTE3:['sala3','sala4','sala5']}[currentUser]||[];
+  const dia=riegoDiaDeHoy()+diaRiegosRegante;
+  const filas=recolectarRiegosReganteDia(dia,salas);
+  const etiquetas={pendiente:'Pendiente',parcial:'Parcial',ejecutado:'Ejecutado'};
+  const visibles=filas.filter(f=>filtroRiegosRegante==='todos'||f.estado===filtroRiegosRegante);
+  return `<section class="peon-qc-panel qc-work-panel">
+    <div class="qc-work-counter">${filas.length} riegos · ${filas.filter(f=>f.estado==='ejecutado').length} ejecutados</div>
+    <label class="qc-list-state"><span>Estado</span><select class="qc-list-select" onchange="filtrarRiegosRegante(this.value)">
+      ${[['todos','Todos'],...Object.entries(etiquetas)].map(([v,n])=>`<option value="${v}" ${filtroRiegosRegante===v?'selected':''}>${n} (${v==='todos'?filas.length:filas.filter(f=>f.estado===v).length})</option>`).join('')}
+    </select></label></section>
+    <nav class="ia-dias" aria-label="Día de riego">
+      ${['Hoy','Mañana'].map((n,i)=>`<button type="button" aria-pressed="${diaRiegosRegante===i}" onclick="seleccionarDiaRiegosRegante(${i})">${n}</button>`).join('')}
+    </nav>
+    <div class="regante-tareas-lista" style="margin-top:10px">
+    ${visibles.map(f=>`<article class="ia-card">
+      <div class="ia-head"><strong><i class="ti ti-droplet" aria-hidden="true"></i> INV ${e(f.invId)}</strong><span class="ia-badge">${etiquetas[f.estado]}</span></div>
+      <div class="ia-hora">${e(riegoDiaLabelCorto(dia))} · ${e(f.horario||'Sin horario')}</div>
+      <div>Calles: ${e([...new Set(f.calles)].sort((a,b)=>a-b).join(', '))}</div>
+      ${f.entradas.map(x=>`<div class="ia-texto"><strong>${x.tipo==='agua'?'Agua':'Abono'}</strong> · ${e([x.tiempo,x.tipo==='agua'?(x.sal?'SAL':''):x.producto,x.fito].filter(Boolean).join(' '))}</div>`).join('')}
+    </article>`).join('')||'<div class="peon-tarea-vacia">No hay riegos en este estado.</div>'}</div>`;
+}
+function filtrarRiegosRegante(valor){
+  filtroRiegosRegante=['todos','pendiente','parcial','ejecutado'].includes(valor)?valor:'todos';
+  const overlay=document.getElementById('tareas-overlay');
+  if(overlay&&currentUserRole==='REGANTE')renderTareasReganteHomogeneas(overlay);
+}
+function seleccionarDiaRiegosRegante(dia){
+  diaRiegosRegante=dia===1?1:0;
+  filtrarRiegosRegante(filtroRiegosRegante);
+}
 function renderTareasReganteHomogeneas(overlay){
   if(usuarioFiltroRegante!==currentUser){usuarioFiltroRegante=currentUser;filtroEstadoRegante='todas';tipoVistaRegante='tareas';filtroIndiceRegante='todos';}
   if(usuarioEspecificosRegante!==currentUser){usuarioEspecificosRegante=currentUser;filtroEspecificosRegante='todas';}
   const tipo=tipoVistaRegante;
   let cuerpo='';
-  if(tipo==='abonos'){
+  if(tipo==='riegos'){
+    cuerpo=indiceReganteCarga?'<div role="status">Cargando riegos…</div>':
+      indiceReganteError?'<div class="peon-tarea-vacia">No se pudieron cargar los riegos. <button type="button" onclick="cambiarTipoTareasRegante(\'riegos\')">Reintentar</button></div>':renderRiegosRegante();
+  } else if(tipo==='abonos'){
     cuerpo=indiceReganteCarga?'<div role="status" class="peon-tarea-vacia">Cargando abonos…</div>':
       indiceReganteError?'<div class="peon-tarea-vacia">No se pudieron cargar los abonos. <button type="button" onclick="cambiarTipoTareasRegante(\'abonos\')">Reintentar</button></div>':
       `<div id="regante-abonos-embed" class="indice-abonos-lista">${renderIndiceAbonos(true)}</div>`;
@@ -3446,16 +3508,16 @@ function renderTareasReganteHomogeneas(overlay){
     </header>
     <div class="regante-tareas-body">
       <nav class="regante-tareas-tabs" aria-label="Tipo de tarea">
-      ${[['tareas','Tareas'],['especificos','Específicos'],['abonos','Abonos']].map(([v,n])=>`<button type="button" aria-pressed="${tipo===v}" onclick="cambiarTipoTareasRegante('${v}')">${n}</button>`).join('')}
+      ${[['riegos','Riegos'],['tareas','Tareas'],['especificos','Específicos'],['abonos','Abonos']].map(([v,n])=>`<button type="button" aria-pressed="${tipo===v}" onclick="cambiarTipoTareasRegante('${v}')">${n}</button>`).join('')}
       </nav>${cuerpo}
     </div></div>`;
 }
 async function cambiarTipoTareasRegante(tipo){
-  if(currentUserRole!=='REGANTE'||!['tareas','especificos','abonos'].includes(tipo))return;
+  if(currentUserRole!=='REGANTE'||!['riegos','tareas','especificos','abonos'].includes(tipo))return;
   tipoVistaRegante=tipo;
   const overlay=document.getElementById('tareas-overlay');
   if(!overlay)return;
-  if(tipo!=='abonos'){renderTareasReganteHomogeneas(overlay);return;}
+  if(!['riegos','abonos'].includes(tipo)){renderTareasReganteHomogeneas(overlay);return;}
   const intento=++indiceReganteCarga, usuario=currentUser;
   indiceReganteError=false;
   renderTareasReganteHomogeneas(overlay);
@@ -3466,7 +3528,7 @@ async function cambiarTipoTareasRegante(tipo){
   }catch(e){console.error(e);indiceReganteError=true;}
   finally{
     if(indiceReganteCarga===intento)indiceReganteCarga=0;
-    if(currentUser===usuario&&currentUserRole==='REGANTE'&&tipoVistaRegante==='abonos'&&overlay.style.display==='flex')renderTareasReganteHomogeneas(overlay);
+    if(currentUser===usuario&&currentUserRole==='REGANTE'&&tipoVistaRegante===tipo&&overlay.style.display==='flex')renderTareasReganteHomogeneas(overlay);
   }
 }
 function cambiarFiltroTareasRegante(valor){
@@ -20239,7 +20301,7 @@ function recolectarAguaAbonoDia(dia, tipo){
 // cuántas calles hay detrás. Se deduplica por (invId, texto, horario) — a
 // petición de Paula, 2026-08-10 ("en el 0A has puesto 4 veces... únicamente
 // debe de aparecer 1 vez").
-function recolectarIndiceRiegoDia(dia){
+function recolectarIndiceRiegoDia(dia,soloAbonos=false){
   const invIds = [...Object.keys(INV_LAYOUT_SALA1), ...Object.keys(INV_LAYOUT_SALA2), ...Object.keys(INV_LAYOUT_SALA3), ...Object.keys(INV_LAYOUT_SALA4), ...Object.keys(INV_LAYOUT_SALA5)];
   const vistos = new Set();
   const filas = [];
@@ -20250,14 +20312,17 @@ function recolectarIndiceRiegoDia(dia){
       const entradas = parsearAguaAbonoDeTexto(br.text);
       if(!entradas.length) return;
       const porHorario = new Map();
+      const horariosConAbono = new Set();
       entradas.forEach(e=>{
         const contenido = e.tipo==='agua' ? (e.tiempo + (e.sal?' SAL':'')) : [e.tiempo, e.producto].filter(Boolean).join(' ');
         const conFito = [contenido, e.fito].filter(Boolean).join(' ');
         const key = e.horario||'';
+        if(e.tipo==='abono')horariosConAbono.add(key);
         if(!porHorario.has(key)) porHorario.set(key, []);
         porHorario.get(key).push(conFito);
       });
       porHorario.forEach((textos, horario)=>{
+        if(soloAbonos&&!horariosConAbono.has(horario))return;
         const texto = textos.join(' + ');
         const clave = invId+'||'+texto+'||'+horario;
         if(vistos.has(clave)) return;
@@ -20484,7 +20549,7 @@ function renderIndiceAbonos(embebido=false){
     </article>`;
   }).join('');
   const opcionesEstado=[['todos','Todos'],...Object.entries(etiquetas)];
-  const registros=embebido&&regante?recolectarIndiceRiegoDia(hoy+diaVistaIndiceAbonos).filter(f=>salas.includes(salaDeInv(f.invId))):[];
+  const registros=embebido&&regante?recolectarIndiceRiegoDia(hoy+diaVistaIndiceAbonos,true).filter(f=>salas.includes(salaDeInv(f.invId))):[];
   const estadoFila=(f,dia)=>estadoUnicoIndiceAbonos(indiceAbonosEstadoData[claveIndiceAbono(dia,f.invId,f.texto,f.horario)]||{});
   return `<div class="ia-contenido">
     ${embebido&&regante?`<section class="peon-qc-panel qc-work-panel">
@@ -20498,7 +20563,7 @@ function renderIndiceAbonos(embebido=false){
       <button type="button" aria-pressed="${diaVistaIndiceAbonos===1}" onclick="seleccionarDiaIndiceAbonos(1)">Mañana</button>
     </nav>`:''}
     ${dias.map(dia=>{
-      const base=recolectarIndiceRiegoDia(dia).sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario))
+      const base=recolectarIndiceRiegoDia(dia,embebido&&regante).sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario))
         .map(f=>({...f,_clave:claveIndiceAbono(dia,f.invId,f.texto,f.horario)}));
       const total=base.filter(f=>salas.includes(salaDeInv(f.invId))).length;
       const filtrada=embebido&&regante&&filtroIndiceRegante!=='todos'?base.filter(f=>estadoFila(f,dia)===filtroIndiceRegante):base;
