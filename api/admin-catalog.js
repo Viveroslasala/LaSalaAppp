@@ -225,9 +225,9 @@ module.exports=async function handler(req,res){
     const gsTunnelRead=req.method==='GET'&&req.query?.view==='gs-tunel';
     const role=roles[actor];
     const authorized=gsCargaRead
-      ? ['ADMIN','TECNICO','CARGADOR'].includes(role)
+      ? ['ADMIN','TECNICO','TECNICO_TAREAS','CARGADOR'].includes(role)
       : gsTunnelRead
-        ? ['ADMIN','TECNICO'].includes(role)
+        ? ['ADMIN','TECNICO','TECNICO_TAREAS'].includes(role)
         : role==='ADMIN';
     if(!authorized||!validHash(accounts[actor]))
       throw httpError(403,'FORBIDDEN');

@@ -71,7 +71,7 @@ async function access(req,stage){
   const role=roles[actor];
   const allowed=role==='ADMIN'||
     (req.method==='GET'&&
-      (role==='TECNICO'||(role==='CARGADOR'&&stage==='carga')));
+      (['TECNICO','TECNICO_TAREAS'].includes(role)||(role==='CARGADOR'&&stage==='carga')));
   if(!allowed||!validHash(users[actor]))throw httpError(403,'FORBIDDEN');
   return {actor,token};
 }

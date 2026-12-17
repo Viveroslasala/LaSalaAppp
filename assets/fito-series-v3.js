@@ -581,7 +581,7 @@ function construirConsultaFitoV3(mod){
    '<button type="button"'+attrs+' onclick="'+editOnclick+'" style="'+buttonStyle+';width:100%;min-width:0;padding:0 12px">'
    +(linkedRow?'Editar jornada':'Editar registro')+'</button>'
    +printAction;
-  const taskAction=linkedRow&&row.method==='Pistola'&&['ADMIN','TECNICO'].includes(currentUserRole)
+  const taskAction=linkedRow&&row.method==='Pistola'&&['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole)
    ?'<button type="button"'+attrs+' onclick="consultarTareaJornadaFitoV3(this.dataset.serie,this.dataset.jornada)" style="'+buttonStyle+';background:#fff;color:#1558a0;width:100%;margin-top:7px">Estado de tarea</button>'
    :'';
   const badges=[row.method,row.broth].filter(Boolean).join(' · ');
@@ -682,7 +682,7 @@ function imprimirJornadaFitoConsultaV3(id,journalId){
 window.imprimirJornadaFitoConsultaV3=imprimirJornadaFitoConsultaV3;
 
 async function consultarTareaJornadaFitoV3(serieId,jornadaId){
- if(!['ADMIN','TECNICO'].includes(currentUserRole)){showToast('Consulta reservada a técnicos y administradores.');return;}
+ if(!['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole)){showToast('Consulta reservada a técnicos y administradores.');return;}
  try{
   const result=await window.storage.get(TAREAS_KEY);
   if(!result)throw Error('No se pudo consultar Tareas.');
@@ -863,7 +863,7 @@ function cPlanConfirmado(rows,op){
   cObjetivosIguales(cObjetivos(rows),op.deseado.objetivos);
 }
 async function cBloquear(serieId,jornadaId,tipo,deseado){
- if(!['ADMIN','TECNICO'].includes(currentUserRole))throw Error('Solo técnicos/ADMIN modifican Pistola.');
+ if(!['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole))throw Error('Solo técnicos/ADMIN modifican Pistola.');
  const cloud=await cLeerClave(FITO_KEY,{});
  const remote=cJornada(cloud,serieId,jornadaId),local=cJornada(fitoData,serieId,jornadaId);
  if(!remote.length||cFirma(remote)!==cFirma(local))throw Error('La jornada ha cambiado. Recarga Plaguicidas.');
@@ -919,7 +919,7 @@ async function cRecuperar(serieId,jornadaId){
  if(linked.length!==1)throw Error('No existe una tarea única vinculada.');
  const op=linked[0].conciliacionFito;
  if(!op)return {estado:'sin_pendientes',tarea:linked[0]};
- if(!['ADMIN','TECNICO'].includes(currentUserRole))throw Error('Conciliación reservada a técnico/ADMIN.');
+ if(!['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole))throw Error('Conciliación reservada a técnico/ADMIN.');
  const cloud=await cLeerClave(FITO_KEY,{}),rows=cJornada(cloud,serieId,jornadaId);
  const aplicado=op.tipo==='anulacion'
   ?rows.length>0&&rows.every(x=>x.raw.estadoRegistro==='anulado'&&x.raw.revisionFitoOp===op.id)

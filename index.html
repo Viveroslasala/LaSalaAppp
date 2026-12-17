@@ -1054,6 +1054,7 @@ async function entrarApp(user, roleHint){
   currentUser=user;
   const rolesOk=await loadRolesFromCloud();
   currentUserRole = (rolesOk ? USER_ROLES[user] : null) || roleHint || USER_ROLES[user] || null;
+  if(currentUserRole==='TECNICO_TAREAS')currentUserRole='TECNICO';
   try{
     const roleKey='viguerapp-qc-offline-role-test-v1';
     if(['ADMIN','TECNICO','CARGADOR'].includes(currentUserRole))
@@ -1503,9 +1504,7 @@ function fechaTareaVisual(t){
   return m?`${m[3]}/${m[2]}/${m[1]}`:valor;
 }
 function puedeConsultarEspecificoRegante(t){
-  if(currentUserRole!=='REGANTE'||t.categoria!=='especifico'||esTareaArchivada(t))return false;
-  const salas={REGANTE1:['sala1'],REGANTE2:['sala2'],REGANTE3:['sala3','sala4','sala5']}[currentUser]||[];
-  return salas.includes(salaDeInv(t.inv));
+  return currentUserRole==='REGANTE'&&t.categoria==='especifico'&&!esTareaArchivada(t)&&t.asignadoA===currentUser;
 }
 function renderFichaTareaDigital(t){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2380,7 +2379,7 @@ function actualizarBotonAsignarLote(){
 // cada una que cambia de verdad de dueño, esa persona recibe un solo aviso
 // agrupado ("N tareas nuevas") la próxima vez que entre, no uno por tarea.
 async function asignarTareasEnLote(){
-  if(!['ADMIN','TECNICO'].includes(currentUserRole)){showToast('Solo ADMIN y TÉCNICO pueden gestionar Tareas.');return;}
+  if(!esGestorAsignacionTareas()){showToast('Solo ADMIN y TÉCNICO pueden gestionar Tareas.');return;}
   const persona = document.getElementById('lote-asignado-select')?.value;
   if(!persona||!usuariosAsignablesOperativas('manual').includes(persona)){ showToast('Elige un operario válido'); return; }
   if(!tareasSeleccionadas.size){ showToast('Selecciona al menos una tarea'); return; }
@@ -2445,8 +2444,8 @@ function buildTareaGestorRow(t, conSeleccion){
     </div>
     ${detalles.length?`<div class="op-ejecucion">${detalles.join(' · ')}</div>`:''}
     <div class="op-acciones">
-      ${tareaPuedeReasignarseEnOperativas(t)?`<button type="button" class="op-btn" onclick="mostrarReasignacionOperativa('${t.id}')"><i class="ti ti-user-share"></i> Reasignar</button>`:''}
-      ${manual&&t.estado==='pendiente'&&!t.conciliacionFito?`
+      ${esGestorAsignacionTareas()&&tareaPuedeReasignarseEnOperativas(t)?`<button type="button" class="op-btn" onclick="mostrarReasignacionOperativa('${t.id}')"><i class="ti ti-user-share"></i> Reasignar</button>`:''}
+      ${esGestorAsignacionTareas()&&manual&&t.estado==='pendiente'&&!t.conciliacionFito?`
         <button type="button" class="op-btn" onclick="showEditarTareaForm('${t.id}')"><i class="ti ti-pencil"></i> Editar</button>
         <button type="button" class="op-btn" onclick="eliminarTarea('${t.id}')"><i class="ti ti-ban"></i> Anular</button>`:''}
       <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="abrirFichaTareaDigital(this.dataset.id)"><i class="ti ti-eye"></i> Ver ficha</button>
@@ -2948,16 +2947,19 @@ function abrirFiltrosTareasGestor(){
  tareasGestorFiltrosAbiertos=!tareasGestorFiltrosAbiertos;
  renderTareasContent(document.getElementById('tareas-overlay'),true);
 }
+function esGestorAsignacionTareas(){
+  return currentUserRole==='ADMIN'||(currentUserRole==='TECNICO'&&USER_ROLES[currentUser]==='TECNICO_TAREAS');
+}
 function usuariosAsignablesOperativas(origen){
- const roles=origen==='riego'?['PEON']:['PEON','REGANTE'];
+ const roles=['riego','pistola'].includes(origen)?['PEON']:origen==='especificos'?['REGANTE']:['PEON','REGANTE'];
  return Object.keys(USER_ROLES).filter(u=>roles.includes(USER_ROLES[u]));
 }
 function tareaPuedeReasignarseEnOperativas(t){
  return !!t&&!esTareaArchivada(t)&&t.estado==='pendiente'&&
-   ['riego','manual'].includes(tareaOrigenGestion(t))&&!t.conciliacionFito;
+   ['riego','manual','especificos','pistola'].includes(tareaOrigenGestion(t))&&!t.conciliacionFito;
 }
 function mostrarReasignacionOperativa(id){
- if(!['ADMIN','TECNICO'].includes(currentUserRole))return;
+ if(!esGestorAsignacionTareas())return;
  const t=tareasData.find(x=>x.id===id);
  if(!tareaPuedeReasignarseEnOperativas(t)){showToast('Solo se reasignan tareas pendientes de Riego o Manual');return;}
  const wrap=document.getElementById('op-reasignacion-'+id);
@@ -2970,6 +2972,7 @@ function mostrarReasignacionOperativa(id){
  wrap.dataset.asignadoActual=t.asignadoA||'';
  wrap.innerHTML=`<label style="font-size:12px;font-weight:700;color:#1558a0" for="op-asignado-${esc(t.id)}">Asignar a</label>
    <select id="op-asignado-${esc(t.id)}" style="flex:1;min-width:130px;padding:8px;border:1px solid #a8c4e8;border-radius:7px;color:#1558a0;background:#fff" aria-label="Destinatario de la tarea">
+     <option value="">Seleccionar persona…</option>
      ${users.map(u=>`<option value="${esc(u)}" ${u===t.asignadoA?'selected':''}>${esc(u)}</option>`).join('')}
    </select>
    <button type="button" class="op-btn" onclick="confirmarReasignacionOperativa('${esc(t.id)}')">Confirmar</button>
@@ -2977,7 +2980,7 @@ function mostrarReasignacionOperativa(id){
  wrap.style.display='flex';
 }
 async function confirmarReasignacionOperativa(id){
- if(!['ADMIN','TECNICO'].includes(currentUserRole))return;
+ if(!esGestorAsignacionTareas())return;
  const wrap=document.getElementById('op-reasignacion-'+id);
  if(!wrap)return;
  const destino=document.getElementById('op-asignado-'+id)?.value;
@@ -2992,12 +2995,12 @@ async function confirmarReasignacionOperativa(id){
  const tx=await actualizarStorageJsonConEtag(TAREAS_KEY,[],cloud=>{
    if(!Array.isArray(cloud))throw Error('Tareas: formato inválido');
    const vigente=cloud.find(t=>t.id===id);
-   if(!tareaPuedeReasignarseEnOperativas(vigente)||vigente.asignadoA!==previo||tareaOrigenGestion(vigente)!==origen)return undefined;
+   if(!tareaPuedeReasignarseEnOperativas(vigente)||(vigente.asignadoA||'')!==previo||tareaOrigenGestion(vigente)!==origen)return undefined;
    const manualRiego=origen==='riego';
-   const defecto=manualRiego?peonDelaSala(vigente.inv):null;
+   const defecto=null;
    return cloud.map(t=>t.id===id?{
      ...t,asignadoA:destino,visto:false,
-     ...(manualRiego?{asignacionManualRiego:destino!==defecto}:{}),
+     ...(manualRiego?{asignacionManualRiego:true}:{}),
      reasignadoPor:currentUser||'—',reasignadoEn:new Date().toISOString(),
      asignadoAnterior:previo
    }:t);
@@ -3235,10 +3238,10 @@ function renderTareasGestorFullScreen(overlay){
    ${currentUserRole==='ADMIN'?'<button onclick="procesarColaRiegoTareas()" style="margin-left:9px;background:#1558a0;color:#fff;border:0;border-radius:6px;padding:6px 10px;cursor:pointer">Reintentar</button>':''}
  </div>`:'';
  const toolbar=vista==='operativas'?`<div class="op-toolbar">
-   ${action('showNuevaTareaForm','ti-plus','Nueva tarea')}
+   ${esGestorAsignacionTareas()?action('showNuevaTareaForm','ti-plus','Nueva tarea')+action('showAsignacionesNominales','ti-users','Asignaciones'):''}
    ${['ADMIN','TECNICO'].includes(currentUserRole)?action('revisarCoberturaRiego','ti-map-check','Revisar cobertura Riego'):''}
  </div><div id="nueva-tarea-form-wrap"></div>`:'';
- const batch=vista==='operativas'&&active.some(t=>t.estado==='pendiente'&&tareaOrigenGestion(t)==='manual')?`<div class="op-batch">
+ const batch=esGestorAsignacionTareas()&&vista==='operativas'&&active.some(t=>t.estado==='pendiente'&&tareaOrigenGestion(t)==='manual')?`<div class="op-batch">
    <span style="font-weight:700;color:#1558a0">Reasignar marcadas</span>
    <select id="lote-asignado-select" aria-label="Operario destino"><option value="">Elegir usuario</option>${usuariosAsignablesOperativas('manual').map(u=>`<option value="${u}">${u}</option>`).join('')}</select>
    <button type="button" id="btn-asignar-lote" class="op-btn" onclick="asignarTareasEnLote()" disabled>Asignar (<span id="lote-contador">0</span>)</button>
@@ -3446,9 +3449,10 @@ function recolectarRiegosReganteDia(dia,salas){
       const callesKey=br.calles.join(','), celda=estadoEjecutadoRiego(invId,dia,callesKey);
       for(const [horario,grupo] of grupos){
         const tipos=[...new Set(grupo.map(e=>e.tipo))];
-        const estado=estadoGrupoRiego(celda,br.text,horario,tipos).estado;
-        const clave=JSON.stringify([invId,horario,grupo,estado]);
-        if(!filas.has(clave))filas.set(clave,{invId,dia,horario,entradas:grupo,estado,calles:[],tramos:[]});
+        const grupoEstado=estadoGrupoRiego(celda,br.text,horario,tipos);
+        const estado=grupoEstado.estado, asignadoA=grupoEstado.registro?.asignadoA||null;
+        const clave=JSON.stringify([invId,horario,grupo,estado,asignadoA]);
+        if(!filas.has(clave))filas.set(clave,{invId,dia,horario,entradas:grupo,estado,asignadoA,calles:[],tramos:[]});
         const f=filas.get(clave);
         f.calles.push(...br.calles);
         f.tramos.push({inv:invId,callesKey,texto:br.text});
@@ -3460,9 +3464,10 @@ function recolectarRiegosReganteDia(dia,salas){
 let filasRiegoReganteActuales=[],operacionRiegoRegante=false;
 function renderRiegosRegante(){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const salas={REGANTE1:['sala1'],REGANTE2:['sala2'],REGANTE3:['sala3','sala4','sala5']}[currentUser]||[];
+  const salas=['sala1','sala2','sala3','sala4','sala5'];
   const dia=riegoDiaDeHoy()+diaRiegosRegante;
-  const filas=recolectarRiegosReganteDia(dia,salas);
+  const filas=recolectarRiegosReganteDia(dia,salas).filter(f=>['pendiente','iniciada','completada'].includes(f.estado)&&(f.asignadoA===currentUser||
+    (f.tramos.every(t=>estadoEjecutadoRiego(t.inv,f.dia,t.callesKey).tareasRegante?.[claveEjecucionRiego(t.texto,f.horario)]?.iniciadoPor===currentUser))));
   const etiquetas={pendiente:'Pendiente',iniciada:'En curso',completada:'Completada'};
   filasRiegoReganteActuales=filas;
   const visibles=filas.map((f,i)=>({f,i})).filter(({f})=>filtroRiegosRegante==='todos'||f.estado===filtroRiegosRegante);
@@ -3546,6 +3551,129 @@ async function guardarAccionRiegoRegante(f,accion,firma){
     if(overlay?.style.display==='flex'&&currentUserRole==='REGANTE'&&tipoVistaRegante==='riegos')renderTareasReganteHomogeneas(overlay);
   }
 }
+function escaparAsignaciones(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderAsignacionesNominales(){
+  const wrap=document.getElementById('asignaciones-nominales-overlay');
+  if(!wrap||!esGestorAsignacionTareas())return;
+  const e=escaparAsignaciones;
+  const tareas=tareasData.filter(t=>t.estado==='pendiente'&&!esTareaArchivada(t)&&!t.conciliacionFito&&
+    ['manual','riego','especificos','pistola'].includes(tareaOrigenGestion(t)));
+  const dia=riegoDiaDeHoy()+diaAsignacionRiego;
+  const riegos=recolectarRiegosReganteDia(dia,['sala1','sala2','sala3','sala4','sala5']).filter(f=>f.estado==='pendiente');
+  filasAsignacionRiego=riegos;
+  const selector=(id,rol,actual)=>`<select id="${e(id)}" aria-label="Responsable">
+    <option value="">Seleccionar persona</option>${Object.keys(USER_ROLES).filter(u=>USER_ROLES[u]===rol||rol==='OPERARIO'&&['PEON','REGANTE'].includes(USER_ROLES[u]))
+      .sort().map(u=>`<option value="${e(u)}" ${u===actual?'selected':''}>${e(nombreLegibleUsuario(u))}</option>`).join('')}</select>`;
+  wrap.innerHTML=`<div class="regante-tareas-panel"><header class="control-ui-header"><strong>Asignación de tareas</strong>
+    <button class="control-ui-close" aria-label="Cerrar" onclick="document.getElementById('asignaciones-nominales-overlay').style.display='none'">&times;</button></header>
+    <div class="regante-tareas-body" style="overflow:auto">
+    <h3>Tareas pendientes</h3><div class="regante-tareas-lista">
+    ${tareas.map((t,i)=>`<article class="ia-card"><strong>${e(t.titulo)}</strong>
+      <div>${e(t.fechaISO||'Sin fecha')} · ${e(t.inv?'INV '+t.inv:'')} · ${e(t.calles||'')}</div>
+      <div>Responsable · ${e(t.asignadoA?nombreLegibleUsuario(t.asignadoA):'Sin asignar')}</div>
+      ${selector('asig-tarea-'+i,tareaOrigenGestion(t)==='manual'?'OPERARIO':tareaOrigenGestion(t)==='especificos'?'REGANTE':'PEON',t.asignadoA)}
+      <button class="riego-accion-regante" onclick="asignarTareaNominal('${e(t.id)}',document.getElementById('asig-tarea-${i}').value)">${t.asignadoA?'Reasignar':'Asignar'}</button>
+      <button class="op-btn" onclick="editarGestionTarea('${e(t.id)}')">Editar gestión</button>
+      <button class="op-btn" onclick="anularGestionTarea('${e(t.id)}')">Anular</button>
+    </article>`).join('')||'<p>No hay tareas pendientes.</p>'}</div>
+    <h3>Riegos pendientes</h3><nav class="ia-dias">${['Hoy','Mañana'].map((n,i)=>`<button aria-pressed="${diaAsignacionRiego===i}" onclick="cambiarDiaAsignacionRiego(${i})">${n}</button>`).join('')}</nav>
+    <div class="regante-tareas-lista" style="margin-top:10px">
+    ${riegos.map((f,i)=>`<article class="ia-card"><strong>INV ${e(f.invId)} · ${e(f.horario||'Sin horario')}</strong>
+      <div>Calles ${e(callesEnRangosRiego(f.calles))}</div>
+      <div>Responsable · ${e(f.asignadoA?nombreLegibleUsuario(f.asignadoA):'Sin asignar')}</div>
+      ${selector('asig-riego-'+i,'REGANTE',f.asignadoA)}
+      <button class="riego-accion-regante" onclick="asignarRiegoNominal(${i},document.getElementById('asig-riego-${i}').value)">${f.asignadoA?'Reasignar':'Asignar'}</button>
+      <button class="op-btn" onclick="anularRiegoNominal(${i})">Anular</button>
+    </article>`).join('')||'<p>No hay riegos pendientes para este día.</p>'}</div></div></div>`;
+}
+async function showAsignacionesNominales(){
+  if(!esGestorAsignacionTareas())return;
+  const wrap=getOrCreateOverlay('asignaciones-nominales-overlay');
+  wrap.style.padding='0';wrap.style.display='flex';
+  wrap.innerHTML='<div class="regante-tareas-panel"><header class="control-ui-header"><strong>Asignación de tareas</strong><button class="control-ui-close" onclick="document.getElementById(\'asignaciones-nominales-overlay\').style.display=\'none\'">&times;</button></header><div class="regante-tareas-body" role="status">Cargando…</div></div>';
+  const usuario=currentUser;
+  const ok=await loadRiegoInvsData(riegoInvIdsDeSalas(['sala1','sala2','sala3','sala4','sala5']),false);
+  await Promise.all([loadTareasData(true),loadRiegoEjecutadoData()]);
+  if(currentUser!==usuario||wrap.style.display!=='flex')return;
+  if(ok===false){wrap.querySelector('.regante-tareas-body').textContent='No se pudo cargar Riego. Cierra y vuelve a intentar.';return;}
+  renderAsignacionesNominales();
+}
+function cambiarDiaAsignacionRiego(d){diaAsignacionRiego=d===1?1:0;renderAsignacionesNominales();}
+async function asignarTareaNominal(id,destino){
+  if(!esGestorAsignacionTareas()||!destino)return;
+  const local=tareasData.find(t=>t.id===id);
+  if(!local||!tareaPuedeReasignarseEnOperativas(local)||!usuariosAsignablesOperativas(tareaOrigenGestion(local)).includes(destino))return;
+  const tx=await actualizarStorageJsonConEtag(TAREAS_KEY,[],cloud=>{
+    if(!Array.isArray(cloud))throw Error('Datos inválidos');
+    const t=cloud.find(x=>x.id===id);
+    if(!t||!tareaPuedeReasignarseEnOperativas(t)||(t.asignadoA||'')!==(local.asignadoA||'')||t.asignadoA===destino)return undefined;
+    return cloud.map(x=>x.id===id?{...x,asignadoA:destino,visto:false,asignadoPor:currentUser,
+      asignadoEn:new Date().toISOString(),asignadoAnterior:x.asignadoA||null}:x);
+  });
+  if(!tx.ok||tx.noChange){showToast('No se confirmó la asignación. Actualiza la lista.');await loadTareasData(true);}
+  else{tareasData=tx.value;showToast('Asignación guardada');}
+  renderAsignacionesNominales();
+}
+async function asignarRiegoNominal(i,destino){
+  if(!esGestorAsignacionTareas()||USER_ROLES[destino]!=='REGANTE')return;
+  const f=filasAsignacionRiego[i];if(!f||f.estado!=='pendiente')return;
+  try{
+    if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)throw Error('Sesión no válida');
+    const r=await appFetch('/api/admin-qc-dashboard?modo=riego-write',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+      body:JSON.stringify({accion:'asignar',dia:f.dia,horario:f.horario,tramos:f.tramos,destino})});
+    if(!r.ok)throw Error('No se confirmó la asignación. Revisa el estado del riego.');
+    await loadRiegoEjecutadoData();showToast('Asignación guardada');
+  }catch(e){showToast(e.message);await loadRiegoEjecutadoData();}
+  renderAsignacionesNominales();
+}
+function editarGestionTarea(id){
+  if(!esGestorAsignacionTareas())return;
+  const t=tareasData.find(x=>x.id===id);if(!t||t.estado!=='pendiente')return;
+  const w=getOrCreateOverlay('gestion-tarea-overlay');
+  w.innerHTML=`<form style="background:white;border-radius:12px;width:min(420px,100%);padding:16px;display:grid;gap:12px">
+    <strong>Editar gestión de tarea</strong><label>Prioridad <select name="prioridad"><option value="normal">Normal</option><option value="alta" ${t.prioridad==='alta'?'selected':''}>Alta</option></select></label>
+    <label>Nota de gestión <textarea name="nota" maxlength="1000" style="width:100%;box-sizing:border-box">${escaparAsignaciones(t.notaGestor||'')}</textarea></label>
+    <button class="riego-accion-regante" type="submit">Guardar</button>
+    <button type="button" onclick="document.getElementById('gestion-tarea-overlay').style.display='none'">Cancelar</button></form>`;
+  w.style.display='flex';
+  w.querySelector('form').onsubmit=async ev=>{
+    ev.preventDefault();const f=ev.currentTarget.elements;
+    if(await guardarGestionTarea(id,{prioridad:f.prioridad.value,notaGestor:f.nota.value.trim()}))w.style.display='none';
+  };
+}
+async function guardarGestionTarea(id,cambios){
+  if(!esGestorAsignacionTareas())return false;
+  const tx=await actualizarStorageJsonConEtag(TAREAS_KEY,[],cloud=>{
+    if(!Array.isArray(cloud))throw Error('Datos inválidos');
+    const t=cloud.find(x=>x.id===id);if(!t||t.estado!=='pendiente'||esTareaArchivada(t)||t.conciliacionFito)return undefined;
+    return cloud.map(x=>x.id===id?{...x,...cambios}:x);
+  });
+  if(!tx.ok||tx.noChange){showToast('No se confirmó el cambio. Revisa la tarea.');return false;}
+  tareasData=tx.value;renderAsignacionesNominales();return true;
+}
+async function anularGestionTarea(id){
+  if(!esGestorAsignacionTareas())return;
+  const motivo=prompt('Motivo de anulación. La tarea quedará en el historial.');
+  if(!motivo?.trim())return;
+  if(await guardarGestionTarea(id,{estado:'anulada',anuladaPorGestor:true,anuladaPor:currentUser,
+    motivoAnulacion:motivo.trim().slice(0,1000),archivadaEn:new Date().toISOString()}))showToast('Tarea anulada');
+}
+async function anularRiegoNominal(i){
+  if(!esGestorAsignacionTareas())return;
+  const f=filasAsignacionRiego[i],motivo=prompt('Motivo de anulación del riego.');
+  if(!f||!motivo?.trim())return;
+  try{
+    if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)throw Error('Sesión no válida');
+    const r=await appFetch('/api/admin-qc-dashboard?modo=riego-write',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+      body:JSON.stringify({accion:'anular',dia:f.dia,horario:f.horario,tramos:f.tramos,firma:motivo.trim().slice(0,120)})});
+    if(!r.ok)throw Error('No se confirmó la anulación. Revisa el estado.');
+    await loadRiegoEjecutadoData();showToast('Riego anulado');
+  }catch(e){showToast(e.message);}
+  renderAsignacionesNominales();
+}
+let diaAsignacionRiego=0,filasAsignacionRiego=[];
 function filtrarRiegosRegante(valor){
   filtroRiegosRegante=['todos','pendiente','parcial','ejecutado'].includes(valor)?valor:'todos';
   const overlay=document.getElementById('tareas-overlay');
@@ -3606,7 +3734,7 @@ async function cambiarTipoTareasRegante(tipo){
   indiceReganteError=false;
   renderTareasReganteHomogeneas(overlay);
   try{
-    const salas={REGANTE1:['sala1'],REGANTE2:['sala2'],REGANTE3:['sala3','sala4','sala5']}[usuario]||[];
+    const salas=['sala1','sala2','sala3','sala4','sala5'];
     const r=await Promise.all([loadRiegoInvsData(riegoInvIdsDeSalas(salas),false),loadRiegoEjecutadoData(),loadIndiceAbonosEstadoData(),loadIndiceAbonosOrdenData()]);
     if(r[0]===false)indiceReganteError=true;
   }catch(e){console.error(e);indiceReganteError=true;}
@@ -3710,7 +3838,7 @@ function actualizarResumenAsignacionOperativas(tipo){
   if(label)label.textContent=seleccionados+' seleccionado'+(seleccionados===1?'':'s');
 }
 function showNuevaTareaForm(){
-  if(!['ADMIN','TECNICO'].includes(currentUserRole)){showToast('Solo ADMIN y TÉCNICO pueden gestionar Tareas.');return;}
+  if(!esGestorAsignacionTareas()){showToast('Solo ADMIN y TÉCNICO pueden gestionar Tareas.');return;}
   const wrap=document.getElementById('nueva-tarea-form-wrap');
   if(!wrap)return;
   delete wrap.dataset.taskCreateId;
@@ -3735,7 +3863,7 @@ function showNuevaTareaForm(){
       <select id="nt-turno" aria-label="Turno"><option value="">Turno (opcional)</option><option value="Mañana">Mañana</option><option value="Tarde">Tarde</option></select>
     </div>
     <div class="op-nt-grid"><label for="nt-asignado">Responsable</label>
-      <select id="nt-asignado" aria-label="Responsable">${asignables.map(u=>'<option value="'+u+'">'+u+'</option>').join('')}</select></div>
+      <select id="nt-asignado" aria-label="Responsable"><option value="">Sin asignar</option>${asignables.map(u=>'<option value="'+u+'">'+u+'</option>').join('')}</select></div>
     <textarea id="nt-desc" aria-label="Descripción" placeholder="Descripción (opcional)"></textarea>
     <div class="op-nt-footer">
       <label><input type="checkbox" id="nt-prioridad"> Prioridad alta</label>
@@ -3745,7 +3873,7 @@ function showNuevaTareaForm(){
   </div>`;
 }
 async function crearTarea(){
-  if(!['ADMIN','TECNICO'].includes(currentUserRole)){showToast('Solo ADMIN y TÉCNICO pueden gestionar Tareas.');return;}
+  if(!esGestorAsignacionTareas()){showToast('Solo ADMIN y TÉCNICO pueden gestionar Tareas.');return;}
   const wrap=document.getElementById('nueva-tarea-form-wrap');
   if(!wrap)return;
   const tareaCreateId=wrap.dataset.taskCreateId||(wrap.dataset.taskCreateId='tarea_'+Date.now()+'_'+Math.random().toString(36).slice(2,8));
@@ -3758,8 +3886,8 @@ async function crearTarea(){
   const turno=document.getElementById('nt-turno')?.value||'';
   const fechaRaw=document.getElementById('nt-fecha')?.value;
   const fecha=fechaRaw?new Date(fechaRaw+'T00:00:00').toLocaleDateString('es-ES',{day:'2-digit',month:'short'}).replace('.',''):'';
-  if(!titulo||!usuariosAsignablesOperativas('manual').includes(asignadoA)){showToast('Indica un responsable válido y un título');return;}
-  const nueva={id:tareaCreateId,titulo,descripcion,asignadoA,
+  if(!titulo||(asignadoA&&!usuariosAsignablesOperativas('manual').includes(asignadoA))){showToast('Indica un título y un responsable válido si corresponde');return;}
+  const nueva={id:tareaCreateId,titulo,descripcion,asignadoA:asignadoA||null,
     asignadoPor:currentUser||'—',inv,calles,fecha,fechaISO:fechaRaw||null,turno,categoria:'manual',origenTarea:'manual',
     prioridad,estado:'pendiente',horaInicio:null,horaFin:null,firmante:null,visto:false,creadoEn:new Date().toLocaleString('es-ES')};
   const tx=await actualizarStorageJsonConEtag(TAREAS_KEY,[],cloud=>{
@@ -3786,7 +3914,7 @@ async function crearTarea(){
 // exacta y guardar ese resultado tal cual, para que una edición o un
 // borrado no reaparezcan fusionados con la versión antigua.
 function showEditarTareaForm(id){
-  if(!['ADMIN','TECNICO'].includes(currentUserRole)){showToast('Solo ADMIN y TÉCNICO pueden gestionar Tareas.');return;}
+  if(!esGestorAsignacionTareas()){showToast('Solo ADMIN y TÉCNICO pueden gestionar Tareas.');return;}
   const t=tareasData.find(x=>x.id===id);
   if(!t){showToast('No se encontró la tarea');return;}
   if(tareaOrigenGestion(t)!=='manual'||t.estado!=='pendiente'){showToast('Solo se editan tareas manuales pendientes.');return;}
@@ -3818,7 +3946,7 @@ function showEditarTareaForm(id){
       </select>
     </div>
     <div class="op-nt-grid"><label for="et-asignado">Responsable</label>
-      <select id="et-asignado" aria-label="Responsable">${asignables.map(u=>'<option value="'+esc(u)+'" '+(t.asignadoA===u?'selected':'')+'>'+esc(u)+'</option>').join('')}</select></div>
+      <select id="et-asignado" aria-label="Responsable"><option value="" ${!t.asignadoA?'selected':''}>Sin asignar</option>${asignables.map(u=>'<option value="'+esc(u)+'" '+(t.asignadoA===u?'selected':'')+'>'+esc(u)+'</option>').join('')}</select></div>
     <textarea id="et-desc" aria-label="Descripción" placeholder="Descripción (opcional)">${esc(t.descripcion)}</textarea>
     <div class="op-nt-footer">
       <label><input type="checkbox" id="et-prioridad" ${t.prioridad==='alta'?'checked':''}> Prioridad alta</label>
@@ -3829,15 +3957,15 @@ function showEditarTareaForm(id){
   actualizarResumenAsignacionOperativas('et');
 }
 async function guardarEdicionTarea(id){
-  if(!['ADMIN','TECNICO'].includes(currentUserRole)){showToast('Solo ADMIN y TÉCNICO pueden gestionar Tareas.');return;}
+  if(!esGestorAsignacionTareas()){showToast('Solo ADMIN y TÉCNICO pueden gestionar Tareas.');return;}
   const titulo=document.getElementById('et-titulo')?.value?.trim();
   const asignadoA=document.getElementById('et-asignado')?.value||'';
-  if(!titulo||!usuariosAsignablesOperativas('manual').includes(asignadoA)){ showToast('Indica título y un responsable válido'); return; }
+  if(!titulo||(asignadoA&&!usuariosAsignablesOperativas('manual').includes(asignadoA))){ showToast('Indica título y un responsable válido si corresponde'); return; }
   const nuevoEstado='pendiente'; // La ejecución/cierre se realiza exclusivamente desde el operario
   const fechaRaw=document.getElementById('et-fecha')?.value||'';
   const fechaLabel=fechaRaw ? new Date(fechaRaw+'T00:00:00').toLocaleDateString('es-ES',{day:'2-digit',month:'short'}).replace('.','') : '';
   const campos={
-    titulo,asignadoA,
+    titulo,asignadoA:asignadoA||null,
     descripcion:document.getElementById('et-desc')?.value?.trim()||'',
     inv:document.getElementById('et-inv')?.value||'',
     calles:document.getElementById('et-calles')?.value?.trim()||'',
@@ -3873,7 +4001,7 @@ async function guardarEdicionTarea(id){
   refreshTareasViews();
 }
 async function eliminarTarea(id){
- if(!['ADMIN','TECNICO'].includes(currentUserRole))return;
+ if(!esGestorAsignacionTareas())return;
  const tarea=tareasData.find(t=>t.id===id);
  if(!tarea){showToast('Tarea no encontrada');return;}
  if(tareaOrigenGestion(tarea)!=='manual'||tarea.estado!=='pendiente'||esTareaArchivada(tarea)){showToast('Esta tarea está protegida.');return;}
@@ -4488,7 +4616,7 @@ async function autoAsignarTareaFumigacion(objetivos, dia, titulo, horario, extra
     if(!['ADMIN','TECNICO'].includes(currentUserRole))throw Error('Solo técnicos y administradores asignan jornadas Pistola.');
     const salas=[...new Set(objetivos.map(o=>salaDeInv(o.invId)))];
     if(salas.length!==1||!salas[0])throw Error('Pistola: tarea no asignada por salas incompatibles.');
-    const asignadoA=responsableAutomatico(objetivos[0].invId,'PEON'), nueva={...crearTareaAuto(asignadoA),origenFito:vinculo};
+    const asignadoA=null, nueva={...crearTareaAuto(asignadoA),origenFito:vinculo};
     const tx=await actualizarStorageJsonConEtag(TAREAS_KEY,[],cloud=>{
       if(!Array.isArray(cloud))throw Error('Tareas: formato inesperado; no se puede asignar.');
       const mismas=cloud.filter(t=>t.origenFito?.serieId===vinculo.serieId&&t.origenFito?.jornadaId===vinculo.jornadaId);
@@ -4497,7 +4625,7 @@ async function autoAsignarTareaFumigacion(objetivos, dia, titulo, horario, extra
         const t=mismas[0];
         const objetivosKey=a=>JSON.stringify((a||[]).map(o=>[String(o.inv),String(o.calles||'')])
           .sort((x,y)=>x[0].localeCompare(y[0],'es',{numeric:true})||x[1].localeCompare(y[1],'es')));
-        if(t.fechaISO!==fechaISO||t.asignadoA!==asignadoA||t.categoria!=='fumigacion'||t.titulo!==nueva.titulo
+        if(t.fechaISO!==fechaISO||t.categoria!=='fumigacion'||t.titulo!==nueva.titulo
          ||t.producto!==nueva.producto||t.dosis!==nueva.dosis||t.horario!==nueva.horario||t.caldoLabel!==nueva.caldoLabel
          ||(t.caldoLitros??null)!==(nueva.caldoLitros??null)||objetivosKey(t.objetivos)!==objetivosKey(nueva.objetivos))
           throw Error('Tareas: vínculo con datos incompatibles. Revisión manual obligatoria.');
@@ -4512,9 +4640,9 @@ async function autoAsignarTareaFumigacion(objetivos, dia, titulo, horario, extra
     return {ok:true,yaExistia:!!tx.noChange};
   }
   if(!['ADMIN','TECNICO'].includes(currentUserRole))throw Error('Solo ADMIN y TÉCNICO pueden asignar una tarea Pistola.');
-  const peonAsignar=responsableAutomatico(objetivos[0].invId,'PEON');
+  const peonAsignar=null;
   await guardarTareaAutomatica(
-    t=>!t.origenFito?.serieId&&t.fechaISO===fechaISO&&t.asignadoA===peonAsignar&&t.titulo===titulo
+    t=>!t.origenFito?.serieId&&t.fechaISO===fechaISO&&t.titulo===titulo
       &&t.categoria==='fumigacion'&&(t.caldoLabel||'')===caldoLabel&&['pendiente','iniciada'].includes(t.estado)&&!t.archivadaEn,
     ()=>crearTareaAuto(peonAsignar),
     existente=>{
@@ -11106,6 +11234,7 @@ async function sincronizarTareasDesdePartidas(cambios){
     for(const c of cambios){
       const r=c.despues||c.antes;
       const index=cloud.findIndex(t=>t.especificoPartidaRegistroId===r.registroId);
+      if(index>=0&&cloud[index].anuladaPorGestor)continue;
       if(index>=0&&cloud[index].estado!=='pendiente'&&
          !(cloud[index].estado==='anulada'&&!c.despues))
         throw new Error('Una tarea se ha iniciado durante la operación. Avise a ADMIN.');
@@ -11127,7 +11256,7 @@ async function sincronizarTareasDesdePartidas(cambios){
         especificoPartidaRegistroId:d.registroId,especificoPartidaId:d.partidaId};
       if(index>=0)cloud[index]={...cloud[index],...campos};
       else cloud.push({id:'tarea_esp_'+d.registroId,...campos,
-        asignadoA:responsableAutomatico(d.invId,'REGANTE'),asignadoPor:currentUser||'—',
+        asignadoA:null,asignadoPor:currentUser||'—',
         prioridad:'normal',estado:'pendiente',visto:false,
         creadoEn:new Date().toLocaleString('es-ES')});
     }
@@ -15257,7 +15386,7 @@ function renderResumenQuincenaTratamientos(modulo){
 
   // Filtrar por sala si es REGANTE
   if(currentUserRole==='REGANTE'){
-    allInvIds = Object.keys({REGANTE1:INV_LAYOUT_SALA1, REGANTE2:INV_LAYOUT_SALA2, REGANTE3:{...INV_LAYOUT_SALA3, ...INV_LAYOUT_SALA4, ...INV_LAYOUT_SALA5}}[currentUser] || INV_LAYOUT_SALA1);
+    allInvIds = riegoInvIdsDeSalas(['sala1','sala2','sala3','sala4','sala5']);
   }
   // A petición de Paula (2026-07-31): agrupar por el TRATAMIENTO (producto+
   // dosis+horario, ignorando la observación) en vez de por el texto exacto —
@@ -16636,22 +16765,6 @@ function salaDeInv(invId){
   if(INV_LAYOUT_SALA5[invId]) return 'sala5';
   return null;
 }
-// Funciones auxiliares para asignar usuarios según la sala
-function peonDelaSala(invId){
-  const s = salaDeInv(invId);
-  return {sala1:'PEON1', sala2:'PEON2', sala3:'PEON3', sala4:'PEON3', sala5:'PEON3'}[s] || null;
-}
-function reganteDelaSala(invId){
-  const s = salaDeInv(invId);
-  return {sala1:'REGANTE1', sala2:'REGANTE2', sala3:'REGANTE3', sala4:'REGANTE3', sala5:'REGANTE3'}[s] || null;
-}
-
-function responsableAutomatico(invId,rol){
-  const responsable=rol==='PEON'?peonDelaSala(invId):rol==='REGANTE'?reganteDelaSala(invId):null;
-  if(!responsable)throw Error('Invernadero sin sala o responsable configurado: '+String(invId));
-  return responsable;
-}
-
 const FITO_KEY = 'lasala-fito-v1';
 const FITO_V2_INDEX_KEY = 'lasala-fito-v2-index';
 function fitoV2Key(invId){ return `lasala-fito-v2-${String(invId)}`; }
@@ -17052,9 +17165,9 @@ function showFitoModule(){
   // El dashboard/resumen necesita todos los INV visibles para el usuario.
   // ADMIN/TÉCNICO siguen necesitando el global completo; un REGANTE solo ve
   // su(s) sala(s), así que carga únicamente esos shards Fito v2.
-  const SALAS_REGANTE_FITO={REGANTE1:['sala1'],REGANTE2:['sala2'],REGANTE3:['sala3','sala4','sala5']};
+  const SALAS_REGANTE_FITO={};
   const cargaFito = currentUserRole==='REGANTE'
-    ? loadFitoInvsData(riegoInvIdsDeSalas(SALAS_REGANTE_FITO[currentUser]||['sala1']), false)
+    ? loadFitoInvsData(riegoInvIdsDeSalas(['sala1','sala2','sala3','sala4','sala5']), false)
     : loadFitoData(false);
   // loadTareasData() se añade aquí solo para poder sacar el caldo de las
   // fumigaciones a Pistola en el resumen de la quincena (ver
@@ -19472,12 +19585,7 @@ function encolarRiegoTareasConfirmado(invId,dias){
   return escribirColaRiegoTareas(cola);
 }
 function claveTareaPlanRiego(t){
-  // Identidad del TRABAJO, no del PEÓN: una excepción autorizada de
-  // asignación no debe crear una segunda orden al conciliar Riego.
-  const asignadoClave=t.asignacionManualRiego===true&&
-    (t.categoria==='riego'||t.origenTarea==='riego')
-      ?peonDelaSala(t.inv):t.asignadoA;
-  return [asignadoClave,t.inv,t.fechaISO,t.titulo,t.horario||''].map(v=>String(v||'')).join('||');
+  return [t.inv,t.fechaISO,t.titulo,t.horario||''].map(v=>String(v||'')).join('||');
 }
 function planTareasRiegoParaDias(invId,dias){
   invId=String(invId);
@@ -19494,7 +19602,7 @@ function planTareasRiegoParaDias(invId,dias){
         if(!title)return;
         const tarea={
           inv:invId, fechaISO, fecha:riegoDiaLabelCorto(d), titulo:expandirAbreviaturasRiego(title),
-          horario:horario||'', asignadoA:responsableAutomatico(invId,'PEON'), esFoliar:!!esFoliar
+          horario:horario||'', asignadoA:null, esFoliar:!!esFoliar
         };
         const key=claveTareaPlanRiego(tarea);
         if(!plan.has(key))plan.set(key,{...tarea,callesNumeros:new Set(),diaOrigen:d});
@@ -19530,13 +19638,8 @@ async function conciliarRiegoTareasConfirmadas(invId,dias){
     const delDia=t=>t&&String(t.inv)===String(invId)&&days.has(t.fechaISO)&&
       (t.categoria==='riego'||t.origenTarea==='riego')&&!esTareaArchivada(t);
     const actuales=cloud.filter(delDia);
-    // Una reasignación protegida sigue siendo la misma orden de Riego.
-    // La anomalía antigua (destinatario distinto sin marca de excepción)
-    // sigue bloqueando para no normalizar datos inesperados en silencio.
     for(const t of actuales){
-      const destinoValido=!!t.asignacionManualRiego&&USER_ROLES[t.asignadoA]==='PEON';
-      if((t.asignadoA!==peonDelaSala(invId)&&!destinoValido) ||
-        (t.estado==='iniciada' && !aComparar.some(p=>claveTareaPlanRiego(p)===claveTareaPlanRiego(t)&&p.calles===t.calles))){
+      if(t.estado==='iniciada'&&!aComparar.some(p=>claveTareaPlanRiego(p)===claveTareaPlanRiego(t)&&p.calles===t.calles)){
         conflicto=true;return undefined;
       }
     }
@@ -19560,7 +19663,7 @@ async function conciliarRiegoTareasConfirmadas(invId,dias){
       if(presentes.has(key))continue;
       // Reintentos y trabajos ya ejecutados nunca crean duplicados.
       if(cloud.some(t=>(t.categoria==='riego'||t.origenTarea==='riego')&&
-         claveTareaPlanRiego(t)===key&&['iniciada','completada'].includes(t.estado)))continue;
+         claveTareaPlanRiego(t)===key&&(['iniciada','completada'].includes(t.estado)||t.anuladaPorGestor===true)))continue;
       next.push({...p,id:'tarea_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),
         descripcion:'',asignadoPor:currentUser||'—',turno:'',prioridad:'normal',
         estado:'pendiente',horaInicio:null,horaFin:null,firmante:null,visto:false,
@@ -19743,8 +19846,8 @@ async function generarTareasDesdeRiego(){
         // unión real — ver el bucle de formateo tras este forEach.
         const crearOFusionar = (tituloBruto, horarioTarea, esFoliar) => {
           const tituloExpandido = expandirAbreviaturasRiego(tituloBruto);
-          const peonAsignado = responsableAutomatico(invId,'PEON');
-          const existente = tareasData.find(t=>t.asignadoA===peonAsignado && t.categoria==='riego' && t.inv===invId && t.fechaISO===fechaISO && t.titulo===tituloExpandido && (t.horario||'')===(horarioTarea||''));
+          const peonAsignado = null;
+          const existente = tareasData.find(t=>t.categoria==='riego' && t.inv===invId && t.fechaISO===fechaISO && t.titulo===tituloExpandido && (t.horario||'')===(horarioTarea||''));
           if(existente){
             existente._callesNumeros = [...new Set([...(existente._callesNumeros||[]), ...br.calles])];
           } else {
@@ -19787,8 +19890,9 @@ async function generarTareasDesdeRiego(){
   const txTareas=await actualizarStorageJsonConEtag(TAREAS_KEY,[],fresh=>{
     if(!Array.isArray(fresh))throw Error('Tareas: formato de servidor inválido');
     const key=t=>claveTareaPlanRiego(t);
-    const nuevasMap=new Map(generadasRiego.map(t=>[key(t),t]));
-    const iniciadas=new Set(fresh.filter(t=>(t.categoria==='riego'||t.origenTarea==='riego')&&t.estado==='iniciada').map(key));
+    const anuladas=new Set(fresh.filter(t=>t.anuladaPorGestor&&t.categoria==='riego').map(key));
+    const nuevasMap=new Map(generadasRiego.filter(t=>!anuladas.has(key(t))).map(t=>[key(t),t]));
+    const iniciadas=new Set(fresh.filter(t=>(t.categoria==='riego'||t.origenTarea==='riego')&&['iniciada','completada'].includes(t.estado)).map(key));
     const ahora=new Date().toISOString();
     const actualizadas=fresh.map(t=>{
       if(!(t.categoria==='riego'||t.origenTarea==='riego')||t.estado!=='pendiente'||esTareaArchivada(t))return t;
@@ -19796,7 +19900,7 @@ async function generarTareasDesdeRiego(){
         const nueva=nuevasMap.get(key(t));
         nuevasMap.delete(key(t));
         return {...t,...nueva,id:t.id,
-          asignadoA:t.asignacionManualRiego===true?t.asignadoA:nueva.asignadoA,
+          asignadoA:t.asignadoA||null,prioridad:t.prioridad||nueva.prioridad,
           asignacionManualRiego:t.asignacionManualRiego===true,
           visto:t.calles===nueva.calles?t.visto:false,creadoEn:t.creadoEn};
       }
@@ -20615,10 +20719,17 @@ async function restablecerOrdenIndiceAbonos(){
   if(ok) document.getElementById('ordenar-indice-overlay').style.display='none';
   renderIndiceAbonosEnContenedorActual();
 }
+function recolectarIndiceAbonosAsignado(dia){
+  const filas=recolectarRiegosReganteDia(dia,['sala1','sala2','sala3','sala4','sala5']).filter(f=>f.asignadoA===currentUser&&f.entradas.some(x=>x.tipo==='abono'));
+  const claves=new Set(filas.map(f=>[f.invId,f.horario,f.entradas.map(x=>[
+    x.tipo==='agua'?x.tiempo+(x.sal?' SAL':''):[x.tiempo,x.producto].filter(Boolean).join(' '),x.fito
+  ].filter(Boolean).join(' ')).join(' + ')].join('||')));
+  return recolectarIndiceRiegoDia(dia,true).filter(f=>claves.has([f.invId,f.horario,f.texto].join('||')));
+}
 function renderIndiceAbonos(embebido=false){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const hoy=riegoDiaDeHoy(),regante=currentUserRole==='REGANTE';
-  const salas=regante?({REGANTE1:['sala1'],REGANTE2:['sala2'],REGANTE3:['sala3','sala4','sala5']}[currentUser]||[]):['sala1','sala2','sala3','sala4','sala5'];
+  const salas=['sala1','sala2','sala3','sala4','sala5'];
   const dias=regante?[hoy+diaVistaIndiceAbonos]:[hoy,hoy+1];
   const etiquetas={sin_marcar:'Sin marcar',programado:'Programado',preparado:'Preparado',revisado:'Revisado'};
   const tarjetas=(filas,dia)=>filas.map(f=>{
@@ -20647,7 +20758,7 @@ function renderIndiceAbonos(embebido=false){
     </article>`;
   }).join('');
   const opcionesEstado=[['todos','Todos'],...Object.entries(etiquetas)];
-  const registros=embebido&&regante?recolectarIndiceRiegoDia(hoy+diaVistaIndiceAbonos,true).filter(f=>salas.includes(salaDeInv(f.invId))):[];
+  const registros=embebido&&regante?recolectarIndiceAbonosAsignado(hoy+diaVistaIndiceAbonos).filter(f=>salas.includes(salaDeInv(f.invId))):[];
   const estadoFila=(f,dia)=>estadoUnicoIndiceAbonos(indiceAbonosEstadoData[claveIndiceAbono(dia,f.invId,f.texto,f.horario)]||{});
   return `<div class="ia-contenido">
     ${embebido&&regante?`<section class="peon-qc-panel qc-work-panel">
@@ -20661,7 +20772,7 @@ function renderIndiceAbonos(embebido=false){
       <button type="button" aria-pressed="${diaVistaIndiceAbonos===1}" onclick="seleccionarDiaIndiceAbonos(1)">Mañana</button>
     </nav>`:''}
     ${dias.map(dia=>{
-      const base=recolectarIndiceRiegoDia(dia,embebido&&regante).sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario))
+      const base=(regante?recolectarIndiceAbonosAsignado(dia):recolectarIndiceRiegoDia(dia)).sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario))
         .map(f=>({...f,_clave:claveIndiceAbono(dia,f.invId,f.texto,f.horario)}));
       const total=base.filter(f=>salas.includes(salaDeInv(f.invId))).length;
       const filtrada=embebido&&regante&&filtroIndiceRegante!=='todos'?base.filter(f=>estadoFila(f,dia)===filtroIndiceRegante):base;
@@ -20684,7 +20795,7 @@ function renderIndiceAbonos(embebido=false){
 // Los accesos anteriores se conservan para enlaces existentes. El menú del regante los integra en Mis tareas.
 async function showIndiceAbonosReganteModule(){
   const SALAS_REGANTE = {REGANTE1:['sala1'], REGANTE2:['sala2'], REGANTE3:['sala3','sala4','sala5']};
-  const salas = SALAS_REGANTE[currentUser] || ['sala1'];
+  const salas = ['sala1','sala2','sala3','sala4','sala5'];
   const resultados = await Promise.all([
     loadRiegoInvsData(riegoInvIdsDeSalas(salas), false),
     loadRiegoEjecutadoData(), loadIndiceAbonosEstadoData(), loadIndiceAbonosOrdenData()
@@ -21836,7 +21947,7 @@ function actualizarResumenSeleccionFitoManual(){
     const salas=[...new Set(ids.map(id=>salaDeInv(id)))];
     let asignacion='';
     if(metodo==='Pistola'&&total){
-      asignacion=salas.length===1?' · Pistola → '+peonDelaSala(ids[0])+' (automático)'
+      asignacion=salas.length===1?' · Pistola → Sin asignar'
         :' · Pistola: registra cada sala por separado';
     }else if(metodo==='Cañón')asignacion=' · Cañón: sin tarea de peón';
     resumen.textContent=total?texto+' · '+calles+' calles'+asignacion:'Selecciona un invernadero';
@@ -23338,8 +23449,8 @@ function getEspecifico(invId,dia,calle){
 // showEspecificoManualForm), no se tocó esa lógica.
 function cargaEspecificosVisibleUsuario(){
   if(currentUserRole!=='REGANTE') return loadEspecificosData(false);
-  const SALAS_REGANTE_ESP={REGANTE1:['sala1'],REGANTE2:['sala2'],REGANTE3:['sala3','sala4','sala5']};
-  return loadEspecificosInvsData(riegoInvIdsDeSalas(SALAS_REGANTE_ESP[currentUser]||['sala1']),false);
+  const SALAS_REGANTE_ESP={};
+  return loadEspecificosInvsData(riegoInvIdsDeSalas(['sala1','sala2','sala3','sala4','sala5']),false);
 }
 function showEspecificoResumenModule(){
   Promise.all([cargaEspecificosVisibleUsuario(), loadPresenciaData(), loadTareasData(false)]).then(()=>{
@@ -24284,7 +24395,7 @@ function construirTextoEspecifico(){
 async function autoAsignarTareaEspecifico(invId,dia,callesLabel,titulo,horario,obs,extra){
   if(!titulo)return;
   const fechaLabel=riegoDiaLabelCorto(dia),fechaISO=fechaLocalISO(riegoDiaToDate(dia));
-  const asignadoA=responsableAutomatico(invId,'REGANTE');
+  const asignadoA=null;
   const crearTareaAuto=()=>({
     id:'tarea_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),
     titulo,descripcion:obs||'',asignadoA,asignadoPor:currentUser||'—',
@@ -24295,8 +24406,7 @@ async function autoAsignarTareaEspecifico(invId,dia,callesLabel,titulo,horario,o
     visto:false,creadoEn:new Date().toLocaleString('es-ES')
   });
   await guardarTareaAutomatica(
-    t=>!t.especificoPartidaRegistroId&&t.inv===invId&&t.fechaISO===fechaISO&&t.asignadoA===asignadoA
-      &&t.titulo===titulo&&String(t.descripcion||'').trim()===String(obs||'').trim()&&t.categoria==='especifico'
+    t=>!t.especificoPartidaRegistroId&&t.inv===invId&&t.fechaISO===fechaISO&&t.titulo===titulo&&String(t.descripcion||'').trim()===String(obs||'').trim()&&t.categoria==='especifico'
       &&String(t.horario||'')===String(horario||'')&&['pendiente','iniciada'].includes(t.estado)&&!t.archivadaEn,
     crearTareaAuto,
     existente=>{
@@ -24780,7 +24890,7 @@ async function saveEspecificoManual(){
       }
       if(!callesTramo.length)continue;
       op.tareas.push({id:tramoId,idempotencia:operationId+'_'+tramoId,reemplazosObs:[...reemplazosObs].map(([obs,calles])=>({obs,calles})),tarea:{
-        id:'tarea_'+operationId+'_'+tramoId,titulo:tituloTarea,descripcion:obs||'',asignadoA:responsableAutomatico(invId,'REGANTE'),
+        id:'tarea_'+operationId+'_'+tramoId,titulo:tituloTarea,descripcion:obs||'',asignadoA:null,
         asignadoPor:currentUser||'—',inv:String(invId),calles:formatRangoConInv(invId,s,e),
         fecha:riegoDiaLabelCorto(dia),fechaISO:fechaLocalISO(riegoDiaToDate(dia)),turno:'',horario:horario||'',
         categoria:'especifico',origenTarea:'especificos',producto:trat,dosis,caldoLabel,gastoLabel,

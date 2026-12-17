@@ -49,7 +49,7 @@
 
   window.puedeCuantificarControl=function(record){
     return !!record&&(record.tipo===TYPE
-      ? ['ADMIN','TECNICO','CARGADOR'].includes(currentUserRole)
+      ? ['ADMIN','TECNICO','TECNICO_TAREAS','CARGADOR'].includes(currentUserRole)
       : originalQuantifiable?originalQuantifiable(record):false)&&
       /^[A-Za-z0-9_-]{1,180}$/.test(String(record.id||''));
   };

@@ -104,7 +104,7 @@
   // demanda para no ralentizar la apertura normal de Control de Calidad.
   window.renderControlResumenHTML=function(){
     const html=oldSummary?oldSummary():'<div></div>';
-    if(!['ADMIN','TECNICO'].includes(currentUserRole))return html;
+    if(!['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole))return html;
     setTimeout(refreshPendingBadge,100);
     const action='<button type="button" data-pending-preinjerto-button onclick="abrirPendientesPreinjerto()" aria-haspopup="dialog" '+
       'style="position:relative;display:flex;grid-column:1 / -1;width:100%;align-items:center;justify-content:space-between;gap:12px;margin-top:0;padding:12px 14px;border:1px solid #b8d1ee;border-radius:12px;background:#f2f7fd;color:#1558a0;text-align:left;cursor:pointer">'+
@@ -401,7 +401,7 @@
 
   window.puedeCuantificarControl=function(record){
     if(record&&['preinjerto_patron','preinjerto_variedad'].includes(record.tipo))
-      return ['ADMIN','TECNICO'].includes(currentUserRole);
+      return ['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole);
     if(record&&keySet.has(record.tipo))return false;
     return oldQuantifiable?oldQuantifiable(record):false;
   };
@@ -514,7 +514,7 @@
       }
       return oldLoadStatuses(type,day,records);
     }
-    if(!records?.length||!['ADMIN','TECNICO'].includes(currentUserRole))return false;
+    if(!records?.length||!['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole))return false;
     const key=claveEstadosQC(type,day);
     const unique=new Map();
     let identityConflict=false;

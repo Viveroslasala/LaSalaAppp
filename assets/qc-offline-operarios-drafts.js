@@ -23,7 +23,7 @@
  }
  const el=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=String(value);return node};
  const key=r=>JSON.stringify([owner,role,r.tipo,r.id]);
- const allowed=tipo=>(role==='ADMIN'||role==='TECNICO'||role==='CARGADOR'&&tipo==='carga')&&
+ const allowed=tipo=>(role==='ADMIN'||['TECNICO','TECNICO_TAREAS','TECNICO_TAREAS'].includes(role)||role==='CARGADOR'&&tipo==='carga')&&
   (tipo==='tunel'||tipo==='carga');
  const refValid=r=>r&&/^[A-Za-z0-9_-]{1,180}$/.test(r.id)&&
   /^[A-Za-z0-9._-]{1,100}$/.test(r.partida)&&Number.isInteger(r.dia)&&r.dia>=15&&r.dia<=4000&&
@@ -391,7 +391,7 @@
   startValue=JSON.stringify(input(form));
  }
  async function init(user,userRole){
-  if(typeof user!=='string'||!user||!['ADMIN','TECNICO','CARGADOR'].includes(userRole))
+  if(typeof user!=='string'||!user||!['ADMIN','TECNICO','TECNICO_TAREAS','CARGADOR'].includes(userRole))
    throw Error('LOGIN_REQUIRED');
   owner=user;role=userRole;
   const all=await operation('readonly',s=>s.getAll());

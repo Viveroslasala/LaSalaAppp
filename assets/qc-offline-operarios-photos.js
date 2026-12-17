@@ -31,7 +31,7 @@
   return refShapeValid(r)&&!!owner&&!!role;
  }
  function refValid(r){
-  return refShapeValid(r)&&(role==='ADMIN'||role==='TECNICO'||
+  return refShapeValid(r)&&(role==='ADMIN'||['TECNICO','TECNICO_TAREAS','TECNICO_TAREAS'].includes(role)||
    role==='CARGADOR'&&(r.tipo==='carga'||r.tipo==='carga_injerto'));
  }
  function db(){

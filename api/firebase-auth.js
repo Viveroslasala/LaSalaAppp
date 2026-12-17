@@ -6,7 +6,7 @@ const USERS_KEY = 'lasala-users-v1';
 const ROLES_KEY = 'lasala-roles-v1';
 // Nunca emitir un Firebase Custom Token sin un rol operativo vigente.
 // Las reglas RTDB actuales del repositorio utilizan auth.token.appUser.
-const VALID_ROLES = new Set(['ADMIN','TECNICO','REGANTE','PEON','CARGADOR']);
+const VALID_ROLES = new Set(['ADMIN','TECNICO','TECNICO_TAREAS','REGANTE','PEON','CARGADOR']);
 const TOKEN_AUD = 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit';
 const OAUTH_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const OAUTH_SCOPE = 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email';

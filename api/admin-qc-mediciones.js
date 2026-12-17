@@ -523,7 +523,7 @@ async function checkQCActor(req,ref){
     readKey('lasala-roles-v1',token),readKey('lasala-users-v1',token)
   ]);
   const role=roles[actor];
-  const authorized=role==='ADMIN'||role==='TECNICO'||
+  const authorized=role==='ADMIN'||['TECNICO','TECNICO_TAREAS'].includes(role)||
     (role==='CARGADOR'&&(ref.tipo==='carga'||ref.tipo==='carga_injerto'));
   if(!authorized||!validHash(accounts[actor]))throw httpError(403,'FORBIDDEN');
   return {actor,token};
