@@ -2368,6 +2368,7 @@ async function showTareasModule(){
     tareasGestorVista='operativas';
     resetFiltrosTareasGestorSinRender();
     renderTareasContent(overlay,esGestor);
+    if(esGestor)actualizarConteoRiegosGestor();
     if(rolAlAbrir==='REGANTE')await cambiarTipoTareasRegante('riegos');
   } catch (e) {
     console.error('Error al abrir Tareas:',e);
@@ -3329,12 +3330,15 @@ function renderTareasGestorFullScreen(overlay){
        <button type="button" onclick="document.getElementById('tareas-overlay').style.display='none'" style="background:#1558a0;color:#fff;border:0;border-radius:6px;width:34px;height:34px;cursor:pointer" aria-label="Cerrar"><i class="ti ti-x"></i></button>
      </div>
    </div>
-   <div style="padding:6px 9px;background:#1558a0;display:flex;gap:6px;box-sizing:border-box;width:100%">
-     ${nav('operativas','Operativas',vista==='operativas'?filtered.length:tareasData.filter(t=>!esTareaArchivada(t)).length,'ti-list-check')}
-     ${nav('riegos','Riegos', '', 'ti-droplet')}
-     ${nav('mantenimiento','Mantenimiento',mantenimientoData.filter(t=>!ticketMantenimientoArchivado(t)&&t.estado!=='cerrado').length,'ti-tool')}
-     ${nav('archivo','Archivo',tareasData.filter(esTareaArchivada).length+archivoMantenimientoRegistros().length,'ti-archive')}
-        </div>
+   <div style="padding:8px 12px;background:#1558a0;box-sizing:border-box;width:100%">
+     <select id="gestor-seccion-select" aria-label="Sección de tareas" onchange="irATareasGestorVista(this.value)" style="display:block;width:100%;box-sizing:border-box;min-height:40px;border:1px solid #b7cde3;border-radius:8px;background:#fff;color:#1558a0;font-size:15px;font-weight:700;padding:8px 12px">
+       ${[['operativas','Operativas',tareasData.filter(t=>!esTareaArchivada(t)).length],
+          ['riegos','Riegos',conteoRiegosGestor],
+          ['mantenimiento','Mantenimiento',mantenimientoData.filter(t=>!ticketMantenimientoArchivado(t)&&t.estado!=='cerrado').length],
+          ['archivo','Archivo',tareasData.filter(esTareaArchivada).length+archivoMantenimientoRegistros().length]]
+         .map(([v,n,c])=>`<option value="${v}" ${vista===v?'selected':''}>${n} (${c===null?'…':c})</option>`).join('')}
+     </select>
+   </div>
    ${avisoRiegoPendiente}
    ${filtroHTML}
    <div id="tareas-gestor-content-wrap" style="flex:1;overflow-y:auto;padding:8px 10px">
@@ -3613,6 +3617,18 @@ async function guardarAccionRiegoRegante(f,accion,firma){
   }
 }
 function escaparAsignaciones(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let conteoRiegosGestor=null;
+async function actualizarConteoRiegosGestor(){
+ try{
+  const ok=await loadRiegoInvsData(riegoInvIdsDeSalas(['sala1','sala2','sala3','sala4','sala5']),false);
+  if(ok===false)throw Error('Riego no disponible');
+  await loadRiegoEjecutadoData();
+  const hoy=riegoDiaDeHoy(), salas=['sala1','sala2','sala3','sala4','sala5'];
+  conteoRiegosGestor=[hoy,hoy+1].reduce((n,d)=>n+recolectarRiegosReganteDia(d,salas).filter(f=>f.estado==='pendiente').length,0);
+ }catch(e){conteoRiegosGestor=null;}
+ const opt=document.querySelector('#gestor-seccion-select option[value="riegos"]');
+ if(opt)opt.textContent='Riegos ('+(conteoRiegosGestor===null?'—':conteoRiegosGestor)+')';
+}
 async function cargarRiegosGestor(){
  const usuario=currentUser;
  const ok=await loadRiegoInvsData(riegoInvIdsDeSalas(['sala1','sala2','sala3','sala4','sala5']),false);
@@ -3641,6 +3657,7 @@ function renderRiegosGestor(){
 }
 function cambiarDiaRiegoGestor(d){diaAsignacionRiego=d===1?1:0;renderRiegosGestor();}
 function refrescarAsignacionesRiego(){
+ actualizarConteoRiegosGestor();
  if(tareasGestorVista==='riegos')renderRiegosGestor();else renderAsignacionesNominales();
 }
 function renderAsignacionesNominales(){
