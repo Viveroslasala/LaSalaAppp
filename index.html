@@ -422,6 +422,18 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 }
 @media (min-width: 768px) { #riego-landscape-enter-btn { display:none !important; } }
 </style>
+<style id="peon-tareas-estilos">
+.peon-tareas-cab{max-width:520px;margin:0 auto 16px;padding:14px 16px;background:var(--grad-blue);border-radius:12px;color:#fff;box-sizing:border-box}
+.peon-tareas-titulo,.peon-tareas-filtro{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.peon-tareas-titulo h2{margin:0;color:#fff;font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px}
+.peon-tareas-total{font-size:12px;font-weight:700;color:#fff;border:1px solid #8eb1d5;background:#1558a0;border-radius:7px;padding:5px 9px;white-space:nowrap}
+.peon-tareas-filtro{justify-content:flex-start;margin-top:12px}
+.peon-tareas-filtro label{font-size:12px;font-weight:700;color:#fff}
+.peon-tareas-filtro select{min-height:36px;border:1px solid #cbdcec;border-radius:7px;background:#fff;color:#1558a0;font-size:13px;font-weight:650;padding:6px 10px;flex:1;min-width:0}
+.peon-tarea-resumen,.peon-tarea-principal{background:#fff;border:1px solid #cbdcec;border-radius:10px;padding:14px 16px;box-sizing:border-box}
+.peon-tarea-principal{border-left:4px solid #1558a0;box-shadow:none}
+.peon-tarea-vacia{padding:24px 14px;text-align:center;background:#f7faff;border:1px solid #d6e2ee;border-radius:10px;color:#526b86;font-size:14px}
+</style>
 </head>
 <body>
 
@@ -1150,8 +1162,14 @@ function applyRoleHomeUI(){
     // en móvil, letras grandes, muy fácil de usar) — cabecera más compacta y
     // clara, el foco visual se lo lleva la tarjeta de la tarea actual.
     homeInner.innerHTML = `
-      <div style="margin-bottom:1.25rem;max-width:520px;margin-left:auto;margin-right:auto;display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <h2 style="font-size:24px;font-weight:800;color:var(--text)">&#128203; Mis tareas</h2>
+      <div class="peon-tareas-cab">
+        <div class="peon-tareas-titulo"><h2><i class="ti ti-clipboard-list" aria-hidden="true"></i> Mis tareas</h2>
+          <span id="peon-tareas-total" class="peon-tareas-total" aria-live="polite">Total · —</span></div>
+        <div class="peon-tareas-filtro"><label for="peon-estado-filtro">Estado</label>
+          <select id="peon-estado-filtro" onchange="cambiarFiltroTareasPeon(this.value)">
+            <option value="todas">Todos los estados</option><option value="pendiente">Pendientes</option>
+            <option value="iniciada">En curso</option><option value="completada">Completadas</option>
+          </select></div>
       </div>
       <div id="peon-tareas-inline"></div>
       <div id="peon-home-accesos" style="margin-top:2rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:430px">
@@ -3963,6 +3981,11 @@ function buildTareaCardPeonCompletada(t){
       ${(duracionHTML||firmaHTML) ? `<div style="display:flex;gap:14px;margin-top:8px;font-size:13px;font-weight:700;color:var(--verde)">${duracionHTML}${firmaHTML}</div>` : ''}
     </div>`;
 }
+let filtroEstadoPeon='todas', usuarioFiltroPeon=null;
+function cambiarFiltroTareasPeon(valor){
+  filtroEstadoPeon=['todas','pendiente','iniciada','completada'].includes(valor)?valor:'todas';
+  renderPeonTareasInline();
+}
 async function renderPeonTareasInline(){
   const gen = ++tareasInlineGen;
   await loadTareasData();
@@ -3973,9 +3996,15 @@ async function renderPeonTareasInline(){
   if(!container) return;
 
   const todasMias = tareasData.filter(t=>t.asignadoA===currentUser && !esTareaArchivada(t));
+  if(usuarioFiltroPeon!==currentUser){usuarioFiltroPeon=currentUser;filtroEstadoPeon='todas';}
+  const selector=document.getElementById('peon-estado-filtro');
+  if(selector)selector.value=filtroEstadoPeon;
+  const visibles=todasMias.filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon);
+  const total=document.getElementById('peon-tareas-total');
+  if(total)total.textContent='Total · '+(filtroEstadoPeon==='todas'?todasMias.length:visibles.length+' / '+todasMias.length);
   const { activas, completadas } = splitTareasPorEstado(todasMias);
   const activasOrdenadas = ordenarTareasPorHorario(activas);
-  const completadasRev = ordenarTareasCompletadas(completadas);
+  const completadasRev = ordenarTareasCompletadas(completadas.filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon));
 
   tareasImprimirMias = activasOrdenadas;
   const actual = activasOrdenadas[0];
@@ -3989,10 +4018,10 @@ async function renderPeonTareasInline(){
   }
 
   // Dashboard Factorial: tarjeta actual grande, próximas difuminadas
-  const tareaActualHTML = actual ? buildTareaCardPeonFactorial(actual) : '';
-  const tarjasProximas = activasOrdenadas.slice(1).map(t => `
-    <div style="background:#fff;border:1px solid #d5dce3;border-radius:12px;padding:14px">
-      <div style="font-weight:800">${String(t.titulo||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+  const tareaActualHTML = actual && (filtroEstadoPeon==='todas'||actual.estado===filtroEstadoPeon) ? buildTareaCardPeonFactorial(actual) : '';
+  const tarjasProximas = activasOrdenadas.slice(1).filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon).map(t => `
+    <div class="peon-tarea-resumen">
+      <div style="font-weight:800;color:var(--text);font-size:16px">${String(t.titulo||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
       <div style="font-size:13px;color:#555">${String(t.fecha||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
       <button type="button" data-tarea-id="${String(t.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" onclick="abrirTareaNotificada(this.dataset.tareaId)" style="margin-top:8px;padding:8px 14px;border:1px solid #1558a0;border-radius:8px;background:#eef4fb;color:#1558a0;font-weight:700;cursor:pointer">Ver ficha</button>
     </div>`).join('');
@@ -4023,7 +4052,8 @@ async function renderPeonTareasInline(){
         ${tareaActualHTML}
         ${tarjasProximas}
         ${completadasHTML}
-        ${sinTareasActuales}
+        ${filtroEstadoPeon!=='todas'&&!visibles.length?'<div class="peon-tarea-vacia">No hay tareas en este estado.</div>':''}
+        ${filtroEstadoPeon==='todas'?sinTareasActuales:''}
       </div>
     </div>
   `;
@@ -4074,12 +4104,12 @@ function buildTareaCardPeonFactorial(t){
 
   const icon = t.categoria==='fumigacion' ? '🧬' : (t.categoria==='trabajo' ? '🔧' : '💧');
 
-  return `<div style="background:#fff;border:2px solid ${colorBorde};border-radius:16px;padding:20px;box-shadow:0 4px 12px rgba(0,0,0,0.08);position:relative;overflow:hidden">
+  return `<div class="peon-tarea-principal" style="border-left-color:${colorBorde};position:relative;overflow:hidden">
     <div style="position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,${colorBorde},${colorIcon})"></div>
 
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px">
       <div style="font-size:28px">${icon}</div>
-      <span style="font-size:11px;font-weight:700;padding:5px 12px;border-radius:20px;background:${estadoBg};color:${estadoColor};white-space:nowrap;text-transform:uppercase">${estadoTareaLabel(t.estado)}</span>
+      <span style="font-size:11px;font-weight:700;padding:5px 12px;border-radius:20px;background:${estadoBg};color:${estadoColor};white-space:nowrap;">${estadoTareaLabel(t.estado)}</span>
     </div>
 
     <div style="font-size:18px;font-weight:800;color:#000;margin-bottom:6px;line-height:1.3">${escapar(t.titulo)}${t.fecha?' — '+escapar(t.fecha):''}</div>
