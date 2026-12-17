@@ -3484,7 +3484,7 @@ function buildTareaCard(t){
     ${t.horario?`<div style="display:inline-block;margin-top:6px;font-size:12px;font-weight:800;color:#c62828;border:1.5px solid #c62828;border-radius:6px;padding:2px 9px">${t.horario}</div>`:''}
     <div style="margin-top:10px;display:flex;gap:8px">
       ${t.estado==='pendiente'&&!t.conciliacionFito ? `<button onclick="iniciarTarea('${t.id}')" style="flex:1;padding:8px;font-size:11px;font-weight:800;background:#1558a0;color:#fff;border:none;border-radius:8px;cursor:pointer">▶ Iniciar tarea</button>` : ''}
-      ${t.estado==='iniciada' ? `<button onclick="showCompletarTareaDialog('${t.id}')" style="flex:1;padding:8px;font-size:11px;font-weight:800;background:#2e7d32;color:#fff;border:none;border-radius:8px;cursor:pointer">✓ Completar y firmar</button>` : ''}
+      ${t.estado==='iniciada' ? `<button onclick="showCompletarTareaDialog('${t.id}')" style="flex:1;padding:8px;font-size:11px;font-weight:800;background:#1558a0;color:#fff;border:none;border-radius:8px;cursor:pointer">✓ Completar y firmar</button>` : ''}
     </div>
   </div>`;
 }
@@ -4006,7 +4006,7 @@ function showCompletarTareaDialog(id){
         style="width:100%;padding:14px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:17px;margin-bottom:18px">
       <div style="display:flex;justify-content:flex-end;gap:10px">
         <button onclick="this.closest('.modal-overlay-dyn').style.display='none'" style="padding:14px 20px;font-size:15px;font-weight:700;background:#f5f5f5;color:#555;border:1px solid #ddd;border-radius:10px;cursor:pointer">Cancelar</button>
-        <button onclick="completarTarea('${id}')" style="flex:1;padding:14px 20px;font-size:15px;font-weight:800;background:#2e7d32;color:#fff;border:none;border-radius:10px;cursor:pointer">Confirmar</button>
+        <button onclick="completarTarea('${id}')" style="flex:1;padding:14px 20px;font-size:15px;font-weight:800;background:#1558a0;color:#fff;border:none;border-radius:10px;cursor:pointer">Confirmar</button>
       </div>
     </div>`;
   mo.style.display='flex';
@@ -4064,7 +4064,7 @@ function buildTareaCardFumigacion(t){
       ${t.estado==='pendiente'&&!t.conciliacionFito ? `
         <button onclick="abrirFichaTareaDigital('${t.id}')" title="Ver ficha del tratamiento" style="padding:8px 12px;font-size:11px;font-weight:800;background:#a32020;color:#fff;border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:5px"><i class="ti ti-printer" style="font-size:13px"></i> Ver ficha</button>
         <button onclick="iniciarTarea('${t.id}')" style="flex:1;padding:8px;font-size:11px;font-weight:800;background:#1558a0;color:#fff;border:none;border-radius:8px;cursor:pointer">▶ Iniciar</button>` : ''}
-      ${t.estado==='iniciada' ? `<button onclick="showCompletarFumigacionDialog('${t.id}')" style="flex:1;padding:8px;font-size:11px;font-weight:800;background:#2e7d32;color:#fff;border:none;border-radius:8px;cursor:pointer">✓ Completar</button>` : ''}
+      ${t.estado==='iniciada' ? `<button onclick="showCompletarFumigacionDialog('${t.id}')" style="flex:1;padding:8px;font-size:11px;font-weight:800;background:#1558a0;color:#fff;border:none;border-radius:8px;cursor:pointer">✓ Completar</button>` : ''}
     </div>
   </div>`;
 }
@@ -4098,7 +4098,7 @@ function showCompletarFumigacionDialog(id){
         style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;margin-bottom:14px">
       <div style="display:flex;justify-content:flex-end;gap:10px">
         <button onclick="this.closest('.modal-overlay-dyn').style.display='none'" style="padding:9px 16px;font-size:12px;background:#f5f5f5;color:#555;border:1px solid #ddd;border-radius:7px;cursor:pointer">Cancelar</button>
-        <button onclick="completarFumigacion('${id}')" style="padding:9px 18px;font-size:12px;font-weight:800;background:#2e7d32;color:#fff;border:none;border-radius:7px;cursor:pointer">Confirmar</button>
+        <button onclick="completarFumigacion('${id}')" style="padding:9px 18px;font-size:12px;font-weight:800;background:#1558a0;color:#fff;border:none;border-radius:7px;cursor:pointer">Confirmar</button>
       </div>
     </div>`;
   mo.style.display='flex';
