@@ -2472,7 +2472,6 @@ function buildTareaGestorRow(t, conSeleccion){
         <button type="button" class="op-btn" onclick="showEditarTareaForm('${t.id}')"><i class="ti ti-pencil"></i> Editar</button>
         <button type="button" class="op-btn" onclick="eliminarTarea('${t.id}')"><i class="ti ti-ban"></i> Anular</button>`:''}
       ${esGestorAsignacionTareas()&&t.estado==='pendiente'&&!t.conciliacionFito&&!manual?`
-        <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="editarGestionTarea(this.dataset.id)"><i class="ti ti-pencil"></i> Editar gestión</button>
         <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="anularGestionTarea(this.dataset.id)"><i class="ti ti-ban"></i> Anular</button>`:''}
       <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="imprimirTareaGestor(this.dataset.id)"><i class="ti ti-printer"></i> Imprimir</button>
       <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="abrirFichaTareaDigital(this.dataset.id)"><i class="ti ti-eye"></i> Ver ficha</button>
