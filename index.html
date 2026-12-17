@@ -474,6 +474,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .regante-tareas-body{flex:1;min-height:0;overflow-y:auto;padding:10px 12px 14px;box-sizing:border-box}
 .regante-tareas-body .peon-qc-panel{margin-bottom:10px!important}
 .regante-tareas-lista{display:flex;flex-direction:column;gap:12px}
+.regante-especificos-contenido{width:min(760px,100%);margin:0 auto}
 </style>
 </head>
 <body>
@@ -1483,6 +1484,11 @@ function fechaTareaVisual(t){
   const m=/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(String(valor).trim());
   return m?`${m[3]}/${m[2]}/${m[1]}`:valor;
 }
+function puedeConsultarEspecificoRegante(t){
+  if(currentUserRole!=='REGANTE'||t.categoria!=='especifico'||esTareaArchivada(t))return false;
+  const salas={REGANTE1:['sala1'],REGANTE2:['sala2'],REGANTE3:['sala3','sala4','sala5']}[currentUser]||[];
+  return salas.includes(salaDeInv(t.inv));
+}
 function renderFichaTareaDigital(t){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fila=(label,v)=>v===null||v===undefined||v===''?'':`<div class="ft-dato"><dt>${label}</dt><dd>${e(v)}</dd></div>`;
@@ -1526,12 +1532,12 @@ async function abrirFichaTareaDigital(id){
   await loadTareasData(true);
   if(currentUser!==usuario)return;
   const t=tareasData.find(x=>x.id===id);
-  if(!t||(!['ADMIN','TECNICO'].includes(currentUserRole)&&(t.asignadoA!==usuario||esTareaArchivada(t)))){
+  if(!t||(!['ADMIN','TECNICO'].includes(currentUserRole)&&!(t.asignadoA===usuario&&!esTareaArchivada(t))&&!puedeConsultarEspecificoRegante(t))){
     showToast('La tarea no está disponible.');return;
   }
   tareaNotificadaAbierta={id,usuario};
   const overlay=getOrCreateOverlay('tarea-notificada-overlay');
-  overlay.style.zIndex='2000';overlay.style.display='flex';
+  overlay.style.zIndex='2050';overlay.style.display='flex';
   refrescarTareaNotificada();
 }
 function refrescarTareaNotificada(){
@@ -1539,7 +1545,7 @@ function refrescarTareaNotificada(){
   if(!overlay||overlay.style.display!=='flex'||!tareaNotificadaAbierta)return;
   const {id,usuario}=tareaNotificadaAbierta;
   const gestor=['ADMIN','TECNICO'].includes(currentUserRole);
-  const t=tareasData.find(x=>x.id===id&&currentUser===usuario&&(gestor||(x.asignadoA===usuario&&!esTareaArchivada(x))));
+  const t=tareasData.find(x=>x.id===id&&currentUser===usuario&&(gestor||(x.asignadoA===usuario&&!esTareaArchivada(x))||puedeConsultarEspecificoRegante(x)));
   if(!t){overlay.style.display='none';tareaNotificadaAbierta=null;return;}
   overlay.innerHTML=renderFichaTareaDigital(t);
 }
@@ -3692,6 +3698,8 @@ async function eliminarTarea(id){
 // abierto (gestión o "Mis tareas" de REGANTE).
 function refreshTareasViews(){
   refrescarTareaNotificada();
+  const espRegante=document.getElementById('especificos-regante-overlay');
+  if(espRegante&&espRegante.style.display==='flex'&&currentUserRole==='REGANTE')renderEspecificosReganteHomogeneos();
   if(document.getElementById('peon-tareas-inline')) renderPeonTareasInline();
   const overlay = document.getElementById('tareas-overlay');
   // Repinta con los datos ya en memoria (tareasData) sin recargar ni volver
@@ -3893,15 +3901,15 @@ function disponibilidadTareaPeon(t,lista=tareasData){
   const primera=ordenarTareasPorHorario(lista.filter(x=>x.asignadoA===currentUser&&!esTareaArchivada(x)&&['pendiente','iniciada'].includes(x.estado)))[0];
   return primera?.id===t.id?'disponible':'espera';
 }
-function buildTareaCardPeonQC(t,actual=false){
+function buildTareaCardPeonQC(t,actual=false,soloConsulta=false){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fumi=t.categoria==='fumigacion';
-  const icon=fumi?'ti-flask':t.categoria==='trabajo'?'ti-tool':'ti-droplet';
+  const icon=fumi||t.categoria==='especifico'?'ti-flask':t.categoria==='trabajo'?'ti-tool':'ti-droplet';
   const estado=['pendiente','iniciada','completada'].includes(t.estado)?t.estado:'pendiente';
   const hecho=estado==='completada', id=e(t.id);
   const fact=(i,label,value)=>value?`<span><i class="ti ${i}" aria-hidden="true"></i><span>${label?`<b>${label}:</b> `:''}${e(value)}</span></span>`:'';
   const disponibilidad=disponibilidadTareaPeon(t);
-  const accion=!hecho
+  const accion=!hecho&&!soloConsulta
     ? estado==='pendiente'&&disponibilidad==='disponible'&&!t.conciliacionFito
       ? `<button type="button" class="peon-qc-action" data-id="${id}" onclick="iniciarTarea(this.dataset.id)"><i class="ti ti-player-play"></i> Iniciar</button>`
       : estado==='iniciada'&&!t.conciliacionFito
@@ -20469,83 +20477,51 @@ async function showIndiceAbonosReganteModule(){
     </div>`;
   overlay.style.display = 'flex';
 }
-function showEspecificosReganteModule(){
-  loadTareasData(false).then(()=>{
-    const overlay = getOrCreateOverlay('especificos-regante-overlay');
-    overlay.style.padding = '0';
-
-    // Crear estructura del overlay
-    overlay.innerHTML = `
-      <div style="background:#fff;border-radius:0;width:100vw;height:100vh;max-width:100vw;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.3)">
-        <div style="background:var(--grad-blue);color:#fff;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
-          <div style="font-size:16px;font-weight:800">🎯 Específicos</div>
-          <button onclick="document.getElementById('especificos-regante-overlay').style.display='none'" style="background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:12px">✕</button>
-        </div>
-        <div id="especificos-regante-wrap" style="flex:1;overflow-y:auto;padding:1.5rem;background:#f5f5f5"></div>
-      </div>`;
-
-    overlay.style.display = 'flex';
-
-    // Renderizar hojas de específicos (igual que impresión)
-    // Filtrar por sala si es REGANTE
-    let especificosRegante = tareasData.filter(t=>t.categoria==='especifico' && !esTareaArchivada(t));
-    if(currentUserRole==='REGANTE'){
-      const saladRegante = {REGANTE1:['sala1'], REGANTE2:['sala2'], REGANTE3:['sala3','sala4','sala5']}[currentUser] || ['sala1'];
-      especificosRegante = especificosRegante.filter(t => saladRegante.includes(salaDeInv(t.inv)));
-    }
-    const wrap = document.getElementById('especificos-regante-wrap');
-    if(!wrap) return;
-
-    if(especificosRegante.length === 0){
-      wrap.innerHTML = `<div style="text-align:center;padding:2.5rem;color:var(--muted);font-style:italic">No hay específicos.</div>`;
-      return;
-    }
-
-    // Agrupar por fecha + tratamiento para generar hojas
-    const grupos = {};
-    especificosRegante.forEach(t => {
-      const key = (t.fechaISO || 'hoy') + '|' + (t.titulo || '');
-      if(!grupos[key]) grupos[key] = [];
-      grupos[key].push(t);
-    });
-
-    // Generar HTML de hojas (reutilizando el estilo de impresión)
-    const hojas = Object.entries(grupos).map(([key, grupo]) => {
-      const primerTarea = grupo[0];
-      const fechaISO = primerTarea.fechaISO || '';
-      const fechaLabel = fechaISO ? new Date(fechaISO).toLocaleDateString('es-ES', {weekday:'long', year:'numeric', month:'long', day:'numeric'}) : '';
-
-      // Extraer producto y dosis del título
-      const titulo = primerTarea.titulo || '';
-      const partes = titulo.split('+').map(p=>p.trim());
-      const productoYDosis = partes.slice(0, -1).join(' + '); // Todo excepto el último (que es tipo)
-
-      // Filas agrupadas por invernadero
-      const filasHTML = grupo.map(t => {
-        const tipo = t.titulo ? (t.titulo.includes('+')?t.titulo.split('+')[t.titulo.split('+').length-1].trim():'') : '';
-        const obs = t.descripcion || '';
-        return `<div style="border-left:4px solid #1558a0;padding:10px 12px;margin-bottom:8px;background:#f9fafb">
-          <div style="font-size:13px;font-weight:800;color:#1558a0;margin-bottom:4px">INV ${String(t.inv||'—').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
-          <div style="font-size:12px;font-weight:600;color:#000;margin-bottom:2px">CALLES: ${String(t.calles||'—').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
-          ${tipo ? `<div style="font-size:11px;color:#2e7d32;background:#e8f5e9;padding:3px 8px;border-radius:4px;display:inline-block;margin-bottom:4px;font-weight:700">${tipo.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : ''}
-          ${obs ? `<div style="font-size:11px;color:#555;margin-top:4px"><i>${obs.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</i></div>` : ''}
-        </div>`;
-      }).join('');
-
-      return `<div style="background:#fff;border:2px solid #1a1e18;border-radius:8px;padding:16px;margin-bottom:20px;page-break-inside:avoid">
-        <div style="text-align:center;font-size:20px;font-weight:900;color:#000;margin-bottom:14px;text-transform:uppercase">Específicos</div>
-        <div style="font-size:13px;font-weight:700;color:#000;margin-bottom:8px"><b>FECHA:</b> ${fechaLabel}</div>
-        <div style="font-size:13px;font-weight:700;color:#000;margin-bottom:8px"><b>PRODUCTO Y DOSIS:</b> ${productoYDosis.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
-        ${primerTarea.caldoLabel ? `<div style="font-size:13px;font-weight:700;color:#000;margin-bottom:8px"><b>CALDO INICIAL:</b> ${primerTarea.caldoLabel.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : ''}
-        ${primerTarea.gastoLabel ? `<div style="font-size:13px;font-weight:700;color:#000;margin-bottom:8px"><b>GASTO:</b> ${primerTarea.gastoLabel.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : ''}
-        ${primerTarea.horario ? `<div style="font-size:16px;font-weight:900;color:#c62828;text-align:center;border:3px solid #c62828;border-radius:6px;padding:8px;margin-bottom:12px">${primerTarea.horario.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : ''}
-        <div style="margin-top:12px">${filasHTML}</div>
-      </div>`;
-    }).join('');
-
-    wrap.innerHTML = hojas;
-  });
+let filtroEspecificosRegante='todas',usuarioEspecificosRegante=null;
+function renderEspecificosReganteHomogeneos(){
+  const wrap=document.getElementById('especificos-regante-wrap');
+  if(!wrap||currentUserRole!=='REGANTE')return;
+  if(usuarioEspecificosRegante!==currentUser){usuarioEspecificosRegante=currentUser;filtroEspecificosRegante='todas';}
+  const todas=tareasData.filter(t=>puedeConsultarEspecificoRegante(t));
+  const contar=e=>todas.filter(t=>t.estado===e).length;
+  const activas=ordenarTareasPorHorario(todas.filter(t=>['pendiente','iniciada'].includes(t.estado)));
+  const completadas=ordenarTareasCompletadas(todas.filter(t=>t.estado==='completada'));
+  const visibles=[...activas,...completadas].filter(t=>filtroEspecificosRegante==='todas'||t.estado===filtroEspecificosRegante);
+  const opciones=[['todas','Todos',todas.length],['pendiente','Pendientes',contar('pendiente')],
+    ['iniciada','En curso',contar('iniciada')],['completada','Completadas',completadas.length]];
+  wrap.innerHTML=`
+    <div class="regante-especificos-contenido">
+      <section class="peon-qc-panel qc-work-panel">
+        <div class="qc-work-counter">${todas.length} específico${todas.length===1?'':'s'} · ${completadas.length} completado${completadas.length===1?'':'s'}</div>
+        <label class="qc-list-state" for="especificos-regante-estado"><span>Estado</span>
+          <select id="especificos-regante-estado" class="qc-list-select" onchange="cambiarFiltroEspecificosRegante(this.value)">
+            ${opciones.map(([v,label,n])=>`<option value="${v}" ${v===filtroEspecificosRegante?'selected':''}>${label} (${n})</option>`).join('')}
+          </select>
+        </label>
+      </section>
+      <div class="regante-tareas-lista">${visibles.length?visibles.map(t=>buildTareaCardPeonQC(t,false,t.asignadoA!==currentUser)).join(''):'<div class="peon-tarea-vacia">No hay específicos en este estado.</div>'}</div>
+    </div>`;
 }
+function cambiarFiltroEspecificosRegante(valor){
+  filtroEspecificosRegante=['todas','pendiente','iniciada','completada'].includes(valor)?valor:'todas';
+  renderEspecificosReganteHomogeneos();
+}
+async function showEspecificosReganteModule(){
+  const overlay=getOrCreateOverlay('especificos-regante-overlay');
+  overlay.style.padding='0';
+  overlay.innerHTML=`<div class="regante-tareas-panel">
+    <header class="control-ui-header">
+      <div style="display:flex;align-items:center;gap:7px;font-size:14px;font-weight:800"><i class="ti ti-target-arrow" aria-hidden="true"></i> Específicos</div>
+      <button type="button" class="control-ui-close" aria-label="Cerrar Específicos" onclick="document.getElementById('especificos-regante-overlay').style.display='none'">&times;</button>
+    </header>
+    <div id="especificos-regante-wrap" class="regante-tareas-body" role="status">Cargando específicos…</div>
+  </div>`;
+  overlay.style.display='flex';
+  const usuario=currentUser;
+  await loadTareasData(true);
+  if(currentUser===usuario&&overlay.style.display==='flex')renderEspecificosReganteHomogeneos();
+}
+
 // ── ASIGNAR INJERTO ──────────────────────────────────────────────────────
 // Asignación por invernadero y día de la
 // hora de inicio y hora prevista de fin de las mujeres injertando — clave
