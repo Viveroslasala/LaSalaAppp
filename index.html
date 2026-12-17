@@ -3806,16 +3806,7 @@ async function renderPeonTareasInline(){
     .filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon)
     .map(t=>buildTareaCardPeonQC(t)).join('');
 
-  const completadasHTML = completadasRev.length ? `
-    <div style="margin-top:24px">
-      <div style="font-size:13px;font-weight:800;color:#2e7d32;text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px;display:flex;align-items:center;gap:8px">
-        <i class="ti ti-check-circle" style="font-size:18px"></i> Completadas
-      </div>
-      <div style="display:flex;flex-direction:column;gap:10px">
-        ${completadasRev.map(t => buildTareaCardPeonCompletada(t)).join('')}
-      </div>
-    </div>
-  ` : '';
+  const completadasHTML = completadasRev.map(t=>buildTareaCardPeonCompletada(t)).join('');
 
   const sinTareasActuales = !actual && !peonVistaMantenimiento ? `
     <div style="text-align:center;padding:2.5rem 1.25rem;background:linear-gradient(135deg,#e8f5e9,#f0f8f0);border-radius:20px;border:2px solid #2e7d32">
