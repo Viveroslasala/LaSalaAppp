@@ -3420,7 +3420,7 @@ function renderTareasReganteHomogeneas(overlay){
       `<div id="regante-abonos-embed" class="indice-abonos-lista">${renderIndiceAbonos(true)}</div>`;
   } else {
     const esEsp=tipo==='especificos';
-    const todas=tareasData.filter(t=>esEsp?puedeConsultarEspecificoRegante(t):t.asignadoA===currentUser&&!esTareaArchivada(t)&&t.categoria!=='especifico');
+    const todas=tareasData.filter(t=>esEsp?puedeConsultarEspecificoRegante(t):t.asignadoA===currentUser&&!esTareaArchivada(t));
     const filtro=esEsp?filtroEspecificosRegante:filtroEstadoRegante;
     const contar=e=>todas.filter(t=>t.estado===e).length;
     const completadas=contar('completada');
