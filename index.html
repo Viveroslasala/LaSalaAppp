@@ -614,6 +614,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     <div class="topbar-brand"><img class="app-brand-icon" src="icon-192.png?v=ls-20261217" alt="">ViguerAPP</div>
     <div class="topbar-right">
       <a id="admin-settings-link" class="logout-btn" href="/admin/" style="display:none" aria-label="Abrir Backoffice de usuarios" title="Administración de usuarios"><i class="ti ti-settings" style="font-size:22px" aria-hidden="true"></i></a>
+      <button type="button" id="peon-mantenimiento-btn" class="logout-btn" style="display:none" onclick="showMantenimientoPeon()" aria-label="Mantenimiento" title="Mantenimiento"><i class="ti ti-tool" style="font-size:22px" aria-hidden="true"></i></button>
       <button type="button" id="header-avisos-btn" class="logout-btn header-avisos-btn" style="display:none" onclick="abrirCampanaCabecera()" aria-label="Abrir Avisos" title="Avisos"><i class="ti ti-bell" style="font-size:22px" aria-hidden="true"></i><span id="header-avisos-dot" class="header-avisos-dot" aria-hidden="true" hidden></span></button>
       <button type="button" class="logout-btn" onclick="doLogout()" aria-label="Cerrar sesión" title="Cerrar sesión"><i class="ti ti-door-exit" style="font-size:23px" aria-hidden="true"></i></button>
     </div>
@@ -1151,6 +1152,7 @@ async function entrarApp(user, roleHint){
   const name=user[0]+user.slice(1).toLowerCase();
 
   applyRoleHomeUI();
+  document.getElementById('peon-mantenimiento-btn').style.display=currentUserRole==='PEON'?'grid':'none';
   void actualizarCampanaAvisos();
   window.QCGlobalSync?.start?.(currentUser,currentUserRole);
   if(currentUserRole==='ADMIN'){
@@ -1222,6 +1224,9 @@ function doLogout(){
   // No dejar conexiones con el token de la sesión anterior.
   cerrarRiegoSync();
   currentUser=null;currentUserRole=null;
+  document.getElementById('peon-mantenimiento-btn').style.display='none';
+  const mantOverlay=document.getElementById('mantenimiento-peon-overlay');
+  if(mantOverlay)mantOverlay.style.display='none';
   void actualizarCampanaAvisos();
   document.getElementById('admin-settings-link').style.display='none';
   borrarFirebaseAuth();
@@ -2444,9 +2449,9 @@ async function transicionarMantenimientoPeonSeguro(id,estadoAnterior,campos){
   });
   if(!tx.ok||tx.noChange){
     showToast('El mantenimiento ha cambiado o el guardado no se confirmó.');
-    await loadMantenimientoData();renderPeonTareasInline();return false;
+    await loadMantenimientoData();refrescarMantenimientoPeon();return false;
   }
-  mantenimientoData=tx.value;renderPeonTareasInline();return true;
+  mantenimientoData=tx.value;refrescarMantenimientoPeon();return true;
 }
 let tareasAperturaIntento = 0;
 async function showTareasModule(){
@@ -2477,7 +2482,7 @@ async function showTareasModule(){
     await loadTareasData(false);
     if(!sigueAbierta())return;
     if(!esGestor)await avisarNuevasTareas(usuarioAlAbrir);
-    if(esGestor||rolAlAbrir==='PEON')await loadMantenimientoData();
+    if(esGestor)await loadMantenimientoData();
     if(esGestor){
       await procesarColaRiegoTareas();
       // Releer estado remoto: otra sesión puede haber generado tareas en los últimos 30 segundos.
@@ -3983,8 +3988,7 @@ function renderTareasContent(overlay, esGestor){
     const activasOrdenadas = ordenarTareasPorHorario(activas), completadasRev = ordenarTareasCompletadas(completadas);
     tareasImprimirMias = activasOrdenadas;
     const actual = activasOrdenadas[0];
-    const bloqueSinActiva=renderMantenimientoPeonHTML();
-    const cardsHTML = (actual ? activasOrdenadas.map(t=>buildTareaCardParaPeon(t)).join('') : bloqueSinActiva || (!completadasRev.length?'<div class="peon-tarea-vacia">No tienes tareas asignadas.</div>':''))
+    const cardsHTML = (actual ? activasOrdenadas.map(t=>buildTareaCardParaPeon(t)).join('') : (!completadasRev.length?'<div class="peon-tarea-vacia">No tienes tareas asignadas.</div>':''))
         + (completadasRev.length ? `
         <div style="font-size:11px;font-weight:800;color:#2e7d32;text-transform:uppercase;letter-spacing:.04em;margin-top:6px">✓ Completadas</div>
         ${completadasRev.map(t=>buildTareaCard(t)).join('')}` : '');
@@ -4244,6 +4248,30 @@ function refreshTareasViews(){
   // Sala 1 no se ve devuelto al principio cada vez que algo cambia.
   if(overlay && overlay.style.display==='flex') renderTareasContent(overlay, ['ADMIN','TECNICO'].includes(currentUserRole));
 }
+// Mantenimiento tiene su propia pantalla. Nunca se incorpora al listado de tareas operativas.
+async function showMantenimientoPeon(){
+  if(currentUserRole!=='PEON'||!currentUser)return;
+  const usuario=currentUser;
+  const overlay=getOrCreateOverlay('mantenimiento-peon-overlay');
+  overlay.style.padding='0';overlay.style.background='#f7faff';
+  overlay.style.zIndex='2000';
+  overlay.innerHTML=`<div class="regante-tareas-panel">
+    <header class="control-ui-header">
+      <strong><i class="ti ti-tool" aria-hidden="true"></i> Mantenimiento</strong>
+      <button type="button" class="control-ui-close" aria-label="Cerrar mantenimiento" onclick="document.getElementById('mantenimiento-peon-overlay').style.display='none'">×</button>
+    </header>
+    <div id="mantenimiento-peon-body" class="regante-tareas-body" role="status">Cargando mantenimiento…</div>
+  </div>`;
+  overlay.style.display='flex';
+  await loadMantenimientoData();
+  if(currentUser===usuario&&currentUserRole==='PEON')refrescarMantenimientoPeon();
+}
+function refrescarMantenimientoPeon(){
+  const overlay=document.getElementById('mantenimiento-peon-overlay');
+  if(!overlay||overlay.style.display!=='flex'||currentUserRole!=='PEON')return;
+  const body=document.getElementById('mantenimiento-peon-body');
+  if(body)body.innerHTML=renderMantenimientoPeonHTML()||'<div class="peon-tarea-vacia">No tienes mantenimiento asignado.</div>';
+}
 function renderMantenimientoPeonHTML(){
   const misTickets = mantenimientoData.filter(t => !ticketMantenimientoRetirado(t) && (t.asignados||[]).includes(currentUser) && t.estado!=='cerrado');
   if(!misTickets.length)return '';
@@ -4376,7 +4404,6 @@ async function renderPeonTareasInline(){
   tareasImprimirMias = activasOrdenadas;
   const actual = activasOrdenadas[0];
 
-  if(!actual && filtroEstadoPeon==='todas') await loadMantenimientoData();
   if(gen !== tareasInlineGen)return;
 
   // Dashboard Factorial: tarjeta actual grande, próximas difuminadas
@@ -4387,7 +4414,7 @@ async function renderPeonTareasInline(){
 
   const completadasHTML = completadasRev.map(t=>buildTareaCardPeonCompletada(t)).join('');
 
-  const sinTareasActuales = !actual ? renderMantenimientoPeonHTML() || (!completadasRev.length?'<div class="peon-tarea-vacia">No tienes tareas asignadas.</div>':'') : '';
+  const sinTareasActuales = !actual && !completadasRev.length?'<div class="peon-tarea-vacia">No tienes tareas asignadas.</div>':'';
 
   container.innerHTML = `
     <div style="max-width:520px;margin:0 auto">
