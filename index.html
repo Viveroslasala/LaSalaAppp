@@ -423,13 +423,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 @media (min-width: 768px) { #riego-landscape-enter-btn { display:none !important; } }
 </style>
 <style id="peon-tareas-estilos">
-.peon-tareas-cab{max-width:520px;margin:0 auto 16px;padding:14px 16px;background:var(--grad-blue);border-radius:12px;color:#fff;box-sizing:border-box}
-.peon-tareas-titulo,.peon-tareas-filtro{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.peon-tareas-titulo h2{margin:0;color:#fff;font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px}
-.peon-tareas-total{font-size:12px;font-weight:700;color:#fff;border:1px solid #8eb1d5;background:#1558a0;border-radius:7px;padding:5px 9px;white-space:nowrap}
-.peon-tareas-filtro{justify-content:flex-start;margin-top:12px}
-.peon-tareas-filtro label{font-size:12px;font-weight:700;color:#fff}
-.peon-tareas-filtro select{min-height:36px;border:1px solid #cbdcec;border-radius:7px;background:#fff;color:#1558a0;font-size:13px;font-weight:650;padding:6px 10px;flex:1;min-width:0}
+.peon-qc-panel{max-width:520px;margin:0 auto 12px}
+.peon-qc-panel .qc-work-title{display:flex;align-items:center;margin:0 -13px 12px;padding:10px 13px;background:#ebf3fc;border-bottom:1px solid #c4d7eb;border-radius:11px 11px 0 0;font-size:14px;line-height:1.25;font-weight:800;color:#1558a0}
+.peon-qc-panel .qc-work-counter{font-size:12px;font-weight:750;color:#4b6781;margin:0 0 11px}
+.peon-qc-panel .qc-list-select{width:100%;box-sizing:border-box}
 .peon-tarea-resumen,.peon-tarea-principal{background:#fff;border:1px solid #cbdcec;border-radius:10px;padding:14px 16px;box-sizing:border-box}
 .peon-tarea-principal{border-left:4px solid #1558a0;box-shadow:none}
 .peon-tarea-vacia{padding:24px 14px;text-align:center;background:#f7faff;border:1px solid #d6e2ee;border-radius:10px;color:#526b86;font-size:14px}
@@ -1162,15 +1159,15 @@ function applyRoleHomeUI(){
     // en móvil, letras grandes, muy fácil de usar) — cabecera más compacta y
     // clara, el foco visual se lo lleva la tarjeta de la tarea actual.
     homeInner.innerHTML = `
-      <div class="peon-tareas-cab">
-        <div class="peon-tareas-titulo"><h2><i class="ti ti-clipboard-list" aria-hidden="true"></i> Mis tareas</h2>
-          <span id="peon-tareas-total" class="peon-tareas-total" aria-live="polite">Total · —</span></div>
-        <div class="peon-tareas-filtro"><label for="peon-estado-filtro">Estado</label>
-          <select id="peon-estado-filtro" onchange="cambiarFiltroTareasPeon(this.value)">
-            <option value="todas">Todos los estados</option><option value="pendiente">Pendientes</option>
-            <option value="iniciada">En curso</option><option value="completada">Completadas</option>
-          </select></div>
-      </div>
+      <section class="peon-qc-panel qc-work-panel">
+        <h3 class="qc-work-title">Mis tareas</h3>
+        <div class="qc-work-counter" id="peon-tareas-total" aria-live="polite">Cargando tareas…</div>
+        <label class="qc-list-state" for="peon-estado-filtro"><span>Estado</span>
+          <select id="peon-estado-filtro" class="qc-list-select" aria-label="Filtrar por estado" onchange="cambiarFiltroTareasPeon(this.value)">
+            <option value="todas">Todos (—)</option><option value="pendiente">Pendientes (—)</option>
+            <option value="iniciada">En curso (—)</option><option value="completada">Completadas (—)</option>
+          </select></label>
+      </section>
       <div id="peon-tareas-inline"></div>
       <div id="peon-home-accesos" style="margin-top:2rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:430px">
         <button id="btn-mantenimiento-peon" class="home-shortcut-card" onclick="showMantenimientoPeonModule()" disabled style="cursor:not-allowed;opacity:0.5;border:none">
@@ -4001,7 +3998,14 @@ async function renderPeonTareasInline(){
   if(selector)selector.value=filtroEstadoPeon;
   const visibles=todasMias.filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon);
   const total=document.getElementById('peon-tareas-total');
-  if(total)total.textContent='Total · '+(filtroEstadoPeon==='todas'?todasMias.length:visibles.length+' / '+todasMias.length);
+  const contar=estado=>todasMias.filter(t=>t.estado===estado).length;
+  const completadasTotal=contar('completada');
+  if(total)total.textContent=todasMias.length+' tarea'+(todasMias.length===1?'':'s')+' · '+completadasTotal+' completada'+(completadasTotal===1?'':'s');
+  if(selector){
+    const labels={todas:'Todos ('+todasMias.length+')',pendiente:'Pendientes ('+contar('pendiente')+')',
+      iniciada:'En curso ('+contar('iniciada')+')',completada:'Completadas ('+completadasTotal+')'};
+    for(const option of selector.options)option.textContent=labels[option.value];
+  }
   const { activas, completadas } = splitTareasPorEstado(todasMias);
   const activasOrdenadas = ordenarTareasPorHorario(activas);
   const completadasRev = ordenarTareasCompletadas(completadas.filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon));
