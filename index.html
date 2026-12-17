@@ -431,6 +431,28 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .peon-tarea-resumen,.peon-tarea-principal{background:#fff;border:1px solid #cbdcec;border-radius:10px;padding:14px 16px;box-sizing:border-box}
 .peon-tarea-principal{border-left:4px solid #1558a0;box-shadow:none}
 .peon-tarea-vacia{padding:24px 14px;text-align:center;background:#f7faff;border:1px solid #d6e2ee;border-radius:10px;color:#526b86;font-size:14px}
+
+/* Tarjetas del peón: presentación compacta alineada con las inspecciones QC. */
+.peon-qc-card{border:1px solid #d0dfec;border-radius:12px;background:#fff;box-shadow:0 2px 10px rgba(16,57,94,.07);min-width:0;overflow:hidden}
+.peon-qc-main{padding:13px 14px;display:flex;flex-direction:column;gap:10px}
+.peon-qc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.peon-qc-title{color:#1558a0;font-size:19px;line-height:1.2;font-weight:900;overflow-wrap:anywhere;min-width:0}
+.peon-qc-title i{font-size:18px}
+.peon-qc-badge{flex:none;font-size:11px;font-weight:800;border-radius:999px;padding:4px 8px;background:#fff8e1;color:#795300;border:1px solid #f1d899}
+.peon-qc-iniciada .peon-qc-badge{background:#e8f0fb;color:#1558a0;border-color:#b7cde6}
+.peon-qc-completada .peon-qc-badge{background:#e8f5e9;color:#1b5e20;border-color:#a5d6a7}
+.peon-qc-facts{display:flex;flex-wrap:wrap;gap:7px 20px}
+.peon-qc-main>span,.peon-qc-facts>span,.peon-qc-result>span{display:inline-flex;align-items:flex-start;gap:5px;font-size:12px;color:#486078;line-height:1.4;overflow-wrap:anywhere}
+.peon-qc-main span i{font-size:15px;color:#1558a0;flex:none}
+.peon-qc-description{font-size:13px;color:#1f3955;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.peon-qc-result{display:flex;flex-direction:column;gap:6px;border-top:1px solid #e0eaf3;padding-top:9px}
+.peon-qc-warning{font-size:12px;color:#795300;background:#fff8e1;border-radius:8px;padding:8px}
+.peon-qc-timer{font-size:22px;font-weight:800;color:#1558a0;text-align:center;font-variant-numeric:tabular-nums}
+.peon-qc-actions{display:flex;gap:8px;flex-wrap:wrap}
+.peon-qc-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 13px;background:#f4f9ff;border:1px solid #b2cce5;color:#1558a0;border-radius:8px;font-size:13px;font-weight:800;cursor:pointer}
+.peon-qc-actions .peon-qc-action{background:#1558a0;color:#fff;border-color:#1558a0}
+.peon-qc-actions button:focus-visible{outline:3px solid #9dc2e5;outline-offset:2px}
+@media(max-width:560px){.peon-qc-main{padding:11px 12px}.peon-qc-facts{flex-direction:column;gap:6px}.peon-qc-actions button{flex:1 1 auto}}
 </style>
 </head>
 <body>
@@ -3937,23 +3959,8 @@ function buildTareaCardPeonActiva(t){
       </div>
     </div>`;
 }
-function buildTareaCardPeonCompletada(t){
-  const escapar = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const subtitulo = escapar(invCallesLabelDeTarea(t)) || (t.turno ? escapar(t.turno) : '');
-  const duracionHTML = (t.horaInicioTs && t.horaFinTs)
-    ? `<span style="display:inline-flex;align-items:center;gap:4px">⏱ ${formatDuracionMant(t.horaFinTs-t.horaInicioTs)}</span>` : '';
-  const firmaHTML = t.firmante ? `<span style="display:inline-flex;align-items:center;gap:4px">✍️ ${escapar(t.firmante)}</span>`
-    : (t.firmaAplicador ? `<span style="display:inline-flex;align-items:center;gap:4px">✍️ ${escapar(t.firmaAplicador)}</span>` : '');
-  return `
-    <div style="border-radius:14px;padding:14px 16px;background:#fff;border:1.5px solid var(--verde-border);border-left:5px solid var(--verde)">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-        <div style="font-size:16px;font-weight:800;color:var(--text)">✓ ${escapar(t.titulo)}</div>
-        ${t.horario?`<span style="font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap">${escapar(t.horario)}</span>`:''}
-      </div>
-      ${subtitulo?`<div style="font-size:13px;font-weight:600;color:var(--muted);margin-top:2px">${subtitulo}</div>`:''}
-      ${(duracionHTML||firmaHTML) ? `<div style="display:flex;gap:14px;margin-top:8px;font-size:13px;font-weight:700;color:var(--verde)">${duracionHTML}${firmaHTML}</div>` : ''}
-    </div>`;
-}
+function buildTareaCardPeonCompletada(t){return buildTareaCardPeonQC(t);}
+
 let filtroEstadoPeon='todas', usuarioFiltroPeon=null;
 function cambiarFiltroTareasPeon(valor){
   filtroEstadoPeon=['todas','pendiente','iniciada','completada'].includes(valor)?valor:'todas';
@@ -3994,12 +4001,9 @@ async function renderPeonTareasInline(){
 
   // Dashboard Factorial: tarjeta actual grande, próximas difuminadas
   const tareaActualHTML = actual && (filtroEstadoPeon==='todas'||actual.estado===filtroEstadoPeon) ? buildTareaCardPeonFactorial(actual) : '';
-  const tarjasProximas = activasOrdenadas.slice(1).filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon).map(t => `
-    <div class="peon-tarea-resumen">
-      <div style="font-weight:800;color:var(--text);font-size:16px">${String(t.titulo||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
-      <div style="font-size:13px;color:#555">${String(t.fecha||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
-      <button type="button" data-tarea-id="${String(t.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" onclick="abrirTareaNotificada(this.dataset.tareaId)" style="margin-top:8px;padding:8px 14px;border:1px solid #1558a0;border-radius:8px;background:#eef4fb;color:#1558a0;font-weight:700;cursor:pointer">Ver ficha</button>
-    </div>`).join('');
+  const tarjasProximas = activasOrdenadas.slice(1)
+    .filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon)
+    .map(t=>buildTareaCardPeonQC(t)).join('');
 
   const completadasHTML = completadasRev.length ? `
     <div style="margin-top:24px">
@@ -4041,63 +4045,43 @@ async function renderPeonTareasInline(){
   }
 }
 
-function buildTareaCardPeonFactorial(t){
-  const escapar = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const subtitulo = escapar(invCallesLabelDeTarea(t));
-
-  // Colores según categoría
-  let colorBg = '#e8f0fb', colorBorde = '#1558a0', colorIcon = '#1558a0';
-  if(t.categoria==='fumigacion') {
-    colorBg = '#fdf0f0'; colorBorde = '#a32020'; colorIcon = '#a32020';
-  } else if(t.categoria==='trabajo') {
-    colorBg = '#f3e5f5'; colorBorde = '#7b5cf0'; colorIcon = '#7b5cf0';
-  }
-
-  const estadoColor = t.estado==='completada' ? '#2e7d32' : (t.estado==='iniciada' ? colorIcon : '#f57f17');
-  const estadoBg = t.estado==='completada' ? '#e8f5e9' : (t.estado==='iniciada' ? colorBg : '#fff8e1');
-
-  const icon = t.categoria==='fumigacion' ? '🧬' : (t.categoria==='trabajo' ? '🔧' : '💧');
-
-  return `<div class="peon-tarea-principal" style="border-left-color:${colorBorde};position:relative;overflow:hidden">
-    <div style="position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,${colorBorde},${colorIcon})"></div>
-
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px">
-      <div style="font-size:28px">${icon}</div>
-      <span style="font-size:11px;font-weight:700;padding:5px 12px;border-radius:20px;background:${estadoBg};color:${estadoColor};white-space:nowrap;">${estadoTareaLabel(t.estado)}</span>
+function buildTareaCardPeonQC(t,actual=false){
+  const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fumi=t.categoria==='fumigacion';
+  const icon=fumi?'ti-flask':t.categoria==='trabajo'?'ti-tool':'ti-droplet';
+  const estado=['pendiente','iniciada','completada'].includes(t.estado)?t.estado:'pendiente';
+  const hecho=estado==='completada', id=e(t.id);
+  const fact=(i,label,value)=>value?`<span><i class="ti ${i}" aria-hidden="true"></i><span>${label?`<b>${label}:</b> `:''}${e(value)}</span></span>`:'';
+  const accion=actual&&!hecho
+    ? estado==='pendiente'&&!t.conciliacionFito
+      ? `<button type="button" class="peon-qc-action" data-id="${id}" onclick="iniciarTarea(this.dataset.id)"><i class="ti ti-player-play"></i> Iniciar</button>`
+      : estado==='iniciada'
+        ? `<button type="button" class="peon-qc-action" data-id="${id}" onclick="${fumi?'showCompletarFumigacionDialog':'showCompletarTareaDialog'}(this.dataset.id)"><i class="ti ti-check"></i> Completar y firmar</button>`:''
+    : '';
+  return `<article class="peon-qc-card peon-qc-${estado}">
+    <div class="peon-qc-main">
+      <div class="peon-qc-head"><strong class="peon-qc-title"><i class="ti ${icon}" aria-hidden="true"></i> ${e(t.titulo)||'Tarea'}</strong>
+      <span class="peon-qc-badge">${e(estadoTareaLabel(estado))}</span></div>
+      ${fact('ti-map-pin','',invCallesLabelDeTarea(t)||t.turno)}
+      <div class="peon-qc-facts">
+        ${fact('ti-calendar','',t.fecha)}${fact('ti-clock','',t.horario)}
+        ${fact('ti-flask','Caldo inicial',t.caldoLabel)}
+      </div>
+      ${t.descripcion?`<div class="peon-qc-description">${e(t.descripcion)}</div>`:''}
+      ${t.conciliacionFito?'<div class="peon-qc-warning">Tarea en conciliación · avisa al técnico.</div>':''}
+      ${hecho?`<div class="peon-qc-result">${fumi
+        ?`${fact('ti-flask','Caldo sobrante',t.caldoSobrante??'—')}${fact('ti-pencil','Preparó',t.firmaPreparador||'—')}${fact('ti-pencil','Aplicó',t.firmaAplicador||t.firmante||'—')}`
+        :`${fact('ti-clock','Hora inicio',t.horaInicio||'—')}${fact('ti-clock','Hora fin',t.horaFin||'—')}${fact('ti-pencil','Firma',t.firmante||t.firmaAplicador||'—')}`}
+        ${t.horaInicioTs&&t.horaFinTs?fact('ti-clock','Duración',formatDuracionMant(t.horaFinTs-t.horaInicioTs)):''}</div>`:''}
+      ${actual&&estado==='iniciada'&&fumi?`<div class="peon-qc-timer" id="fumig-timer-${id}">00:00</div>`:''}
+      ${accion||(!hecho)?`<div class="peon-qc-actions">
+        ${fumi&&estado==='pendiente'&&!t.conciliacionFito?`<button type="button" data-id="${id}" onclick="imprimirHojaFumigacionTarea(this.dataset.id)"><i class="ti ti-file-text"></i> Ver hoja</button>`:''}
+        ${accion||(!hecho?`<button type="button" data-id="${id}" onclick="abrirTareaNotificada(this.dataset.id)"><i class="ti ti-file-text"></i> Ver ficha</button>`:'')}
+      </div>`:''}
     </div>
-
-    <div style="font-size:18px;font-weight:800;color:#000;margin-bottom:6px;line-height:1.3">${escapar(t.titulo)}${t.fecha?' — '+escapar(t.fecha):''}</div>
-
-    ${subtitulo ? `<div style="font-size:14px;font-weight:600;color:#555;margin-bottom:12px">${subtitulo}</div>` : ''}
-
-    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-      ${t.caldoLabel ? `<div style="font-size:12px;color:#666"><b>Caldo:</b> ${escapar(t.caldoLabel)}</div>` : ''}
-      ${t.horario ? `<div style="font-size:13px;font-weight:800;color:${colorIcon};background:${colorBg};padding:6px 10px;border-radius:8px;display:inline-block;width:fit-content">${escapar(t.horario)}</div>` : ''}
-    </div>
-
-    ${t.estado==='iniciada' && t.categoria==='fumigacion' ? `<div style="margin-bottom:12px;font-size:28px;font-weight:800;color:#1558a0;text-align:center;letter-spacing:.05em" id="fumig-timer-${t.id}">00:00</div>` : ''}
-
-    ${t.estado==='completada' ? `<div style="margin-bottom:12px;font-size:12px;color:#666;background:#f5f5f5;padding:10px;border-radius:8px;line-height:1.6">
-      ${t.categoria==='fumigacion' ? `
-        <div><b>Caldo sobrante:</b> ${escapar(t.caldoSobrante)}</div>
-        <div><b>Preparó:</b> ${escapar(t.firmaPreparador)}</div>
-        <div><b>Aplicó:</b> ${escapar(t.firmaAplicador)}</div>
-      ` : `
-        <div><b>Hora inicio:</b> ${escapar(t.horaInicio||'—')}</div>
-        <div><b>Hora fin:</b> ${escapar(t.horaFin||'—')}</div>
-        <div><b>Firma:</b> ${escapar(t.firmante||'—')}</div>
-      `}
-    </div>` : ''}
-
-    <div style="display:flex;gap:10px;font-size:0">
-      ${t.estado==='pendiente'&&!t.conciliacionFito ? `
-        ${t.categoria==='fumigacion' ? `<button onclick="imprimirHojaFumigacionTarea('${t.id}')" title="Ver/imprimir la hoja" style="flex:1;padding:12px;font-size:13px;font-weight:800;background:#f2f4f0;color:${colorIcon};border:1.5px solid ${colorBorde};border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><i class="ti ti-printer" style="font-size:14px"></i> Hoja</button>` : ''}
-        <button onclick="iniciarTarea('${t.id}')" style="flex:1;padding:12px;font-size:13px;font-weight:800;background:${colorBorde};color:#fff;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><i class="ti ti-play" style="font-size:14px"></i> Iniciar</button>
-      ` : ''}
-      ${t.estado==='iniciada' ? `<button onclick="showCompletarTareaDialog('${t.id}')" style="flex:1;padding:12px;font-size:13px;font-weight:800;background:#2e7d32;color:#fff;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><i class="ti ti-check" style="font-size:14px"></i> Completar</button>` : ''}
-    </div>
-  </div>`;
+  </article>`;
 }
+function buildTareaCardPeonFactorial(t){return buildTareaCardPeonQC(t,true);}
 
 async function cambiarEjecucionPistolaVinculada(id,accion,firmas){
   if(currentUserRole!=='PEON'||!currentUser){showToast('Solo el peón asignado puede ejecutar Pistola.');return false;}
