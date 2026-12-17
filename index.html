@@ -478,6 +478,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 
 .regante-tareas-lista{display:flex;flex-direction:column;gap:12px}
 .regante-especificos-contenido{width:min(760px,100%);margin:0 auto}
+.riego-accion-regante{background:#1558a0;color:white;border:0;border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer}.riego-accion-regante:disabled{opacity:.6;cursor:wait}
 .regante-tareas-tabs{display:flex;gap:6px;padding:0 0 10px}
 .regante-tareas-tabs button{flex:1;min-width:0;border:1px solid #aac4df;border-radius:8px;background:#fff;color:#1558a0;font-weight:700;font-size:14px;padding:10px 4px;cursor:pointer}
 .regante-tareas-tabs button[aria-pressed=true]{background:#1558a0;color:#fff;border-color:#1558a0}
@@ -3414,40 +3415,59 @@ function renderTareaSalaBloque(salaLabel, activasSala, completadasSala){
 let filtroEstadoRegante='todas',usuarioFiltroRegante=null;
 let tipoVistaRegante='tareas', filtroIndiceRegante='todos', indiceReganteCarga=0, indiceReganteError=false;
 let diaRiegosRegante=0,filtroRiegosRegante='todos';
+function claveEjecucionRiego(texto,horario){
+  return Array.from(new TextEncoder().encode(JSON.stringify([texto,horario])),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function estadoGrupoRiego(celda,texto,horario,tipos){
+  const r=celda.tareasRegante?.[claveEjecucionRiego(texto,horario)];
+  if(r&&r.texto===texto)return {estado:r.estado,registro:r};
+  return {estado:tipos.every(t=>celda[t])?'completada':'pendiente',registro:null};
+}
+function callesEnRangosRiego(calles){
+  const nums=[...new Set(calles)].sort((a,b)=>a-b), grupos=[];
+  for(const n of nums){
+    const g=grupos[grupos.length-1];
+    if(g&&n===g[1]+1)g[1]=n;else grupos.push([n,n]);
+  }
+  return grupos.map(([a,b])=>a===b?String(a):a+'–'+b).join(' · ');
+}
 function recolectarRiegosReganteDia(dia,salas){
   const filas=new Map();
   for(const invId of riegoInvIdsDeSalas(salas)){
     const layout=INV_LAYOUT[invId];
     if(!layout)continue;
     for(const br of detectBrackets(invId,dia,[...layout.row1,...layout.row2])){
-      const entradas=parsearAguaAbonoDeTexto(br.text);
-      const porHorario=new Map();
-      for(const entrada of entradas){
+      const grupos=new Map();
+      for(const entrada of parsearAguaAbonoDeTexto(br.text)){
         const horario=entrada.horario||'';
-        if(!porHorario.has(horario))porHorario.set(horario,[]);
-        porHorario.get(horario).push(entrada);
+        if(!grupos.has(horario))grupos.set(horario,[]);
+        grupos.get(horario).push(entrada);
       }
-      const marcas=estadoEjecutadoRiego(invId,dia,br.calles.join(','));
-      for(const [horario,grupo] of porHorario){
+      const callesKey=br.calles.join(','), celda=estadoEjecutadoRiego(invId,dia,callesKey);
+      for(const [horario,grupo] of grupos){
         const tipos=[...new Set(grupo.map(e=>e.tipo))];
-        const estado=tipos.every(t=>marcas[t])?'ejecutado':tipos.some(t=>marcas[t])?'parcial':'pendiente';
+        const estado=estadoGrupoRiego(celda,br.text,horario,tipos).estado;
         const clave=JSON.stringify([invId,horario,grupo,estado]);
-        if(!filas.has(clave))filas.set(clave,{invId,horario,entradas:grupo,estado,calles:[]});
-        filas.get(clave).calles.push(...br.calles);
+        if(!filas.has(clave))filas.set(clave,{invId,dia,horario,entradas:grupo,estado,calles:[],tramos:[]});
+        const f=filas.get(clave);
+        f.calles.push(...br.calles);
+        f.tramos.push({inv:invId,callesKey,texto:br.text});
       }
     }
   }
-  return [...filas.values()].sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario)||String(a.invId).localeCompare(String(b.invId), 'es',{numeric:true}));
+  return [...filas.values()].sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario)||String(a.invId).localeCompare(String(b.invId),'es',{numeric:true}));
 }
+let filasRiegoReganteActuales=[],operacionRiegoRegante=false;
 function renderRiegosRegante(){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const salas={REGANTE1:['sala1'],REGANTE2:['sala2'],REGANTE3:['sala3','sala4','sala5']}[currentUser]||[];
   const dia=riegoDiaDeHoy()+diaRiegosRegante;
   const filas=recolectarRiegosReganteDia(dia,salas);
-  const etiquetas={pendiente:'Pendiente',parcial:'Parcial',ejecutado:'Ejecutado'};
-  const visibles=filas.filter(f=>filtroRiegosRegante==='todos'||f.estado===filtroRiegosRegante);
+  const etiquetas={pendiente:'Pendiente',iniciada:'En curso',completada:'Completada'};
+  filasRiegoReganteActuales=filas;
+  const visibles=filas.map((f,i)=>({f,i})).filter(({f})=>filtroRiegosRegante==='todos'||f.estado===filtroRiegosRegante);
   return `<section class="peon-qc-panel qc-work-panel">
-    <div class="qc-work-counter">${filas.length} riegos · ${filas.filter(f=>f.estado==='ejecutado').length} ejecutados</div>
+    <div class="qc-work-counter">${filas.length} riegos · ${filas.filter(f=>f.estado==='completada').length} completados</div>
     <label class="qc-list-state"><span>Estado</span><select class="qc-list-select" onchange="filtrarRiegosRegante(this.value)">
       ${[['todos','Todos'],...Object.entries(etiquetas)].map(([v,n])=>`<option value="${v}" ${filtroRiegosRegante===v?'selected':''}>${n} (${v==='todos'?filas.length:filas.filter(f=>f.estado===v).length})</option>`).join('')}
     </select></label></section>
@@ -3455,12 +3475,76 @@ function renderRiegosRegante(){
       ${['Hoy','Mañana'].map((n,i)=>`<button type="button" aria-pressed="${diaRiegosRegante===i}" onclick="seleccionarDiaRiegosRegante(${i})">${n}</button>`).join('')}
     </nav>
     <div class="regante-tareas-lista" style="margin-top:10px">
-    ${visibles.map(f=>`<article class="ia-card">
+    ${visibles.map(({f,i})=>`<article class="ia-card">
       <div class="ia-head"><strong><i class="ti ti-droplet" aria-hidden="true"></i> INV ${e(f.invId)}</strong><span class="ia-badge">${etiquetas[f.estado]}</span></div>
       <div class="ia-hora">${e(riegoDiaLabelCorto(dia))} · ${e(f.horario||'Sin horario')}</div>
-      <div>Calles: ${e([...new Set(f.calles)].sort((a,b)=>a-b).join(', '))}</div>
+      <div>Calles ${e(callesEnRangosRiego(f.calles))}</div>
       ${f.entradas.map(x=>`<div class="ia-texto"><strong>${x.tipo==='agua'?'Agua':'Abono'}</strong> · ${e([x.tiempo,x.tipo==='agua'?(x.sal?'SAL':''):x.producto,x.fito].filter(Boolean).join(' '))}</div>`).join('')}
+      <div style="display:flex;justify-content:flex-end">
+        ${f.estado==='pendiente'?`<button type="button" class="riego-accion-regante" onclick="accionRiegoRegante(${i},'iniciar')">Iniciar</button>`:
+        f.estado==='iniciada'?`<button type="button" class="riego-accion-regante" onclick="abrirFirmaRiegoRegante(${i})">Completar y firmar</button>`:''}
+      </div>
     </article>`).join('')||'<div class="peon-tarea-vacia">No hay riegos en este estado.</div>'}</div>`;
+}
+function abrirFirmaRiegoRegante(i){
+  const f=filasRiegoReganteActuales[i];
+  if(!f||f.estado!=='iniciada'||currentUserRole!=='REGANTE')return;
+  const overlay=getOrCreateOverlay('firma-riego-regante-overlay');
+  overlay.innerHTML=`<form id="firma-riego-regante-form" style="background:white;border-radius:12px;width:min(420px,100%);overflow:hidden">
+    <header class="control-ui-header"><strong>Completar y firmar riego</strong></header>
+    <div style="padding:16px;display:grid;gap:12px">
+      <label>Nombre para firmar<input name="firma" required maxlength="120" autocomplete="name" style="display:block;width:100%;padding:10px;box-sizing:border-box"></label>
+      <button type="submit" class="riego-accion-regante">Confirmar firma</button>
+      <button type="button" onclick="document.getElementById('firma-riego-regante-overlay').style.display='none'">Cancelar</button>
+    </div></form>`;
+  overlay.style.display='flex';
+  overlay.querySelector('form').onsubmit=async ev=>{
+    ev.preventDefault();
+    const firma=ev.currentTarget.elements.firma.value.trim();
+    if(!firma)return;
+    const ok=await guardarAccionRiegoRegante(f,'completar',firma);
+    if(ok)overlay.style.display='none';
+  };
+}
+async function accionRiegoRegante(i,accion){
+  const f=filasRiegoReganteActuales[i];
+  if(f)await guardarAccionRiegoRegante(f,accion,'');
+}
+async function guardarAccionRiegoRegante(f,accion,firma){
+  if(operacionRiegoRegante||currentUserRole!=='REGANTE')return false;
+  operacionRiegoRegante=true;
+  const form=document.getElementById('firma-riego-regante-form');
+  const submit=form?.querySelector('[type=submit]');
+  if(submit)submit.disabled=true;
+  try{
+    if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)throw Error('Sesión no válida. Vuelve a iniciar sesión.');
+    const res=await appFetch('/api/admin-qc-dashboard?modo=riego-write',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+      body:JSON.stringify({accion,dia:f.dia,horario:f.horario,tramos:f.tramos,firma})});
+    const body=await res.json();
+    if(!res.ok||!body.ok){
+      if(res.status===409)throw Error('El riego o su estado ha cambiado. Revisa la ficha actualizada.');
+      throw Error('No se confirmó el guardado. Comprueba el estado antes de reintentar.');
+    }
+    for(const r of body.registros||[]){
+      riegoEjecutadoData[r.inv]??={};riegoEjecutadoData[r.inv][f.dia]??={};
+      const celda=riegoEjecutadoData[r.inv][f.dia][r.callesKey]??={};
+      const key=claveEjecucionRiego(r.registro.texto,r.registro.horario);
+      celda.tareasRegante??={};celda.tareasRegante[key]=r.registro;
+    }
+    showToast(accion==='iniciar'?'Riego iniciado':'Riego completado y firmado');
+    return true;
+  }catch(err){
+    showToast(err.message||'No se confirmó el guardado.');
+    await loadRiegoEjecutadoData();
+    await loadRiegoInvData(f.invId,true);
+    return false;
+  }finally{
+    operacionRiegoRegante=false;
+    if(submit)submit.disabled=false;
+    const overlay=document.getElementById('tareas-overlay');
+    if(overlay?.style.display==='flex'&&currentUserRole==='REGANTE'&&tipoVistaRegante==='riegos')renderTareasReganteHomogeneas(overlay);
+  }
 }
 function filtrarRiegosRegante(valor){
   filtroRiegosRegante=['todos','pendiente','parcial','ejecutado'].includes(valor)?valor:'todos';
@@ -20087,8 +20171,22 @@ let riegoEjecutadoData = {};
 async function loadRiegoEjecutadoData(){
   try{ const r = await window.storage.get(RIEGO_EJECUTADO_KEY); if(r) riegoEjecutadoData = JSON.parse(r.value); }catch(e){}
 }
-function estadoEjecutadoRiego(invId, dia, callesKey){
-  return (((riegoEjecutadoData[invId]||{})[dia]||{})[callesKey]) || {};
+function estadoEjecutadoRiego(invId,dia,callesKey){
+  const celda=riegoEjecutadoData[invId]?.[dia]?.[callesKey]||{};
+  if(!celda.tareasRegante)return celda;
+  const texto=getRiego(invId,dia,callesKey.split(',')[0]);
+  const grupos=new Map();
+  for(const x of parsearAguaAbonoDeTexto(texto)){
+    const h=x.horario||'';
+    if(!grupos.has(h))grupos.set(h,new Set());
+    grupos.get(h).add(x.tipo);
+  }
+  const resultado={...celda};
+  for(const tipo of ['agua','abono']){
+    const relacionados=[...grupos].filter(([,tipos])=>tipos.has(tipo));
+    if(relacionados.length)resultado[tipo]=relacionados.every(([h,tipos])=>estadoGrupoRiego(celda,texto,h,[...tipos]).estado==='completada');
+  }
+  return resultado;
 }
 // ════════════════════════════════════════════════════════════════
 // PROPUESTA INMINENTE — un invernadero marcado con "?" (planta aún sin
