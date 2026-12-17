@@ -514,6 +514,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 #tareas-overlay .op-seccion-cab h3{font-size:15px}
 #tareas-overlay .op-toolbar{gap:8px;margin-bottom:12px}
 </style>
+<style>
+/* Casillas de prioridad en formularios de tareas y mantenimiento */
+#nt-prioridad,#et-prioridad,#nm-prioridad{
+ width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;
+ flex:0 0 16px;box-sizing:border-box;margin:0;padding:0;accent-color:#1558a0;cursor:pointer
+}
+.op-nt-footer label:has(#nt-prioridad),.op-nt-footer label:has(#et-prioridad),.mant-check:has(#nm-prioridad){
+ display:inline-flex;align-items:center;gap:7px;min-height:30px;font-size:13px;font-weight:600;cursor:pointer
+}
+</style>
 </head>
 <body>
 
