@@ -533,6 +533,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .tareas-seccion-nav.control-ui-nav{margin:10px 12px 0;padding:8px;background:#fff;border:1px solid #c8d9ec;border-radius:12px;box-shadow:0 1px 5px rgba(14,68,123,.07);min-height:0}
 .tareas-seccion-nav .control-ui-select{min-height:48px;border-radius:9px;font-size:16px;background:#fff}
 </style>
+<style>
+.tareas-fecha-nav{display:flex;align-items:center;gap:8px;flex-shrink:0;margin:8px 12px 0;padding:7px;background:#e8f0fb;border:1px solid #c8d9ec;border-radius:10px}
+.tareas-fecha-flecha{width:42px;height:40px;border:0;border-radius:8px;background:#1558a0;color:white;font-size:27px;font-weight:700;line-height:1;cursor:pointer;flex-shrink:0}
+.tareas-fecha-centro{position:relative;flex:1;min-width:0;text-align:center;color:#1558a0;font-size:15px;font-weight:800;cursor:pointer;padding:8px 2px}
+.tareas-fecha-centro input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0}
+.tareas-fecha-centro:focus-within{outline:2px solid #4d90d0;border-radius:6px}
+.tareas-fecha-todos{border:1px solid #b7cde3;border-radius:7px;background:#fff;color:#1558a0;font-weight:700;padding:8px;cursor:pointer}
+</style>
 </head>
 <body>
 
@@ -2975,9 +2983,14 @@ function resetFiltrosTareasGestorSinRender(){
  tareasGestorFiltros={estado:'todas',origen:'todos',sala:'todas',asignado:'todos',fecha:'',busqueda:''};
  tareasGestorFiltrosAbiertos=false;
 }
+function fechaTareasEtiqueta(iso){
+ const d=new Date(iso+'T12:00:00');
+ return Number.isNaN(d.getTime())?iso:new Intl.DateTimeFormat('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(d).replace(/\./g,'');
+}
 function cambiarFechaTareasGestor(n){
- const d=new Date((tareasGestorFiltros.fecha||fechaLocalISO(new Date()))+'T00:00:00');
- d.setDate(d.getDate()+n);cambiarFiltroTareasGestor('fecha',fechaLocalISO(d));
+ const actual=tareasGestorFiltros.fecha;
+ const d=new Date((actual||fechaLocalISO(new Date()))+'T12:00:00');
+ d.setDate(d.getDate()+(actual?n:n<0?-1:0));cambiarFiltroTareasGestor('fecha',fechaLocalISO(d));
 }
 function cambiarBusquedaTareasGestor(el){
  if(!confirmarDescartarSeleccionFiltros()){el.value=tareasGestorFiltros.busqueda||'';return;}
@@ -3281,8 +3294,7 @@ function renderTareasGestorFullScreen(overlay){
     ${select('estado',[['todas','Todos los estados'],['pendiente','Pendientes'],['iniciada','En curso'],['completada','Completadas']])}</label>
    <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:#335b7e">Responsable
     ${select('asignado',personal)}</label>
-   <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:#335b7e">Fecha
-    <input type="date" aria-label="Fecha de tareas" value="${f.fecha}" onchange="cambiarFiltroTareasGestor('fecha',this.value)"></label>
+
    ${filtrosActivos?'<button type="button" class="op-btn" onclick="resetFiltrosTareasGestor()"><i class="ti ti-x"></i> Limpiar filtros</button>':''}
  </div>`;
  const action=(fn,icon,label)=>`<button type="button" class="op-btn" onclick="${fn}()"><i class="ti ${icon}"></i> ${label}</button>`;
@@ -3336,6 +3348,15 @@ function renderTareasGestorFullScreen(overlay){
      </select>
     </label>
    </nav>
+   ${vista==='operativas'?`<section class="tareas-fecha-nav" aria-label="Fecha de tareas">
+     <button type="button" class="tareas-fecha-flecha" aria-label="Día anterior" onclick="cambiarFechaTareasGestor(-1)">‹</button>
+     <label class="tareas-fecha-centro">
+       <span>${f.fecha?fechaTareasEtiqueta(f.fecha):'Todas las fechas'}</span>
+       <input type="date" aria-label="Elegir fecha de tareas" value="${f.fecha}" onclick="if(this.showPicker)try{this.showPicker()}catch(e){}" onchange="cambiarFiltroTareasGestor('fecha',this.value)">
+     </label>
+     <button type="button" class="tareas-fecha-flecha" aria-label="Día siguiente" onclick="cambiarFechaTareasGestor(1)">›</button>
+     ${f.fecha?'<button type="button" class="tareas-fecha-todos" onclick="cambiarFiltroTareasGestor(\'fecha\',\'\')">Todas</button>':''}
+   </section>`:''}
    ${avisoRiegoPendiente}
    ${filtroHTML}
    <div id="tareas-gestor-content-wrap" style="flex:1;overflow-y:auto;padding:8px 10px">
