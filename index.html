@@ -1169,15 +1169,8 @@ function applyRoleHomeUI(){
           </select></label>
       </section>
       <div id="peon-tareas-inline"></div>
-      <div id="peon-home-accesos" style="margin-top:2rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:430px">
-        <button id="btn-mantenimiento-peon" class="home-shortcut-card" onclick="showMantenimientoPeonModule()" disabled style="cursor:not-allowed;opacity:0.5;border:none">
-          <i class="ti ti-tools" style="font-size:18px"></i><span>Mantenimiento de parcelas</span>
-        </button>
-      </div>
-      <div id="mantenimiento-msg" style="padding:14px 20px;font-size:13px;color:#a35d00;display:none">⏳ Completa todas tus tareas primero</div>`;
-    aplicarTarjetasCuadradasHome(document.getElementById('peon-home-accesos'));
+`;
     renderPeonTareasInline();
-    verificarMantenimientoDisponible();
     return;
   }
 
@@ -2237,22 +2230,6 @@ async function showTareasModule(){
       <button type="button" onclick="document.getElementById('tareas-overlay').style.display='none'" style="padding:10px 16px;margin-left:8px;background:#eef4fb;color:#1558a0;border:0;border-radius:7px;cursor:pointer">Cerrar</button>
     </div>`;
   }
-}
-function showMantenimientoPeonModule(){
-  loadMantenimientoData().then(()=>{
-    const overlay = getOrCreateOverlay('mant-peon-overlay');
-    overlay.innerHTML = `
-      <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:var(--bg);display:flex;flex-direction:column;border-radius:12px;overflow:hidden">
-        <div style="padding:1.5rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
-          <h2 style="font-size:20px;font-weight:800;color:var(--text);margin:0">Mantenimiento de Parcelas</h2>
-          <button onclick="document.getElementById('mant-peon-overlay').style.display='none'" style="padding:6px 10px;font-size:16px;background:#1558a0;border:1px solid #1558a0;border-radius:7px;color:#fff;cursor:pointer">✕</button>
-        </div>
-        <div style="flex:1;overflow-y:auto;padding:1.5rem">
-          ${renderMantenimientoColgandoHTML()}
-        </div>
-      </div>`;
-    overlay.style.display='flex';
-  });
 }
 // A petición de Paula (patrón de asignación en lote tipo CRM de tickets):
 // en la tabla de Pendientes por sala se puede marcar varias tareas a la vez
@@ -4016,11 +3993,6 @@ async function renderPeonTareasInline(){
   if(actual) peonVistaMantenimiento = false;
   if(!actual && peonVistaMantenimiento) await loadMantenimientoData();
 
-  if(todasMias.length === 0){
-    container.innerHTML = `<div style="text-align:center;padding:3rem 1.25rem;background:#fff;border-radius:20px;border:1.5px solid var(--border)"><div style="font-size:40px;margin-bottom:8px">📭</div><div style="font-size:16px;color:var(--muted);font-style:italic">No tienes tareas asignadas.</div></div>`;
-    return;
-  }
-
   // Dashboard Factorial: tarjeta actual grande, próximas difuminadas
   const tareaActualHTML = actual && (filtroEstadoPeon==='todas'||actual.estado===filtroEstadoPeon) ? buildTareaCardPeonFactorial(actual) : '';
   const tarjasProximas = activasOrdenadas.slice(1).filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon).map(t => `
@@ -4067,27 +4039,6 @@ async function renderPeonTareasInline(){
   } else if(fumigacionTimerInterval){
     clearInterval(fumigacionTimerInterval);
     fumigacionTimerInterval = null;
-  }
-}
-
-function verificarMantenimientoDisponible(){
-  if(currentUserRole !== 'PEON') return;
-  const btn = document.getElementById('btn-mantenimiento-peon');
-  const msg = document.getElementById('mantenimiento-msg');
-  if(!btn || !msg) return;
-
-  const tareasActivas = tareasData.filter(t => t.asignadoA === currentUser && t.estado !== 'completada' && !esTareaArchivada(t));
-
-  if(tareasActivas.length === 0){
-    btn.disabled = false;
-    btn.style.cursor = 'pointer';
-    btn.style.opacity = '1';
-    msg.style.display = 'none';
-  } else {
-    btn.disabled = true;
-    btn.style.cursor = 'not-allowed';
-    btn.style.opacity = '0.5';
-    msg.style.display = 'block';
   }
 }
 
