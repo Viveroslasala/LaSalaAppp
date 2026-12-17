@@ -119,7 +119,7 @@ td:last-child{text-align:right}
 #form-user[readonly]{background:#f4f7f4;color:#536a58}
 
 /* Identidad La Sala 29/10/2026: monograma LS + hojas */
-.brand-mark{background:transparent;overflow:hidden;border-radius:10px;letter-spacing:normal}
+.brand-mark{background:transparent;overflow:hidden;border-radius:50%;letter-spacing:normal}
 .brand-mark img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
 
 /* Usuarios: interfaz compacta y coherente con el azul ViguerAPP */
