@@ -2388,18 +2388,6 @@ function toggleSeleccionTarea(id, checked){
   if(checked) tareasSeleccionadas.add(id); else tareasSeleccionadas.delete(id);
   actualizarBotonAsignarLote();
 }
-function toggleSeleccionarTodasVisibles(checked){
-  document.querySelectorAll('.tarea-select-chk').forEach(chk=>{
-    chk.checked = checked;
-    if(checked) tareasSeleccionadas.add(chk.value); else tareasSeleccionadas.delete(chk.value);
-  });
-  actualizarBotonAsignarLote();
-}
-
-// Asigna TODAS las tareas marcadas a una sola persona de golpe, en vez de
-// editarlas una a una — un único guardado, y como se deja visto:false en
-// cada una que cambia de verdad de dueño, esa persona recibe un solo aviso
-// agrupado ("N tareas nuevas") la próxima vez que entre, no uno por tarea.
 function tareaSeleccionableEnLote(t){
  return !!t&&tareaPuedeReasignarseEnOperativas(t);
 }
@@ -2414,8 +2402,7 @@ function actualizarBotonAsignarLote(){
  select.replaceChildren(new Option('Elegir persona',''),...usuarios.map(u=>new Option(nombreLegibleUsuario(u),u)));
  if(usuarios.includes(anteriores))select.value=anteriores;
  if(btn){btn.disabled=!tareasSeleccionadas.size||!select.value;btn.style.opacity=btn.disabled?'.5':'1';}
- const all=document.getElementById('tarea-select-all');
- if(all){const checks=[...document.querySelectorAll('#tareas-overlay .tarea-select-chk')];all.checked=!!checks.length&&checks.every(c=>c.checked);all.indeterminate=checks.some(c=>c.checked)&&!all.checked;}
+
 }
 async function asignarTareasEnLote(){
  if(!esGestorAsignacionTareas())return;
@@ -2504,7 +2491,7 @@ function buildTareaGestorRow(t, conSeleccion){
 function tareaTableHead(conSeleccion){
   return conSeleccion ? `
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px;padding-left:2px">
-      <input type="checkbox" id="tarea-select-all" onchange="toggleSeleccionarTodasVisibles(this.checked)" title="Seleccionar todas" style="width:15px;height:15px;cursor:pointer">
+      <input type="checkbox" id="tarea-select-all" disabled title="Seleccionar todas" style="width:15px;height:15px;cursor:pointer">
       <label for="tarea-select-all" style="font-size:11px;font-weight:700;color:var(--muted);cursor:pointer">Seleccionar todas</label>
     </div>` : '';
 }
@@ -3302,7 +3289,7 @@ function renderTareasGestorFullScreen(overlay){
    ${['ADMIN','TECNICO'].includes(currentUserRole)?action('revisarCoberturaRiego','ti-map-check','Revisar cobertura Riego'):''}
  </div><div id="nueva-tarea-form-wrap"></div>`:'';
  const batch=esGestorAsignacionTareas()&&vista==='operativas'&&active.some(t=>tareaSeleccionableEnLote(t))?`<div class="op-batch">
-   <label style="display:flex;align-items:center;gap:6px"><input id="tarea-select-all" type="checkbox" style="width:16px;height:16px;min-height:0;margin:0" onchange="toggleSeleccionarTodasVisibles(this.checked)"> Marcar visibles</label><span style="font-weight:700;color:#1558a0">Asignar marcadas</span>
+   <span style="font-weight:700;color:#1558a0">Asignar marcadas</span>
    <select id="lote-asignado-select" aria-label="Operario destino" onchange="actualizarBotonAsignarLote()"><option value="">Elegir usuario</option>${usuariosAsignablesOperativas('manual').map(u=>`<option value="${u}">${u}</option>`).join('')}</select>
    <button type="button" id="btn-asignar-lote" class="op-btn" onclick="asignarTareasEnLote()" disabled>Asignar (<span id="lote-contador">0</span>)</button>
  </div>`:'';
