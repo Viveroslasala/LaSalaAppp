@@ -3271,7 +3271,7 @@ function renderTareasGestorFullScreen(overlay){
    <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:#335b7e">Estado
     ${select('estado',[['todas','Todos los estados'],['pendiente','Pendientes'],['iniciada','En curso'],['completada','Completadas']])}</label>
    <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:#335b7e">Responsable
-    ${select('asignado',[['todos','Todos'],['sin_asignar','Sin asignar']])}</label>
+    ${select('asignado',personal)}</label>
    <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:#335b7e">Fecha
     <input type="date" aria-label="Fecha de tareas" value="${f.fecha}" onchange="cambiarFiltroTareasGestor('fecha',this.value)"></label>
    ${filtrosActivos?'<button type="button" class="op-btn" onclick="resetFiltrosTareasGestor()"><i class="ti ti-x"></i> Limpiar filtros</button>':''}
