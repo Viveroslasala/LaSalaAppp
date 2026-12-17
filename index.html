@@ -3040,6 +3040,52 @@ async function descargarRespaldoTareas(){
    setTimeout(()=>URL.revokeObjectURL(url),1000);
  }catch(e){showToast('No se ha generado el respaldo: '+e.message);}
 }
+// Revisión de cobertura: solo tareas pendientes futuras con una orden de Riego inequívoca.
+async function revisarCoberturaRiego(){
+  if(!['ADMIN','TECNICO'].includes(currentUserRole))return;
+  try{
+    if(riegoDirtyCells.size||leerRiegoOffline().length)throw Error('Guarda o descarta primero los cambios pendientes de Riego.');
+    await loadTareasData(true);
+    const hoy=fechaLocalISO(new Date());
+    const candidatas=tareasData.filter(t=>t.categoria==='riego'&&t.estado==='pendiente'&&
+      !esTareaArchivada(t)&&t.fechaISO>=hoy&&INV_LAYOUT[t.inv]);
+    if(!candidatas.length){showToast('No hay tareas futuras de Riego pendientes.');return;}
+    const invs=[...new Set(candidatas.map(t=>t.inv))];
+    if(!await loadRiegoInvsData(invs,true))throw Error('No se pudo leer Riego completo.');
+    const propuestas=[];
+    for(const t of candidatas){
+      const [y,m,d]=t.fechaISO.split('-');
+      const dia=fechaExtensionADiaRiego(d+'/'+m+'/'+y);
+      if(dia===null)continue;
+      const matches=planTareasRiegoParaDias(t.inv,[dia]).filter(p=>claveTareaPlanRiego(p)===claveTareaPlanRiego(t));
+      if(matches.length===1&&matches[0].calles&&matches[0].calles!==t.calles)
+        propuestas.push({id:t.id,antes:JSON.stringify(t),calles:matches[0].calles,etiqueta:'INV '+t.inv+' · '+t.fechaISO+' · '+t.titulo+'\n'+t.calles+' → '+matches[0].calles});
+    }
+    if(!propuestas.length){showToast('No hay diferencias verificables en tareas futuras pendientes.');return;}
+    const resumen=propuestas.map(p=>p.etiqueta).join('\n\n');
+    if(!confirm('Corregir únicamente la cobertura de estas '+propuestas.length+' tareas pendientes desde Riego?\n\n'+resumen+'\n\nSe conservan responsables e historial.'))return;
+    if(!await loadRiegoInvsData(invs,true))throw Error('No se pudo confirmar Riego.');
+    for(const p of propuestas){
+      const t=candidatas.find(t=>t.id===p.id);
+      const [y,m,d]=t.fechaISO.split('-'),dia=fechaExtensionADiaRiego(d+'/'+m+'/'+y);
+      const matches=planTareasRiegoParaDias(t.inv,[dia]).filter(q=>claveTareaPlanRiego(q)===claveTareaPlanRiego(t));
+      if(matches.length!==1||matches[0].calles!==p.calles)throw Error('Riego ha cambiado. Repite la revisión.');
+    }
+    const mapa=new Map(propuestas.map(p=>[p.id,p]));
+    const tx=await actualizarStorageJsonConEtag(TAREAS_KEY,[],fresh=>{
+      if(!Array.isArray(fresh))throw Error('Formato de tareas inválido.');
+      for(const p of propuestas){
+        const t=fresh.find(t=>t.id===p.id);
+        if(!t||JSON.stringify(t)!==p.antes)throw Error('Una tarea ha cambiado. Repite la revisión.');
+      }
+      return fresh.map(t=>mapa.has(t.id)?{...t,calles:mapa.get(t.id).calles,visto:false}:t);
+    });
+    if(!tx.ok)throw Error('No se confirmó la corrección.');
+    tareasData=tx.value;tareasDataCargadaEn=Date.now();refreshTareasViews();
+    showToast('✓ Cobertura corregida en '+propuestas.length+' tareas.');
+  }catch(e){showToast('No se completó la revisión: '+e.message,'warning');}
+}
+
 function renderTareasGestorFullScreen(overlay){
  overlay.style.padding='0';
  const old=overlay.querySelector('#tareas-gestor-content-wrap'),scroll=old?old.scrollTop:0;
@@ -3097,6 +3143,7 @@ function renderTareasGestorFullScreen(overlay){
  </div>`:'';
  const toolbar=vista==='operativas'?`<div class="op-toolbar">
    ${action('showNuevaTareaForm','ti-plus','Nueva tarea')}
+   ${['ADMIN','TECNICO'].includes(currentUserRole)?action('revisarCoberturaRiego','ti-map-check','Revisar cobertura Riego'):''}
  </div><div id="nueva-tarea-form-wrap"></div>`:'';
  const batch=vista==='operativas'&&active.some(t=>t.estado==='pendiente'&&tareaOrigenGestion(t)==='manual')?`<div class="op-batch">
    <span style="font-weight:700;color:#1558a0">Reasignar marcadas</span>
