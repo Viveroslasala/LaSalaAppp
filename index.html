@@ -464,6 +464,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .ft-body section{border-top:1px solid #dce7f1;padding-top:10px}.ft-ubicaciones{display:flex;flex-direction:column;gap:6px;font-size:13px}
 .ft-body p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.ft-aviso{background:#fff8e1;padding:9px;border-radius:8px;color:#795300}
 .ft-accion{background:#1558a0;color:white;border:0;border-radius:8px;padding:12px;font-weight:800;cursor:pointer;min-height:42px}
+.peon-qc-badge.peon-qc-espera{background:#f0f3f6;color:#526b85;border-color:#d5dfe8}
+.peon-qc-wait{font-size:12px;color:#526b85;line-height:1.4}
 </style>
 </head>
 <body>
@@ -1506,7 +1508,8 @@ function renderFichaTareaDigital(t){
         ${fila('Caldo sobrante',t.caldoSobrante)}${fila('Preparó',t.firmaPreparador)}${fila('Aplicó',t.firmaAplicador)}
       </dl></section>`:''}
       ${t.conciliacionFito?'<p class="ft-aviso">Tarea en conciliación · avisa al técnico.</p>':''}
-      ${propio&&!t.conciliacionFito&&t.estado==='pendiente'?`<button class="ft-accion" data-id="${id}" onclick="iniciarTarea(this.dataset.id)">Iniciar tarea</button>`:''}
+      ${propio&&disponibilidadTareaPeon(t)==='espera'?'<p class="ft-aviso">En espera de la tarea anterior.</p>':''}
+      ${propio&&!t.conciliacionFito&&t.estado==='pendiente'&&disponibilidadTareaPeon(t)==='disponible'?`<button class="ft-accion" data-id="${id}" onclick="iniciarTarea(this.dataset.id)">Iniciar tarea</button>`:''}
       ${propio&&!t.conciliacionFito&&t.estado==='iniciada'?`<button class="ft-accion" data-id="${id}" onclick="${fumi?'showCompletarFumigacionDialog':'showCompletarTareaDialog'}(this.dataset.id)">Completar y firmar</button>`:''}
     </div>
   </div>`;
@@ -3804,7 +3807,7 @@ async function renderPeonTareasInline(){
   const completadasHTML = completadasRev.length ? `
     <div style="margin-top:24px">
       <div style="font-size:13px;font-weight:800;color:#2e7d32;text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px;display:flex;align-items:center;gap:8px">
-        <i class="ti ti-check-circle" style="font-size:18px"></i> Completadas hoy
+        <i class="ti ti-check-circle" style="font-size:18px"></i> Completadas
       </div>
       <div style="display:flex;flex-direction:column;gap:10px">
         ${completadasRev.map(t => buildTareaCardPeonCompletada(t)).join('')}
@@ -3841,6 +3844,15 @@ async function renderPeonTareasInline(){
   }
 }
 
+function disponibilidadTareaPeon(t,lista=tareasData){
+  if(currentUserRole!=='PEON')return 'disponible';
+  if(t.estado==='completada')return 'completada';
+  if(t.estado==='iniciada')return 'iniciada';
+  if(t.estado!=='pendiente')return 'espera';
+  if(t.conciliacionFito)return 'conciliacion';
+  const primera=ordenarTareasPorHorario(lista.filter(x=>x.asignadoA===currentUser&&!esTareaArchivada(x)&&['pendiente','iniciada'].includes(x.estado)))[0];
+  return primera?.id===t.id?'disponible':'espera';
+}
 function buildTareaCardPeonQC(t,actual=false){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fumi=t.categoria==='fumigacion';
@@ -3848,22 +3860,24 @@ function buildTareaCardPeonQC(t,actual=false){
   const estado=['pendiente','iniciada','completada'].includes(t.estado)?t.estado:'pendiente';
   const hecho=estado==='completada', id=e(t.id);
   const fact=(i,label,value)=>value?`<span><i class="ti ${i}" aria-hidden="true"></i><span>${label?`<b>${label}:</b> `:''}${e(value)}</span></span>`:'';
-  const accion=actual&&!hecho
-    ? estado==='pendiente'&&!t.conciliacionFito
+  const disponibilidad=disponibilidadTareaPeon(t);
+  const accion=!hecho
+    ? estado==='pendiente'&&disponibilidad==='disponible'&&!t.conciliacionFito
       ? `<button type="button" class="peon-qc-action" data-id="${id}" onclick="iniciarTarea(this.dataset.id)"><i class="ti ti-player-play"></i> Iniciar</button>`
-      : estado==='iniciada'
+      : estado==='iniciada'&&!t.conciliacionFito
         ? `<button type="button" class="peon-qc-action" data-id="${id}" onclick="${fumi?'showCompletarFumigacionDialog':'showCompletarTareaDialog'}(this.dataset.id)"><i class="ti ti-check"></i> Completar y firmar</button>`:''
     : '';
   return `<article class="peon-qc-card peon-qc-${estado}">
     <div class="peon-qc-main">
       <div class="peon-qc-head"><strong class="peon-qc-title"><i class="ti ${icon}" aria-hidden="true"></i> ${e(t.titulo)||'Tarea'}</strong>
-      <span class="peon-qc-badge">${e(estadoTareaLabel(estado))}</span></div>
+      <span class="peon-qc-badge ${disponibilidad==='espera'?'peon-qc-espera':''}">${disponibilidad==='espera'?'En espera':e(estadoTareaLabel(estado))}</span></div>
       ${fact('ti-map-pin','',invCallesLabelDeTarea(t)||t.turno)}
       <div class="peon-qc-facts">
         ${fact('ti-calendar','',t.fecha)}${fact('ti-clock','',t.horario)}
         ${fact('ti-flask','Caldo inicial',t.caldoLabel)}
       </div>
       ${t.descripcion?`<div class="peon-qc-description">${e(t.descripcion)}</div>`:''}
+      ${disponibilidad==='espera'?'<div class="peon-qc-wait">Disponible al terminar la tarea anterior.</div>':''}
       ${t.conciliacionFito?'<div class="peon-qc-warning">Tarea en conciliación · avisa al técnico.</div>':''}
       ${hecho?`<div class="peon-qc-result">${fumi
         ?`${fact('ti-flask','Caldo sobrante',t.caldoSobrante??'—')}${fact('ti-pencil','Preparó',t.firmaPreparador||'—')}${fact('ti-pencil','Aplicó',t.firmaAplicador||t.firmante||'—')}`
@@ -3886,8 +3900,9 @@ async function cambiarEjecucionPistolaVinculada(id,accion,firmas){
     if(!Array.isArray(cloud))throw Error('Formato de tareas inválido');
     const actual=cloud.find(t=>t.id===id);
     const esperado=accion==='iniciar'?'pendiente':'iniciada';
-    if(!actual||!actual.origenFito?.serieId||actual.asignadoA!==currentUser||
+    if(!actual||!actual.origenFito?.serieId||esTareaArchivada(actual)||actual.asignadoA!==currentUser||
         actual.estado!==esperado||actual.conciliacionFito)return undefined;
+    if(accion==='iniciar'&&disponibilidadTareaPeon(actual,cloud)!=='disponible')return undefined;
     const cambio=accion==='iniciar'
       ?{estado:'iniciada',horaInicio:hora,horaInicioTs:ts}
       :{estado:'completada',horaFin:hora,horaFinTs:ts,completadoISO:fechaLocalISO(fecha),
@@ -3914,6 +3929,7 @@ async function transicionarTareaOperarioSegura(id,estadoPrevio,campos){
    if(!Array.isArray(cloud))throw Error('Tareas: datos inválidos');
    const vigente=cloud.find(t=>t.id===id);
    if(!vigente||vigente.origenFito?.serieId||esTareaArchivada(vigente)||vigente.asignadoA!==currentUser||vigente.estado!==estadoPrevio)return undefined;
+   if(estadoPrevio==='pendiente'&&(vigente.conciliacionFito||disponibilidadTareaPeon(vigente,cloud)!=='disponible'))return undefined;
    return cloud.map(t=>t.id===id?{...t,...campos}:t);
  });
  if(!tx.ok||tx.noChange){showToast('La tarea ha cambiado o no se confirmó el guardado. Actualiza antes de actuar.');await loadTareasData(true);refreshTareasViews();return false;}
@@ -3923,6 +3939,8 @@ async function iniciarTarea(id){
  await loadTareasData(true);
  const actual=tareasData.find(t=>t.id===id);
  if(!actual)return;
+ if(actual.asignadoA!==currentUser||actual.estado!=='pendiente'||actual.conciliacionFito||esTareaArchivada(actual))return;
+ if(disponibilidadTareaPeon(actual)!=='disponible'){showToast('Completa primero la tarea anterior.');refreshTareasViews();return;}
  if(actual.origenFito?.serieId){await cambiarEjecucionPistolaVinculada(id,'iniciar',{});return;}
  const ahora=new Date();
  const ok=await transicionarTareaOperarioSegura(id,'pendiente',{estado:'iniciada',horaInicio:ahora.toLocaleString('es-ES'),horaInicioTs:ahora.getTime()});
