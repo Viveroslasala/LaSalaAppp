@@ -531,7 +531,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 </style>
 <style>
 .tareas-seccion-nav.control-ui-nav{margin:10px 12px 0;padding:8px;background:#fff;border:1px solid #c8d9ec;border-radius:12px;box-shadow:0 1px 5px rgba(14,68,123,.07);min-height:0}
-.tareas-seccion-nav .control-ui-select{min-height:48px;border-radius:9px;font-size:16px;background:#fff}
+
 </style>
 <style>
 .tareas-fecha-nav{display:flex;align-items:center;gap:8px;flex-shrink:0;margin:8px 12px 0;padding:7px;background:#e8f0fb;border:1px solid #c8d9ec;border-radius:10px}
@@ -3331,12 +3331,10 @@ function renderTareasGestorFullScreen(overlay){
        ${cards(ordenarTareasCompletadas(done),false)}`:''}
      </div>`;
  overlay.innerHTML=`<div style="background:#f2f4f0;width:100vw;height:100vh;max-width:100vw;overflow:hidden;display:flex;flex-direction:column">
-   <div class="gestor-cabecera" style="background:var(--grad-blue);padding:10px 16px;color:#fff;display:flex;align-items:center;justify-content:space-between">
-     <strong style="font-size:16px"><i class="ti ti-clipboard-list"></i> Tareas · Técnico</strong>
-     <div style="display:flex;align-items:center;gap:6px">
-       <button type="button" onclick="document.getElementById('tareas-overlay').style.display='none'" style="background:#1558a0;color:#fff;border:0;border-radius:6px;width:34px;height:34px;cursor:pointer" aria-label="Cerrar"><i class="ti ti-x"></i></button>
-     </div>
-   </div>
+   <header class="control-ui-header">
+     <div class="control-ui-home"><i class="ti ti-clipboard-list" aria-hidden="true"></i><span>Tareas · Técnico</span></div>
+     <div class="control-ui-header-right"><button type="button" class="control-ui-close" onclick="document.getElementById('tareas-overlay').style.display='none'" aria-label="Cerrar Tareas">&times;</button></div>
+   </header>
    <nav class="control-ui-nav tareas-seccion-nav" aria-label="Secciones de tareas">
     <label class="control-ui-select-wrap">
      <i class="ti ${vista==='riegos'?'ti-droplet':vista==='mantenimiento'?'ti-tool':'ti-clipboard-list'} control-ui-select-icon" aria-hidden="true"></i>
