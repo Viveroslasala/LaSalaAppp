@@ -2457,7 +2457,7 @@ function buildTareaGestorRow(t, conSeleccion){
       <span class="op-origen">${esc(origenLabel)}</span>
       <span><i class="ti ti-user"></i> ${esc(t.asignadoA||'Sin asignar')}${t.asignacionManualRiego===true?' · Reasignada':''}</span>
       ${t.horario?`<span><i class="ti ti-clock"></i> ${esc(t.horario)}</span>`:''}
-      ${t.fechaISO?`<span><i class="ti ti-calendar"></i> ${esc(t.fechaISO)}</span>`:''}
+      ${t.fechaISO?`<span><i class="ti ti-calendar"></i> ${esc(fechaTareaVisual(t))}</span>`:''}
     </div>
     ${detalles.length?`<div class="op-ejecucion">${detalles.join(' · ')}</div>`:''}
     <div class="op-acciones">
@@ -3133,7 +3133,7 @@ function abrirJornadaPistolaDesdeTareas(id){
   overlay.style.zIndex='2100';
   overlay.innerHTML=`<div style="background:#fff;border-radius:12px;padding:18px;max-width:480px;width:100%;max-height:88vh;overflow:auto">
     <div style="color:#1558a0;font-weight:800;font-size:16px;margin-bottom:10px">Jornada de Pistola</div>
-    <div style="font-size:13px;line-height:1.9">${esc(t.titulo)} · ${esc(t.fechaISO)}
+    <div style="font-size:13px;line-height:1.9">${esc(t.titulo)} · ${esc(fechaTareaVisual(t))}
       <div>${esc(invCallesLabelDeTarea(t))}</div>
       <div>PEÓN: ${esc(t.asignadoA)} · ${esc(t.estado)}</div>
       <div>Caldo inicial: ${esc(t.caldoLabel)}</div>
@@ -3611,7 +3611,7 @@ function renderAsignacionesNominales(){
     <div class="regante-tareas-body" style="overflow:auto">
     <h3>Tareas pendientes</h3><div class="regante-tareas-lista">
     ${tareas.map((t,i)=>`<article class="ia-card"><strong>${e(t.titulo)}</strong>
-      <div>${e(t.fechaISO||'Sin fecha')} · ${e(t.inv?'INV '+t.inv:'')} · ${e(t.calles||'')}</div>
+      <div>${e(fechaTareaVisual(t)||'Sin fecha')} · ${e(t.inv?'INV '+t.inv:'')} · ${e(t.calles||'')}</div>
       <div>Responsable · ${e(t.asignadoA?nombreLegibleUsuario(t.asignadoA):'Sin asignar')}</div>
       ${selector('asig-tarea-'+i,tareaOrigenGestion(t)==='manual'?'OPERARIO':tareaOrigenGestion(t)==='especificos'?'REGANTE':'PEON',t.asignadoA)}
       <button class="riego-accion-regante" onclick="asignarTareaNominal('${e(t.id)}',document.getElementById('asig-tarea-${i}').value)">${t.asignadoA?'Reasignar':'Asignar'}</button>
