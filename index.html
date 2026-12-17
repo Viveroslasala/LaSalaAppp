@@ -2395,36 +2395,44 @@ function toggleSeleccionarTodasVisibles(checked){
   });
   actualizarBotonAsignarLote();
 }
-function actualizarBotonAsignarLote(){
-  const btn = document.getElementById('btn-asignar-lote');
-  const contador = document.getElementById('lote-contador');
-  if(contador) contador.textContent = tareasSeleccionadas.size;
-  if(btn){ btn.disabled = tareasSeleccionadas.size===0; btn.style.opacity = tareasSeleccionadas.size===0 ? '.5' : '1'; }
-}
+
 // Asigna TODAS las tareas marcadas a una sola persona de golpe, en vez de
 // editarlas una a una — un único guardado, y como se deja visto:false en
 // cada una que cambia de verdad de dueño, esa persona recibe un solo aviso
 // agrupado ("N tareas nuevas") la próxima vez que entre, no uno por tarea.
+function tareaSeleccionableEnLote(t){
+ return !!t&&tareaPuedeReasignarseEnOperativas(t);
+}
+function actualizarBotonAsignarLote(){
+ const btn=document.getElementById('btn-asignar-lote'), contador=document.getElementById('lote-contador');
+ const select=document.getElementById('lote-asignado-select');
+ if(contador)contador.textContent=tareasSeleccionadas.size;
+ if(!select)return;
+ const elegidas=tareasData.filter(t=>tareasSeleccionadas.has(t.id));
+ const anteriores=select.value;
+ const usuarios=usuariosAsignablesOperativas('manual').filter(u=>elegidas.every(t=>usuariosAsignablesOperativas(tareaOrigenGestion(t)).includes(u)));
+ select.replaceChildren(new Option('Elegir persona',''),...usuarios.map(u=>new Option(nombreLegibleUsuario(u),u)));
+ if(usuarios.includes(anteriores))select.value=anteriores;
+ if(btn){btn.disabled=!tareasSeleccionadas.size||!select.value;btn.style.opacity=btn.disabled?'.5':'1';}
+ const all=document.getElementById('tarea-select-all');
+ if(all){const checks=[...document.querySelectorAll('#tareas-overlay .tarea-select-chk')];all.checked=!!checks.length&&checks.every(c=>c.checked);all.indeterminate=checks.some(c=>c.checked)&&!all.checked;}
+}
 async function asignarTareasEnLote(){
-  if(!esGestorAsignacionTareas()){showToast('Solo ADMIN y TÉCNICO pueden gestionar Tareas.');return;}
-  const persona = document.getElementById('lote-asignado-select')?.value;
-  if(!persona||!usuariosAsignablesOperativas('manual').includes(persona)){ showToast('Elige un operario válido'); return; }
-  if(!tareasSeleccionadas.size){ showToast('Selecciona al menos una tarea'); return; }
-  const ids=new Set(tareasSeleccionadas);
-  const tx=await actualizarStorageJsonConEtag(TAREAS_KEY,[],cloud=>{
-    if(!Array.isArray(cloud))throw Error('Tareas: formato inválido');
-    const seleccionadas=cloud.filter(t=>ids.has(t.id));
-    if(seleccionadas.some(t=>t.origenFito?.serieId||esTareaArchivada(t)||t.estado!=='pendiente'||tareaOrigenGestion(t)!=='manual'))
-      return undefined;
-    return cloud.map(t=>ids.has(t.id)&&t.asignadoA!==persona?{...t,asignadoA:persona,visto:false}:t);
-  });
-  if(!tx.ok||tx.noChange){showToast('No se confirmó la reasignación: revisa tareas o permisos.');return;}
-  const cambios=tx.value.filter(t=>ids.has(t.id)&&t.asignadoA===persona).length;
-  tareasData=tx.value;
-  logHistorial(`Asignó ${cambios} tarea(s) a ${persona} en lote`);
-  tareasSeleccionadas.clear();
-  showToast(`✓ ${cambios} tarea(s) asignada(s) a ${persona}`);
-  renderTareasContent(document.getElementById('tareas-overlay'), true);
+ if(!esGestorAsignacionTareas())return;
+ const persona=document.getElementById('lote-asignado-select')?.value;
+ const ids=new Set(tareasSeleccionadas);
+ if(!persona||!ids.size){showToast('Selecciona tareas y una persona compatible.');return;}
+ try{
+ const tx=await actualizarStorageJsonConEtag(TAREAS_KEY,[],cloud=>{
+  if(!Array.isArray(cloud))throw Error('Tareas: formato inválido');
+  const elegidas=cloud.filter(t=>ids.has(t.id));
+  if(elegidas.length!==ids.size||elegidas.some(t=>!tareaSeleccionableEnLote(t)||!usuariosAsignablesOperativas(tareaOrigenGestion(t)).includes(persona)))return undefined;
+  return cloud.map(t=>ids.has(t.id)&&t.asignadoA!==persona?{...t,asignadoA:persona,visto:false,asignadoPor:currentUser,asignadoEn:new Date().toISOString(),asignadoAnterior:t.asignadoA||null}:t);
+ });
+ if(!tx.ok||tx.noChange){showToast('No se confirmó. Revisa el estado y la compatibilidad de las tareas.');await loadTareasData(true);}
+ else{tareasData=tx.value;logHistorial('Asignó '+ids.size+' tareas a '+persona+' en lote');showToast('Asignación en bloque guardada');}
+ }catch(e){showToast('No se pudo guardar la asignación.');}
+ tareasSeleccionadas.clear();renderTareasContent(document.getElementById('tareas-overlay'),true);
 }
 // Colores/estado por tarea (a petición de Paula, 2026-08-12: "deben de
 // seguir la misma estética en cuanto a formato colores de la aplicación")
@@ -3293,12 +3301,12 @@ function renderTareasGestorFullScreen(overlay){
    ${esGestorAsignacionTareas()?action('showNuevaTareaForm','ti-plus','Nueva tarea'):''}
    ${['ADMIN','TECNICO'].includes(currentUserRole)?action('revisarCoberturaRiego','ti-map-check','Revisar cobertura Riego'):''}
  </div><div id="nueva-tarea-form-wrap"></div>`:'';
- const batch=esGestorAsignacionTareas()&&vista==='operativas'&&active.some(t=>t.estado==='pendiente'&&tareaOrigenGestion(t)==='manual')?`<div class="op-batch">
-   <span style="font-weight:700;color:#1558a0">Reasignar marcadas</span>
-   <select id="lote-asignado-select" aria-label="Operario destino"><option value="">Elegir usuario</option>${usuariosAsignablesOperativas('manual').map(u=>`<option value="${u}">${u}</option>`).join('')}</select>
+ const batch=esGestorAsignacionTareas()&&vista==='operativas'&&active.some(t=>tareaSeleccionableEnLote(t))?`<div class="op-batch">
+   <label style="display:flex;align-items:center;gap:6px"><input id="tarea-select-all" type="checkbox" style="width:16px;height:16px;min-height:0;margin:0" onchange="toggleSeleccionarTodasVisibles(this.checked)"> Marcar visibles</label><span style="font-weight:700;color:#1558a0">Asignar marcadas</span>
+   <select id="lote-asignado-select" aria-label="Operario destino" onchange="actualizarBotonAsignarLote()"><option value="">Elegir usuario</option>${usuariosAsignablesOperativas('manual').map(u=>`<option value="${u}">${u}</option>`).join('')}</select>
    <button type="button" id="btn-asignar-lote" class="op-btn" onclick="asignarTareasEnLote()" disabled>Asignar (<span id="lote-contador">0</span>)</button>
  </div>`:'';
- const cards=(list,selectable)=>`<div class="op-lista">${list.map(t=>buildTareaGestorRow(t,selectable&&t.estado==='pendiente'&&tareaOrigenGestion(t)==='manual')).join('')||'<div style="font-size:12px;color:#667">Sin tareas.</div>'}</div>`;
+ const cards=(list,selectable)=>`<div class="op-lista">${list.map(t=>buildTareaGestorRow(t,selectable&&esGestorAsignacionTareas()&&tareaSeleccionableEnLote(t))).join('')||'<div style="font-size:12px;color:#667">Sin tareas.</div>'}</div>`;
  const body=vista==='riegos'?'<div id="riegos-gestor-lista" class="op-ui"></div>':vista==='mantenimiento'?renderMantenimientoColgandoHTML()
    :vista==='archivo'?`<div class="op-ui">
      <div class="op-archivo-toolbar"><strong>Archivo · ${filtered.length} registros</strong>
