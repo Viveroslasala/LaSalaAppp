@@ -453,6 +453,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .peon-qc-actions .peon-qc-action{background:#1558a0;color:#fff;border-color:#1558a0}
 .peon-qc-actions button:focus-visible{outline:3px solid #9dc2e5;outline-offset:2px}
 @media(max-width:560px){.peon-qc-main{padding:11px 12px}.peon-qc-facts{flex-direction:column;gap:6px}.peon-qc-actions button{flex:1 1 auto}}
+
+.ft-panel{background:#fff;border-radius:14px;width:min(560px,96%);max-height:90vh;overflow:auto;box-shadow:0 8px 40px #173d6b33;color:#1f3955}
+.ft-cab{position:sticky;top:0;background:#e8f0fb;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;color:#1558a0;border-bottom:1px solid #d0dfec;z-index:1}
+.ft-cab button{background:#fff;border:1px solid #b2cce5;border-radius:8px;color:#1558a0;font-size:20px;width:34px;height:34px;cursor:pointer}
+.ft-body{padding:16px;display:flex;flex-direction:column;gap:12px}.ft-body h3,.ft-body h4,.ft-body p,.ft-body dl,.ft-body dd{margin:0}
+.ft-body h3{font-size:20px;color:#1558a0;overflow-wrap:anywhere}.ft-body h4{font-size:14px;color:#1558a0;margin-bottom:8px}
+.ft-estado{align-self:flex-start;border-radius:20px;background:#edf4fb;padding:4px 10px;font-size:12px;font-weight:800}
+.ft-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 16px}.ft-dato dt{font-size:11px;color:#58718a}.ft-dato dd{font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.ft-body section{border-top:1px solid #dce7f1;padding-top:10px}.ft-ubicaciones{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.ft-body p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.ft-aviso{background:#fff8e1;padding:9px;border-radius:8px;color:#795300}
+.ft-accion{background:#1558a0;color:white;border:0;border-radius:8px;padding:12px;font-weight:800;cursor:pointer;min-height:42px}
 </style>
 </head>
 <body>
@@ -1464,17 +1475,64 @@ async function abrirTareaNotificada(id){
   overlay.style.zIndex='2000';overlay.style.display='flex';
   refrescarTareaNotificada();
 }
+function renderFichaTareaDigital(t){
+  const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fila=(label,v)=>v===null||v===undefined||v===''?'':`<div class="ft-dato"><dt>${label}</dt><dd>${e(v)}</dd></div>`;
+  const fumi=t.categoria==='fumigacion';
+  const objetivos=Array.isArray(t.objetivos)&&t.objetivos.length?t.objetivos:(t.inv?[{inv:t.inv,calles:t.calles}]:[]);
+  const propio=['PEON','REGANTE'].includes(currentUserRole)&&t.asignadoA===currentUser&&!esTareaArchivada(t);
+  const id=e(t.id);
+  return `<div class="ft-panel" role="dialog" aria-modal="true" aria-label="Ficha de tarea">
+    <div class="ft-cab"><strong>Ficha de tarea</strong><button type="button" aria-label="Cerrar ficha" onclick="document.getElementById('tarea-notificada-overlay').style.display='none';tareaNotificadaAbierta=null">×</button></div>
+    <div class="ft-body">
+      <h3>${e(t.titulo)||'Tarea'}</h3>
+      <span class="ft-estado">${e(estadoTareaLabel(t.estado))}</span>
+      <dl class="ft-grid">
+        ${fila('Fecha',t.fechaISO||t.fecha)}${fila('Horario',t.horario)}${fila('Turno',t.turno)}
+        ${fila('Asignado a',t.asignadoA)}${fila('Asignado por',t.asignadoPor)}
+        ${fila('Origen',tareaOrigenGestion(t))}${fila('Prioridad',t.prioridad)}
+      </dl>
+      ${objetivos.length?`<section><h4>Ubicaciones</h4><div class="ft-ubicaciones">${objetivos.map(o=>`<div>
+        ${o.orden!=null?`<b>${e(o.orden)}º · </b>`:''}<b>INV ${e(o.inv)}</b>${o.calles?' · '+e(o.calles):''}
+        ${o.obs?`<div>${e(o.obs)}</div>`:''}${o.esperaCarga?'<div>Esperar a que termine la carga</div>':''}
+      </div>`).join('')}</div></section>`:''}
+      ${(fumi||t.categoria==='especifico'||t.producto||t.dosis||t.caldoLabel||t.gastoLabel)?`<section><h4>Tratamiento</h4>
+        <dl class="ft-grid">${fila('Producto',t.producto)}${fila('Dosis',t.dosis)}
+        ${fila('Caldo inicial',t.caldoLabel||(t.caldoLitros!=null?t.caldoLitros+' L':''))}
+        ${fila('Gasto de producto',t.gastoLabel)}</dl></section>`:''}
+      ${t.descripcion?`<section><h4>Observaciones</h4><p>${e(t.descripcion)}</p></section>`:''}
+      ${(t.horaInicio||t.horaFin||t.firmante||t.firmaPreparador||t.firmaAplicador||t.caldoSobrante!=null)?`<section><h4>Ejecución</h4><dl class="ft-grid">
+        ${fila('Inicio',t.horaInicio)}${fila('Fin',t.horaFin)}${fila('Firma',t.firmante)}
+        ${fila('Caldo sobrante',t.caldoSobrante)}${fila('Preparó',t.firmaPreparador)}${fila('Aplicó',t.firmaAplicador)}
+      </dl></section>`:''}
+      ${t.conciliacionFito?'<p class="ft-aviso">Tarea en conciliación · avisa al técnico.</p>':''}
+      ${propio&&!t.conciliacionFito&&t.estado==='pendiente'?`<button class="ft-accion" data-id="${id}" onclick="iniciarTarea(this.dataset.id)">Iniciar tarea</button>`:''}
+      ${propio&&!t.conciliacionFito&&t.estado==='iniciada'?`<button class="ft-accion" data-id="${id}" onclick="${fumi?'showCompletarFumigacionDialog':'showCompletarTareaDialog'}(this.dataset.id)">Completar y firmar</button>`:''}
+    </div>
+  </div>`;
+}
+async function abrirFichaTareaDigital(id){
+  const usuario=currentUser;
+  if(!usuario)return;
+  await loadTareasData(true);
+  if(currentUser!==usuario)return;
+  const t=tareasData.find(x=>x.id===id);
+  if(!t||(!['ADMIN','TECNICO'].includes(currentUserRole)&&(t.asignadoA!==usuario||esTareaArchivada(t)))){
+    showToast('La tarea no está disponible.');return;
+  }
+  tareaNotificadaAbierta={id,usuario};
+  const overlay=getOrCreateOverlay('tarea-notificada-overlay');
+  overlay.style.zIndex='2000';overlay.style.display='flex';
+  refrescarTareaNotificada();
+}
 function refrescarTareaNotificada(){
   const overlay=document.getElementById('tarea-notificada-overlay');
   if(!overlay||overlay.style.display!=='flex'||!tareaNotificadaAbierta)return;
   const {id,usuario}=tareaNotificadaAbierta;
-  const t=tareasData.find(x=>x.id===id&&x.asignadoA===currentUser&&currentUser===usuario&&!esTareaArchivada(x));
+  const gestor=['ADMIN','TECNICO'].includes(currentUserRole);
+  const t=tareasData.find(x=>x.id===id&&currentUser===usuario&&(gestor||(x.asignadoA===usuario&&!esTareaArchivada(x))));
   if(!t){overlay.style.display='none';tareaNotificadaAbierta=null;return;}
-  overlay.innerHTML=`<div style="background:white;border-radius:14px;padding:16px;width:min(520px,96%);max-height:90vh;overflow:auto">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong>Ficha de tarea</strong>
-    <button type="button" aria-label="Cerrar ficha" onclick="document.getElementById('tarea-notificada-overlay').style.display='none';tareaNotificadaAbierta=null">×</button></div>
-    ${t.estado==='completada'?buildTareaCard(t):buildTareaCardParaPeon(t)}
-  </div>`;
+  overlay.innerHTML=renderFichaTareaDigital(t);
 }
 function pedirPermisoNotificaciones(){
   if(typeof Notification==='undefined'){ showToast('Este navegador no admite notificaciones'); return; }
@@ -2349,10 +2407,8 @@ function buildTareaGestorRow(t, conSeleccion){
       ${manual&&t.estado==='pendiente'&&!t.conciliacionFito?`
         <button type="button" class="op-btn" onclick="showEditarTareaForm('${t.id}')"><i class="ti ti-pencil"></i> Editar</button>
         <button type="button" class="op-btn" onclick="eliminarTarea('${t.id}')"><i class="ti ti-ban"></i> Anular</button>`:''}
-      ${pistola?`
-        <button type="button" class="op-btn op-btn-print" onclick="imprimirHojaFumigacionTarea('${t.id}')" aria-label="Imprimir parte de Pistola" title="Imprimir parte de Pistola"><i class="ti ti-printer" aria-hidden="true"></i></button>
-        ${pistolaVinculada?`<button type="button" class="op-btn" onclick="abrirJornadaPistolaDesdeTareas('${t.id}')"><i class="ti ti-eye"></i> Ver jornada</button>`:''}`:
-        `<button type="button" class="op-btn op-btn-print" onclick="imprimirTareaSuelta('${t.id}')" aria-label="Imprimir tarea" title="Imprimir tarea"><i class="ti ti-printer" aria-hidden="true"></i></button>`}
+      <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="abrirFichaTareaDigital(this.dataset.id)"><i class="ti ti-eye"></i> Ver ficha</button>
+      ${pistolaVinculada?`<button type="button" class="op-btn" onclick="abrirJornadaPistolaDesdeTareas('${t.id}')"><i class="ti ti-eye"></i> Ver jornada</button>`:''}
     </div>
     ${tareaPuedeReasignarseEnOperativas(t)?`<div id="op-reasignacion-${esc(t.id)}" class="op-reasignacion-inline" style="display:none;align-items:center;flex-wrap:wrap;gap:7px;padding-top:9px;border-top:1px solid #e1ebf6;margin-top:9px"></div>`:''}
   </article>`;
@@ -3020,23 +3076,6 @@ function salasDeTarea(t){
  const ids=[t.inv,...(Array.isArray(t.objetivos)?t.objetivos.map(o=>o?.inv):[])];
  return [...new Set(ids.filter(Boolean).map(salaDeInv).filter(Boolean))];
 }
-function imprimirTareasGestorActivas(){
- // Imprimir exactamente los partes activos que cumplen los filtros.
- const f=tareasGestorFiltros;
- const buscar=String(f.busqueda||'').toLocaleLowerCase('es').trim();
- const tareas=tareasData.filter(t=>{
-   if(!['PEON','REGANTE'].includes(USER_ROLES[t.asignadoA])||esTareaArchivada(t)||['completada','anulada'].includes(t.estado))return false;
-   // Lo impreso respeta los filtros visibles de Operativas.
-   if(buscar&&![t.titulo,t.descripcion,t.inv,t.calles,t.fechaISO,t.asignadoA,t.horario,tareaOrigenGestion(t)].join(' ').toLocaleLowerCase('es').includes(buscar))return false;
-   if(f.estado!=='todas'&&t.estado!==f.estado)return false;
-   if(f.origen!=='todos'&&tareaOrigenGestion(t)!==f.origen)return false;
-   if(f.sala!=='todas'&&!(salasDeTarea(t).length===1&&salasDeTarea(t)[0]===f.sala))return false;
-   if(f.asignado!=='todos'&&t.asignadoA!==f.asignado)return false;
-   return !f.fecha||t.fechaISO===f.fecha;
- });
- if(!tareas.length){showToast('No hay tareas imprimibles con estos filtros');return;}
- showImprimirTareasSelector(tareas,'operativas');
-}
 async function descargarRespaldoTareas(){
  if(currentUserRole!=='ADMIN')return;
  try{
@@ -3183,7 +3222,6 @@ function renderTareasGestorFullScreen(overlay){
    <div style="background:var(--grad-blue);padding:7px 11px;color:#fff;display:flex;align-items:center;justify-content:space-between">
      <strong style="font-size:16px"><i class="ti ti-clipboard-list"></i> Tareas</strong>
      <div style="display:flex;align-items:center;gap:6px">
-       ${vista==='operativas'?'<button type="button" onclick="imprimirTareasGestorActivas()" style="background:#1558a0;color:#fff;border:1px solid #8eb1d5;border-radius:7px;width:34px;height:34px;cursor:pointer" title="Imprimir partes de Operativas con los filtros actuales" aria-label="Imprimir tareas"><i class="ti ti-printer" style="font-size:18px"></i></button>':''}
        <button type="button" onclick="document.getElementById('tareas-overlay').style.display='none'" style="background:#1558a0;color:#fff;border:0;border-radius:6px;width:34px;height:34px;cursor:pointer" aria-label="Cerrar"><i class="ti ti-x"></i></button>
      </div>
    </div>
@@ -3360,10 +3398,6 @@ function renderTareasContent(overlay, esGestor){
         <div style="background:var(--grad-blue);color:#fff;padding:1.1rem 1.5rem;border-radius:14px 14px 0 0;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0">
           <div style="font-size:16px;font-weight:800">📋 Mis tareas</div>
           <div style="display:flex;align-items:center;gap:8px">
-            ${currentUserRole==='PEON' ? `
-            <button onclick="showImprimirTareasSelector(tareasImprimirMias)" title="Imprimir mis trabajos" style="background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:12px;display:flex;align-items:center;gap:5px">
-              <i class="ti ti-printer" style="font-size:14px"></i> Imprimir
-            </button>` : ''}
             <button onclick="this.closest('.modal-overlay-dyn').style.display='none'" style="background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:12px">✕</button>
           </div>
         </div>
@@ -3381,244 +3415,6 @@ function fechaCompletaImprimir(t){
   const d = new Date(t.fechaISO+'T00:00:00');
   if(isNaN(d)) return t.fecha || '';
   return `${DIAS_SEMANA_MAYUS[d.getDay()]} ${d.getDate()} ${MESES_MAYUS[d.getMonth()]} ${d.getFullYear()}`;
-}
-// Imprime una lista de tareas en PDF (vía el diálogo de impresión del
-// navegador — "Guardar como PDF"), una por hoja, tamaño A5: fecha completa
-// arriba, el trabajo como título en negrita, debajo INV (recuadrado) → calles
-// a la misma fuente que el trabajo, y el horario centrado y grande al final
-// de la hoja (aprovechando todo el alto de la página).
-// Antes de imprimir se elige el día — la lista de días disponibles sale de
-// las fechas que de verdad tengan las tareas pasadas (no hay un calendario
-// fijo como en Riego/Plaguicidas). Guarda los ids en el propio overlay para
-// no depender de variables globales que puedan cambiar mientras está abierto.
-function showImprimirTareasSelector(tareas,origen='peon'){
-  if(!tareas.length){ showToast('No hay tareas para imprimir'); return; }
-  const esOperativas=origen==='operativas';
-  const fechas = [...new Set(tareas.map(t=>t.fechaISO).filter(Boolean))].sort();
-  const hoyISO = fechaLocalISO(new Date());
-  const fechaInicial=fechas.includes(hoyISO)?hoyISO:fechas[0];
-  const salasDisponibles=[...new Set(tareas.flatMap(salasDeTarea))].sort();
-  const mo = getOrCreateOverlay('imprimir-tareas-selector-overlay');
-  mo.dataset.itIds = JSON.stringify(tareas.map(t=>t.id));
-  const labelFecha = f => {
-    const d = new Date(f+'T00:00:00');
-    const s = d.toLocaleDateString('es-ES',{weekday:'short',day:'2-digit',month:'short'}).replace('.','');
-    return s.charAt(0).toUpperCase()+s.slice(1);
-  };
-  mo.innerHTML = `
-    <div style="background:#fff;border-radius:12px;max-width:420px;width:100%;padding:16px;box-shadow:0 8px 40px rgba(0,0,0,.3)">
-      <div style="font-size:15px;font-weight:800;margin-bottom:5px;color:#1558a0">Imprimir tareas · ${tareas.length}</div>
-      ${esOperativas?'<div style="font-size:11px;color:#55687e;line-height:1.4;margin-bottom:12px">Se imprimirán las tareas seleccionadas con su plantilla correspondiente.</div>':''}
-      ${fechas.length ? `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-        <label style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Días con tareas</label>
-        <label style="font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px;cursor:pointer">
-          <input type="checkbox" onchange="document.querySelectorAll('#imprimir-tareas-selector-overlay .it-dia-chk').forEach(c=>c.checked=this.checked);actualizarConteoImprimirTareas()"> Todos
-        </label>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;border:1px solid var(--border);border-radius:7px;padding:8px;margin-bottom:14px">
-        ${fechas.map(f=>`
-          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer">
-            <input type="checkbox" class="it-dia-chk" value="${f}" onchange="actualizarConteoImprimirTareas()" ${f===fechaInicial?'checked':''}> ${labelFecha(f)}
-          </label>`).join('')}
-      </div>` : `
-      <div style="font-size:12px;color:var(--muted);font-style:italic;margin-bottom:14px">Estas tareas no tienen fecha asignada — se imprimirán todas.</div>`}
-      ${salasDisponibles.length?'<label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:5px">Salas con tareas</label><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">'+salasDisponibles.map(sala=>'<label style="font-size:12px;display:flex;align-items:center;gap:4px;border:1px solid #cbd9e9;border-radius:6px;padding:5px 8px;cursor:pointer"><input type="checkbox" class="it-sala-chk" value="'+sala+'" onchange="actualizarConteoImprimirTareas()" checked> Sala '+sala.slice(-1)+'</label>').join('')+'</div>':''}
-      <div style="display:flex;justify-content:flex-end;gap:10px">
-        <button type="button" onclick="this.closest('.modal-overlay-dyn').style.display='none'" style="padding:8px 12px;font-size:12px;background:#1558a0;color:#fff;border:0;border-radius:7px;cursor:pointer">Cancelar</button>
-        <button type="button" id="it-imprimir-confirmar" onclick="confirmarImprimirTareasSeleccionadas()" style="padding:8px 12px;font-size:12px;font-weight:800;background:#1558a0;color:#fff;border:0;border-radius:7px;cursor:pointer">Imprimir (<span id="it-contador">0</span>)</button>
-      </div>
-    </div>`;
-  mo.style.display='flex';
-  actualizarConteoImprimirTareas();
-}
-function tareasElegidasParaImprimir(){
-  const mo=document.getElementById('imprimir-tareas-selector-overlay');
-  if(!mo)return [];
-  const ids=JSON.parse(mo.dataset.itIds||'[]');
-  const diasChk=Array.from(mo.querySelectorAll('.it-dia-chk'));
-  const dias=diasChk.filter(c=>c.checked).map(c=>c.value);
-  const salasChk=Array.from(mo.querySelectorAll('.it-sala-chk'));
-  const salas=salasChk.filter(c=>c.checked).map(c=>c.value);
-  if((diasChk.length&&!dias.length)||(salasChk.length&&!salas.length))return [];
-  return tareasData.filter(t=>{
-    if(!ids.includes(t.id))return false;
-    if(diasChk.length&&!dias.includes(t.fechaISO))return false;
-    const ubicaciones=salasDeTarea(t);
-    // Las preparaciones de varias salas se imprimen íntegras si todas están seleccionadas.
-    return ubicaciones.length?ubicaciones.every(s=>salas.includes(s)):!salasChk.length||salas.length===salasChk.length;
-  });
-}
-function actualizarConteoImprimirTareas(){
-  const mo=document.getElementById('imprimir-tareas-selector-overlay');
-  if(!mo)return;
-  const tareas=tareasElegidasParaImprimir();
-  const contador=mo.querySelector('#it-contador'),boton=mo.querySelector('#it-imprimir-confirmar');
-  if(contador)contador.textContent=tareas.length;
-  if(boton){boton.disabled=!tareas.length;boton.style.opacity=tareas.length?'1':'.5';}
-}
-function confirmarImprimirTareasSeleccionadas(){
-  const tareas=tareasElegidasParaImprimir();
-  if(!tareas.length){showToast('Selecciona al menos un día y sala con tareas');return;}
-  document.getElementById('imprimir-tareas-selector-overlay').style.display='none';
-  imprimirTareas(tareas);
-}
-// Botón "Imprimir" junto a Editar/Eliminar en la tabla de gestión — imprime
-// esa única tarea directamente, sin el selector de día/sala (ya se sabe
-// exactamente cuál se quiere) — a petición de Paula, 2026-08-10.
-function imprimirTareaSuelta(id){
-  const t = tareasData.find(x=>x.id===id);
-  if(!t){ showToast('Tarea no encontrada'); return; }
-  imprimirTareas([t]);
-}
-// Una selección, un diálogo y una hoja por tarea con su plantilla.
-function imprimirTareas(lista){
-  const vistos=new Set(),tareas=(lista||[]).filter(t=>{
-    if(!t||!t.id||vistos.has(t.id))return false;
-    vistos.add(t.id);return true;
-  });
-  if(!tareas.length){showToast('No hay tareas para imprimir');return;}
-  if(tareas.every(t=>!['pistola','especificos'].includes(tareaOrigenGestion(t)))){
-    imprimirTareasGenericas(tareas);return;
-  }
-  const hojas=[];
-  for(const t of tareas){
-    const origen=tareaOrigenGestion(t);
-    let html,tipo;
-    if(origen==='pistola'){
-      tipo='fito';
-      const objetivos=Array.isArray(t.objetivos)&&t.objetivos.length?t.objetivos:
-        (t.inv?[{inv:t.inv,calles:t.calles||''}]:[]);
-      if(!objetivos.length){showToast('Pistola sin ubicación: '+(t.titulo||t.id));return;}
-      html=imprimirHojaFitoConDatos({producto:t.producto||'',dosis:t.dosis||'',
-        caldoLitros:t.caldoLitros||null,caldoLabel:t.caldoLabel||'',fechaISO:t.fechaISO,
-        horario:t.horario||'',asignadoPor:t.asignadoPor||currentUser,objetivos,tipoTrat:'Pistola'},true);
-    }else if(origen==='especificos'){
-      tipo='especifico';
-      const filas=Array.isArray(t.objetivos)&&t.objetivos.length
-        ?t.objetivos.map(o=>({invId:o.inv,calles:o.calles,obs:o.obs||''}))
-        :(t.inv?[{invId:t.inv,calles:t.calles||'',obs:t.descripcion||''}]:[]);
-      if(!filas.length){showToast('Específico sin ubicación: '+(t.titulo||t.id));return;}
-      html=imprimirHojaEspecificoConDatos({fechaISO:t.fechaISO,trat:t.producto||t.titulo||'',
-        dosis:t.dosis||'',caldoLitros:t.caldoLitros||null,caldoLabel:t.caldoLabel||'',
-        horario:t.horario||'',filas},true);
-    }else{
-      tipo='generica';html=imprimirTareasGenericas([t],true);
-    }
-    if(typeof html!=='string')return;
-    hojas.push({tipo,html});
-  }
-  if(hojas.length===1){imprimirDocumentoTareas(hojas[0].html,hojas[0].tipo==='fito');return;}
-  const estilos=new Set(),paginas=[];
-  for(const hoja of hojas){
-    const estilo=/<style>([\s\S]*?)<\/style>/.exec(hoja.html);
-    const cuerpo=/<body>([\s\S]*?)<\/body>/.exec(hoja.html);
-    if(!estilo||!cuerpo){showToast('No se pudo preparar una de las hojas.');return;}
-    estilos.add(estilo[1].replace(/@page\s*\{[^}]*\}/g,''));
-    paginas.push('<section class="task-print-sheet task-print-'+hoja.tipo+'">'+cuerpo[1]+'</section>');
-  }
-  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tareas</title><style>'+
-    [...estilos].join('\n')+
-    '@page{size:A4;margin:0} .task-print-sheet{box-sizing:border-box;width:210mm;margin:0 auto}'+
-    '.task-print-sheet + .task-print-sheet{break-before:page;page-break-before:always}'+
-    '.task-print-generica{width:148mm;padding:10mm;min-height:210mm}'+
-    '.task-print-especifico{padding:14mm} .task-print-fito .hf-print-page{break-after:auto;page-break-after:auto}'+
-    '</style></head><body>'+paginas.join('')+'</body></html>';
-  imprimirDocumentoTareas(html,hojas.some(h=>h.tipo==='fito'));
-}
-function imprimirDocumentoTareas(html,conImagenes){
-  let iframe=document.getElementById('print-tareas-lote-iframe');
-  if(!iframe){
-    iframe=document.createElement('iframe');iframe.id='print-tareas-lote-iframe';
-    iframe.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:none';
-    document.body.appendChild(iframe);
-  }
-  const doc=iframe.contentWindow.document;
-  doc.open();doc.write(html);doc.close();
-  if(conImagenes){lanzarImpresionFitoUnaVez(iframe,doc);return;}
-  const ticket=String(Number(iframe.dataset.printTicket||0)+1);iframe.dataset.printTicket=ticket;
-  setTimeout(()=>{if(iframe.dataset.printTicket===ticket){iframe.contentWindow.focus();iframe.contentWindow.print();}},200);
-}
-function imprimirTareasGenericas(tareasConPosiblesDuplicados,soloHTML=false){
-  // Una misma tarea puede llegar repetida (ej. si aparece en más de una
-  // lista de origen antes de filtrar) — se quita por id para que cada
-  // tarea salga una sola vez en la hoja impresa.
-  const vistos = new Set();
-  const tareas = tareasConPosiblesDuplicados.filter(t=>{
-    if(vistos.has(t.id)) return false;
-    vistos.add(t.id);
-    return true;
-  });
-  if(!tareas.length){ showToast('No hay tareas para imprimir'); return; }
-  const escapar = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  // Cada tarea conserva su identidad en una hoja propia.
-  const grupos=tareas.map(t=>[t]);
-  const paginas = grupos.map(grupo=>{
-    const primero = grupo[0];
-    const bloques = grupo.map(t=>{
-      const calles = t.calles ? (/\(INV completo\)$/.test(t.calles) ? 'ENTERO' : t.calles) : '';
-      // Si son varios tramos (separados por ", " al construirlos, ver
-      // tramosLabelTexto), cada uno va en su propia línea en vez de todos
-      // seguidos — más fácil de leer en la hoja impresa.
-      const callesPartes = calles && calles!=='ENTERO' ? calles.split(', ') : (calles ? [calles] : []);
-      return {inv: t.inv, callesPartes};
-    });
-    return `<div class="hoja-tarea">
-      <div class="p-fecha">${escapar(fechaCompletaImprimir(primero))}</div>
-      <div class="p-trabajo">${escapar(primero.titulo)}</div>
-      ${bloques.some(b=>b.inv || b.callesPartes.length) ? `<div class="p-invcalles">
-        ${bloques.map(b=>`
-        <div class="p-invcalles-top">
-          ${b.inv ? `<span class="p-inv-box">INV ${escapar(b.inv)}</span>` : ''}
-          ${b.inv && b.callesPartes.length===1 ? `<span class="p-arrow">→</span>` : ''}
-          ${b.callesPartes.length===1 ? `<span class="p-calles">${escapar(b.callesPartes[0])}</span>` : ''}
-        </div>
-        ${b.callesPartes.length>1 ? `<div class="p-calles-lista">${b.callesPartes.map(p=>`<div class="p-calles-linea">${escapar(p)}</div>`).join('')}</div>` : ''}`).join('')}
-      </div>` : ''}
-      ${(primero.horario || primero.turno) ? `<div class="p-horario">${escapar(primero.horario || primero.turno)}</div>` : ''}
-    </div>`;
-  }).join('');
-  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tareas</title>
-    <style>
-      @page { size: 148mm 210mm; margin: 10mm; }
-      html, body { width:auto; height:auto; margin:0; padding:0; }
-      body { font-family: Arial, Helvetica, sans-serif; color:#1a1e18 }
-      .hoja-tarea { width:100%; min-height:188mm; display:flex; flex-direction:column; justify-content:space-evenly; align-items:center; text-align:center; gap:14mm; box-sizing:border-box; }
-      /* 2 mm de tolerancia para el redondeo del área imprimible A5 (190 mm).
-         Saltar solo ANTES de la siguiente hoja real, no al final. */
-      .hoja-tarea + .hoja-tarea { page-break-before:always; break-before:page; }
-      .p-invcalles-top, .p-calles-linea, .p-horario { page-break-inside:avoid; break-inside:avoid; }
-      .p-fecha, .p-trabajo, .p-calles, .p-calles-linea, .p-horario { max-width:100%; overflow-wrap:anywhere; }
-      .p-fecha { font-size: 32px; font-weight: 700; }
-      .p-trabajo { font-size: 46px; font-weight: 800; line-height:1.3; }
-      .p-invcalles { font-size: 40px; font-weight: 700; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
-      .p-invcalles-top { display:flex; align-items:center; justify-content:center; gap:22px; flex-wrap:wrap; }
-      .p-calles-lista { display:flex; flex-direction:column; align-items:center; gap:8px; }
-      .p-calles-linea { font-size:40px; font-weight:700; }
-      .p-inv-box { border: 4px solid #1a1e18; border-radius: 12px; padding: 14px 26px; }
-      .p-arrow { font-size: 52px; font-weight:800; }
-      .p-horario { font-size: 54px; font-weight: 800; color:#c62828; text-align:center; border:4px solid #c62828; border-radius:14px; padding:10px 26px; }
-    </style></head><body>${paginas}</body></html>`;
-  if(soloHTML)return html;
-  let iframe = document.getElementById('print-tareas-iframe');
-  if(!iframe){
-    iframe = document.createElement('iframe');
-    iframe.id = 'print-tareas-iframe';
-    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:none';
-    document.body.appendChild(iframe);
-  }
-  const doc = iframe.contentWindow.document;
-  doc.open();
-  doc.write(html);
-  doc.close();
-  // Una sola impresión de la última selección si se pulsa varias veces.
-  const ticket=String(Number(iframe.dataset.printTicket||0)+1);
-  iframe.dataset.printTicket=ticket;
-  setTimeout(()=>{
-    if(iframe.dataset.printTicket!==ticket)return;
-    iframe.contentWindow.focus();
-    iframe.contentWindow.print();
-  },200);
 }
 function buildTareaCard(t){
   const estadoColor = t.estado==='completada' ? '#2e7d32' : (t.estado==='iniciada' ? '#1558a0' : '#f57f17');
@@ -3940,7 +3736,7 @@ function buildTareaCardPeonActiva(t){
   const gradiente = esFumi ? 'linear-gradient(135deg,#a32020,#d9432f)' : 'var(--grad-verde)';
   const subtitulo = escapar(invCallesLabelDeTarea(t)) || (t.turno ? escapar(t.turno) : '');
   const botonesHTML = t.conciliacionFito ? '<div style="font-size:14px;font-weight:800;padding:12px;background:#fff8e1;color:#795300;border-radius:8px">Tarea en conciliación · avisa al técnico.</div>' : t.estado==='pendiente'&&!t.conciliacionFito ? `
-      ${esFumi ? `<button onclick="imprimirHojaFumigacionTarea('${t.id}')" style="padding:16px;font-size:15px;font-weight:800;background:rgba(255,255,255,.22);color:#fff;border:none;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px"><i class="ti ti-printer" style="font-size:18px"></i> Ver hoja</button>` : ''}
+      ${esFumi ? `<button onclick="abrirFichaTareaDigital('${t.id}')" style="padding:16px;font-size:15px;font-weight:800;background:rgba(255,255,255,.22);color:#fff;border:none;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px"><i class="ti ti-printer" style="font-size:18px"></i> Ver ficha</button>` : ''}
       <button onclick="iniciarTarea('${t.id}')" style="flex:1;padding:16px;font-size:17px;font-weight:800;background:#fff;color:${esFumi?'#a32020':'var(--verde)'};border:none;border-radius:12px;cursor:pointer;min-height:56px">▶ Iniciar tarea</button>`
     : t.estado==='iniciada' ? `<button onclick="${esFumi?`showCompletarFumigacionDialog('${t.id}')`:`showCompletarTareaDialog('${t.id}')`}" style="flex:1;padding:16px;font-size:17px;font-weight:800;background:#fff;color:${esFumi?'#a32020':'var(--verde)'};border:none;border-radius:12px;cursor:pointer;min-height:56px">✓ Completar y firmar</button>`
     : '';
@@ -4074,10 +3870,10 @@ function buildTareaCardPeonQC(t,actual=false){
         :`${fact('ti-clock','Hora inicio',t.horaInicio||'—')}${fact('ti-clock','Hora fin',t.horaFin||'—')}${fact('ti-pencil','Firma',t.firmante||t.firmaAplicador||'—')}`}
         ${t.horaInicioTs&&t.horaFinTs?fact('ti-clock','Duración',formatDuracionMant(t.horaFinTs-t.horaInicioTs)):''}</div>`:''}
       ${actual&&estado==='iniciada'&&fumi?`<div class="peon-qc-timer" id="fumig-timer-${id}">00:00</div>`:''}
-      ${accion||(!hecho)?`<div class="peon-qc-actions">
-        ${fumi&&estado==='pendiente'&&!t.conciliacionFito?`<button type="button" data-id="${id}" onclick="imprimirHojaFumigacionTarea(this.dataset.id)"><i class="ti ti-file-text"></i> Ver hoja</button>`:''}
-        ${accion||(!hecho?`<button type="button" data-id="${id}" onclick="abrirTareaNotificada(this.dataset.id)"><i class="ti ti-file-text"></i> Ver ficha</button>`:'')}
-      </div>`:''}
+      <div class="peon-qc-actions">
+        <button type="button" data-id="${id}" onclick="abrirFichaTareaDigital(this.dataset.id)"><i class="ti ti-file-text"></i> Ver ficha</button>
+        ${accion}
+      </div>
     </div>
   </article>`;
 }
@@ -4217,7 +4013,7 @@ function buildTareaCardFumigacion(t){
       </div>` : ''}
     <div style="margin-top:10px;display:flex;gap:8px">
       ${t.estado==='pendiente'&&!t.conciliacionFito ? `
-        <button onclick="imprimirHojaFumigacionTarea('${t.id}')" title="Ver/imprimir la hoja de este tratamiento" style="padding:8px 12px;font-size:11px;font-weight:800;background:#a32020;color:#fff;border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:5px"><i class="ti ti-printer" style="font-size:13px"></i> Ver hoja</button>
+        <button onclick="abrirFichaTareaDigital('${t.id}')" title="Ver ficha del tratamiento" style="padding:8px 12px;font-size:11px;font-weight:800;background:#a32020;color:#fff;border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:5px"><i class="ti ti-printer" style="font-size:13px"></i> Ver ficha</button>
         <button onclick="iniciarTarea('${t.id}')" style="flex:1;padding:8px;font-size:11px;font-weight:800;background:#1558a0;color:#fff;border:none;border-radius:8px;cursor:pointer">▶ Iniciar</button>` : ''}
       ${t.estado==='iniciada' ? `<button onclick="showCompletarFumigacionDialog('${t.id}')" style="flex:1;padding:8px;font-size:11px;font-weight:800;background:#2e7d32;color:#fff;border:none;border-radius:8px;cursor:pointer">✓ Completar</button>` : ''}
     </div>
@@ -4280,16 +4076,6 @@ async function completarFumigacion(id){
 // Reconstruye la misma hoja oficial (escaneo + datos superpuestos) que
 // imprimirHojaFitosanitario, pero a partir de los datos ya guardados en la
 // tarea (el formulario de Plaguicidas ya no está abierto a estas alturas).
-function imprimirHojaFumigacionTarea(id){
-  const t = tareasData.find(x=>x.id===id);
-  if(!t) return;
-  const listaObjetivos = (t.objetivos && t.objetivos.length) ? t.objetivos : [{inv:t.inv, calles:t.calles}];
-  imprimirHojaFitoConDatos({
-    producto: t.producto||'', dosis: t.dosis||'', caldoLitros: t.caldoLitros||null, caldoLabel: t.caldoLabel||'',
-    fechaISO: t.fechaISO, horario: t.horario||'', asignadoPor: t.asignadoPor||currentUser, objetivos: listaObjetivos,
-    tipoTrat: 'Pistola' // Las tareas de fumigación se crean exclusivamente para Pistola.
-  });
-}
 // Extraído de imprimirHojaFumigacionTarea (2026-07-31, a petición de Paula)
 // para poder reimprimir la hoja OFICIAL completa desde cualquier origen de
 // datos — antes solo se podía reconstruir a partir de una tarea de
