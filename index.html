@@ -475,6 +475,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .regante-tareas-body .peon-qc-panel{margin-bottom:10px!important}
 .regante-tareas-lista{display:flex;flex-direction:column;gap:12px}
 .regante-especificos-contenido{width:min(760px,100%);margin:0 auto}
+
+.ia-contenido{width:min(840px,100%);margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.ia-dias{display:flex;gap:8px}.ia-dias button,.ia-sala-titulo button{border:1px solid #a8c4e8;border-radius:8px;background:#fff;color:#1558a0;font-weight:800;padding:8px 14px;cursor:pointer}
+.ia-dias button[aria-pressed=true]{background:#1558a0;border-color:#1558a0;color:#fff}
+.ia-dia,.ia-sala,.ia-lista{display:flex;flex-direction:column;gap:10px}
+.ia-contador,.ia-sala-titulo{font-size:13px;font-weight:800;color:#365c82}.ia-sala-titulo{display:flex;align-items:center;justify-content:space-between}
+.ia-card{border:1px solid #d0dfec;background:#fff;border-radius:12px;box-shadow:0 2px 10px #10395e12;padding:13px 14px;display:flex;flex-direction:column;gap:10px}
+.ia-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.ia-head strong{font-size:19px;color:#1558a0}
+.ia-badge{font-size:11px;font-weight:800;border-radius:20px;padding:4px 9px;background:#edf2f7;color:#486078}
+.ia-programado .ia-badge{background:#fff0d9;color:#845000}.ia-preparado .ia-badge{background:#e8f0fb;color:#1558a0}.ia-revisado .ia-badge{background:#e8f5e9;color:#1b5e20}
+.ia-texto{font-size:15px;font-weight:700;color:#1f3955;overflow-wrap:anywhere}.ia-hora,.ia-detalle{font-size:12px;color:#486078}
+.ia-estado,.ia-horas label{font-size:12px;font-weight:700;color:#365c82;display:flex;flex-direction:column;gap:4px}
+.ia-estado select,.ia-horas input{min-height:38px;border:1px solid #b7cce2;border-radius:8px;background:#fff;padding:6px 9px;color:#1f3955;font-size:14px;min-width:0}
+.ia-horas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ia-detalle{border-top:1px solid #e0eaf3;padding-top:8px;line-height:1.5}
+.ia-detalle summary{cursor:pointer;font-weight:750;color:#1558a0}.ia-detalle[open] summary{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -3306,7 +3321,7 @@ function renderTareasGestorVistaHTML(vista, porFecha){
         <h2 style="font-size:22px;font-weight:800;color:var(--text)">📑 Índice Abonos</h2>
         <p style="font-size:13px;color:var(--muted)">Todos los riegos de agua y abono de hoy y mañana, ordenados por horario.</p>
       </div>
-      ${renderIndiceAbonos()}`;
+      <div class="indice-abonos-lista">${renderIndiceAbonos()}</div>`;
   }
   const v = TAREAS_GESTOR_VISTAS.find(x=>x.key===vista);
   const lista = porFecha[vista] || [];
@@ -20229,36 +20244,52 @@ function recolectarIndiceRiegoDia(dia){
 const INDICE_ABONOS_ESTADO_KEY = 'lasala-indice-abonos-estado-v1';
 let indiceAbonosEstadoData = {};
 async function loadIndiceAbonosEstadoData(){
-  try{ const r = await window.storage.get(INDICE_ABONOS_ESTADO_KEY); indiceAbonosEstadoData = r ? JSON.parse(r.value) : {}; }catch(e){ indiceAbonosEstadoData = {}; }
-}
-async function saveIndiceAbonosEstadoData(){
-  try{
-    const local={...indiceAbonosEstadoData};
-    const tx=await actualizarStorageJsonConEtag(INDICE_ABONOS_ESTADO_KEY,{},cloud=>{
-      if(!cloud||typeof cloud!=='object'||Array.isArray(cloud)) cloud={};
-      return {...cloud,...local};
-    });
-    if(!tx.ok){ avisarFalloGuardado(); return; }
-    indiceAbonosEstadoData=tx.value;
-  }catch(e){ avisarFalloGuardado(); }
+  try{ const r = await window.storage.get(INDICE_ABONOS_ESTADO_KEY); indiceAbonosEstadoData = r ? Object.fromEntries(Object.entries(JSON.parse(r.value)||{}).map(([k,v])=>[k,normalizarRegistroIndiceAbonos(v||{})])) : {}; }catch(e){ indiceAbonosEstadoData = {}; }
 }
 function claveIndiceAbono(dia, invId, texto, horario){
   return `${dia}||${invId}||${texto}||${horario||''}`;
 }
-function toggleIndiceAbonoEstado(clave, campo){
-  if(!indiceAbonosEstadoData[clave]) indiceAbonosEstadoData[clave] = {};
-  indiceAbonosEstadoData[clave][campo] = !indiceAbonosEstadoData[clave][campo];
-  saveIndiceAbonosEstadoData();
-  renderIndiceAbonosEnContenedorActual();
+let diaVistaIndiceAbonos=0;
+function normalizarRegistroIndiceAbonos(r={}){
+  const estado=estadoUnicoIndiceAbonos(r);
+  return {...r,estado,programado:estado==='programado',preparado:estado==='preparado',revisado:estado==='revisado'};
 }
-function setIndiceAbonoHorario(clave, campo, valor){
-  if(!indiceAbonosEstadoData[clave]) indiceAbonosEstadoData[clave] = {};
-  indiceAbonosEstadoData[clave][campo] = valor;
-  saveIndiceAbonosEstadoData();
+function estadoUnicoIndiceAbonos(registro={}){
+  if(['sin_marcar','programado','preparado','revisado'].includes(registro.estado))return registro.estado;
+  return registro.revisado?'revisado':registro.preparado?'preparado':registro.programado?'programado':'sin_marcar';
+}
+async function guardarCampoIndiceAbonos(clave,campo,valor,control){
+  if(!['estado','horaInicio','horaFin'].includes(campo))return;
+  if(campo==='estado'&&!['sin_marcar','programado','preparado','revisado'].includes(valor))return;
+  if(campo!=='estado'&&valor&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(valor))return;
+  if(control)control.disabled=true;
+  try{
+    const tx=await actualizarStorageJsonConEtag(INDICE_ABONOS_ESTADO_KEY,{},cloud=>{
+      if(!cloud||typeof cloud!=='object'||Array.isArray(cloud))throw Error('Datos de índice inválidos');
+      const anterior=cloud[clave]||{};
+      const siguiente=normalizarRegistroIndiceAbonos({...anterior,[campo]:valor});
+      if(campo==='estado'){
+        siguiente.programado=valor==='programado';
+        siguiente.preparado=valor==='preparado';
+        siguiente.revisado=valor==='revisado';
+      }
+      return {...cloud,[clave]:siguiente};
+    });
+    if(!tx.ok)throw Error('Guardado sin confirmar');
+    indiceAbonosEstadoData=tx.value;
+    if(campo==='estado')renderIndiceAbonosEnContenedorActual();
+  }catch(e){
+    avisarFalloGuardado();
+    await loadIndiceAbonosEstadoData();
+    renderIndiceAbonosEnContenedorActual();
+  }finally{if(control)control.disabled=false;}
 }
 function renderIndiceAbonosEnContenedorActual(){
-  const wrap = document.getElementById('indice-abonos-wrap');
-  if(wrap) wrap.innerHTML = renderIndiceAbonos();
+  document.querySelectorAll('.indice-abonos-lista').forEach(wrap=>{wrap.innerHTML=renderIndiceAbonos();});
+}
+function seleccionarDiaIndiceAbonos(offset){
+  diaVistaIndiceAbonos=offset===1?1:0;
+  renderIndiceAbonosEnContenedorActual();
 }
 // Orden MANUAL del Índice Abonos (a petición de Paula/Vigueras, 2026-09-04):
 // el orden automático por horario no siempre refleja el orden real en que
@@ -20384,75 +20415,60 @@ async function restablecerOrdenIndiceAbonos(){
   renderIndiceAbonosEnContenedorActual();
 }
 function renderIndiceAbonos(){
-  const escapar = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const hoy = riegoDiaDeHoy();
-  const dias = [
-    {dia:hoy, label:'Hoy · '+riegoDiaLabelCorto(hoy)},
-    {dia:hoy+1, label:'Mañana · '+riegoDiaLabelCorto(hoy+1)}
-  ];
-  const renderLineas = (filas, dia) => filas.map(f=>{
-    const esProgramado = f.horario==='PROGRAMADO';
-    const clave = claveIndiceAbono(dia, f.invId, f.texto, f.horario);
-    const estado = indiceAbonosEstadoData[clave] || {};
-    // Determinar color de fondo según estado (colores pastel)
-    let bgColor = '#fff';
-    if(estado.preparado) bgColor = '#D4E6F1';  // Azul pastel
-    else if(estado.programado) bgColor = '#F5B7B1'; // Rojo pastel
-    else if(estado.revisado) bgColor = '#D5F5E3';  // Verde pastel
-    const botonEstado = (campo, label, color) => `
-      <button onclick="toggleIndiceAbonoEstado('${clave}','${campo}')" style="padding:4px 10px;font-size:10px;font-weight:800;border-radius:999px;cursor:pointer;border:1.5px solid ${estado[campo]?color:'#ddd'};background:${estado[campo]?color:'#fff'};color:${estado[campo]?'#fff':'#888'}">${label}</button>`;
-    return `<div style="padding:8px 2px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:${bgColor};border-radius:6px;padding:8px">
-      <div style="font-size:13px;font-weight:600;color:${esProgramado?'#c62828':'var(--text)'};flex:1 1 220px;min-width:0">
-        ${escapar(f.texto)} - INV ${escapar(f.invId)} - ${escapar(f.horario||'—')}
+  const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const hoy=riegoDiaDeHoy(),regante=currentUserRole==='REGANTE';
+  const salas=regante?({REGANTE1:['sala1'],REGANTE2:['sala2'],REGANTE3:['sala3','sala4','sala5']}[currentUser]||[]):['sala1','sala2','sala3','sala4','sala5'];
+  const dias=regante?[hoy+diaVistaIndiceAbonos]:[hoy,hoy+1];
+  const etiquetas={sin_marcar:'Sin marcar',programado:'Programado',preparado:'Preparado',revisado:'Revisado'};
+  const tarjetas=(filas,dia)=>filas.map(f=>{
+    const clave=claveIndiceAbono(dia,f.invId,f.texto,f.horario),r=indiceAbonosEstadoData[clave]||{};
+    const estado=estadoUnicoIndiceAbonos(r),k=encodeURIComponent(clave);
+    return `<article class="ia-card ia-${estado}">
+      <div class="ia-head"><strong><i class="ti ti-droplet" aria-hidden="true"></i> INV ${e(f.invId)}</strong>
+        <span class="ia-badge">${etiquetas[estado]}</span></div>
+      <div class="ia-texto">${e(f.texto)}</div>
+      <div class="ia-hora"><i class="ti ti-clock" aria-hidden="true"></i> ${e(f.horario||'Sin horario')}</div>
+      <label class="ia-estado">Estado
+        <select data-clave="${e(k)}" onchange="guardarCampoIndiceAbonos(decodeURIComponent(this.dataset.clave),'estado',this.value,this)">
+          ${Object.entries(etiquetas).map(([v,label])=>`<option value="${v}" ${v===estado?'selected':''}>${label}</option>`).join('')}
+        </select>
+      </label>
+      <div class="ia-horas">
+        ${[['horaInicio','Inicio'],['horaFin','Fin']].map(([campo,label])=>`<label>${label}
+          <input type="time" data-clave="${e(k)}" value="${e(r[campo]||'')}" onchange="guardarCampoIndiceAbonos(decodeURIComponent(this.dataset.clave),'${campo}',this.value,this)">
+        </label>`).join('')}
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex-shrink:0">
-        ${botonEstado('preparado','Preparado','#1558a0')}
-        ${botonEstado('programado','Programado','#a35d00')}
-        ${botonEstado('revisado','Revisado','#2e7d32')}
-        <span style="font-size:10px;color:var(--muted);margin-left:4px">Inicio</span>
-        <input type="time" value="${escapar(estado.horaInicio||'')}" onchange="setIndiceAbonoHorario('${clave}','horaInicio',this.value)" style="padding:3px 6px;font-size:11px;border:1px solid var(--border);border-radius:6px">
-        <span style="font-size:10px;color:var(--muted)">Fin</span>
-        <input type="time" value="${escapar(estado.horaFin||'')}" onchange="setIndiceAbonoHorario('${clave}','horaFin',this.value)" style="padding:3px 6px;font-size:11px;border:1px solid var(--border);border-radius:6px">
-      </div>
-    </div>`;
+      <details class="ia-detalle"><summary><i class="ti ti-file-text" aria-hidden="true"></i> Ver ficha</summary>
+        <div>Fecha: ${e(riegoDiaLabelCorto(dia))}</div><div>Invernadero: ${e(f.invId)}</div>
+        <div>Riego: ${e(f.texto)}</div><div>Horario previsto: ${e(f.horario||'—')}</div>
+        <div>Inicio: ${e(r.horaInicio||'—')} · Fin: ${e(r.horaFin||'—')}</div>
+      </details>
+    </article>`;
   }).join('');
-  const puedeOrdenar = currentUserRole==='ADMIN' || currentUserRole==='TECNICO';
-  const botonOrdenar = (dia, sala) => puedeOrdenar ? `
-    <button onclick="mostrarOrdenarIndiceAbonos(${dia},'${sala}')" style="padding:3px 10px;font-size:10px;font-weight:800;border-radius:999px;cursor:pointer;border:1.5px solid #a35d00;background:#fff;color:#a35d00;margin-left:8px">↕ Ordenar</button>` : '';
-  return dias.map(({dia,label})=>{
-    const filasBase = recolectarIndiceRiegoDia(dia)
-      .sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario))
-      .map(f=>({...f, _clave: claveIndiceAbono(dia, f.invId, f.texto, f.horario)}));
-    // Salas siempre separadas — a petición de Paula, 2026-08-10 (ampliado a
-    // Sala 3/4/5 el 2026-09-14). Dentro de cada sala, si Vigueras/Dennis/Fran
-    // fijaron un orden manual para este día (botón "Ordenar"), se respeta
-    // ese orden en vez del automático por horario — a petición de Paula,
-    // 2026-09-04.
-    const SALAS_IDX = ['sala1','sala2','sala3','sala4','sala5'];
-    const filasPorSala = {};
-    SALAS_IDX.forEach(s=>{ filasPorSala[s] = aplicarOrdenManualIndice(filasBase.filter(f=>salaDeInv(f.invId)===s), dia, s); });
-
-    // Si es REGANTE, mostrar solo su(s) sala(s) — REGANTE3 cubre Sala 3, 4 y 5
-    // desde la reducción de cuentas del 2026-09-15.
-    let filasAMostrar = filasBase;
-    let titulo = label;
-    let salasAMostrarIdx = SALAS_IDX;
-    if(currentUserRole==='REGANTE'){
-      const SALAS_REGANTE = {REGANTE1:['sala1'], REGANTE2:['sala2'], REGANTE3:['sala3','sala4','sala5']};
-      salasAMostrarIdx = SALAS_REGANTE[currentUser] || ['sala1'];
-      filasAMostrar = salasAMostrarIdx.flatMap(s=>filasPorSala[s]);
-      titulo = label + ' (' + salasAMostrarIdx.map(s=>s.replace('sala','Sala ')).join(', ') + ')';
-    }
-
-    return `
-      <div style="margin-bottom:20px">
-        <div style="font-size:12px;font-weight:800;color:#a35d00;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">${escapar(titulo)}</div>
-        ${filasAMostrar.length===0 ? `<div style="font-size:12px;color:var(--muted);font-style:italic;padding:6px 2px">Nada marcado.</div>` : `
-        ${(currentUserRole==='REGANTE' && salasAMostrarIdx.length===1) ? renderLineas(filasAMostrar, dia) : salasAMostrarIdx.map((s,i)=>`
-        <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:${i===0?8:14}px 0 4px;display:flex;align-items:center">${s.replace('sala','Sala ')}${botonOrdenar(dia,s)}</div>
-        ${filasPorSala[s].length===0 ? `<div style="font-size:12px;color:var(--muted);font-style:italic;padding:4px 2px">Nada marcado.</div>` : renderLineas(filasPorSala[s], dia)}`).join('')}`}
-      </div>`;
-  }).join('');
+  return `<div class="ia-contenido">
+    ${regante?`<nav class="ia-dias" aria-label="Día del índice">
+      <button type="button" aria-pressed="${diaVistaIndiceAbonos===0}" onclick="seleccionarDiaIndiceAbonos(0)">Hoy</button>
+      <button type="button" aria-pressed="${diaVistaIndiceAbonos===1}" onclick="seleccionarDiaIndiceAbonos(1)">Mañana</button>
+    </nav>`:''}
+    ${dias.map(dia=>{
+      const base=recolectarIndiceRiegoDia(dia).sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario))
+        .map(f=>({...f,_clave:claveIndiceAbono(dia,f.invId,f.texto,f.horario)}));
+      const total=base.filter(f=>salas.includes(salaDeInv(f.invId))).length;
+      return `<section class="ia-dia">
+        <div class="ia-contador">${dia===hoy?'Hoy':'Mañana'} · ${e(riegoDiaLabelCorto(dia))} · ${total} registro${total===1?'':'s'}</div>
+        ${salas.map(sala=>{
+          const filas=aplicarOrdenManualIndice(base.filter(f=>salaDeInv(f.invId)===sala),dia,sala);
+          if(!filas.length)return '';
+          return `<div class="ia-sala">
+            ${(!regante||salas.length>1)?`<div class="ia-sala-titulo">${e(sala.replace('sala','Sala '))}
+              ${['ADMIN','TECNICO'].includes(currentUserRole)?`<button type="button" onclick="mostrarOrdenarIndiceAbonos(${dia},'${sala}')">Ordenar</button>`:''}
+            </div>`:''}
+            <div class="ia-lista">${tarjetas(filas,dia)}</div>
+          </div>`;
+        }).join('')||'<div class="peon-tarea-vacia">Nada marcado.</div>'}
+      </section>`;
+    }).join('')}
+  </div>`;
 }
 // Módulos independientes (a petición de Paula, 2026-08-19): Índice Abonos y
 // Específicos ya NO viven dentro de "Mis tareas" del Regante, salen como
@@ -20469,11 +20485,11 @@ async function showIndiceAbonosReganteModule(){
   overlay.style.padding = '0';
   overlay.innerHTML = `
     <div style="background:#fff;border-radius:0;width:100vw;height:100vh;max-width:100vw;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.3)">
-      <div style="background:var(--grad-blue);color:#fff;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
-        <div style="font-size:16px;font-weight:800">📑 Índice Abonos</div>
-        <button onclick="document.getElementById('indice-abonos-regante-overlay').style.display='none'" style="background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:12px">✕</button>
-      </div>
-      <div id="indice-abonos-wrap" style="flex:1;overflow-y:auto;padding:1.25rem">${renderIndiceAbonos()}</div>
+      <header class="control-ui-header">
+        <div style="display:flex;align-items:center;gap:7px;font-size:14px;font-weight:800"><i class="ti ti-clipboard-list" aria-hidden="true"></i> Índice Abonos</div>
+        <button type="button" class="control-ui-close" aria-label="Cerrar Índice Abonos" onclick="document.getElementById('indice-abonos-regante-overlay').style.display='none'">&times;</button>
+      </header>
+      <div id="indice-abonos-wrap" class="indice-abonos-lista" style="flex:1;min-height:0;overflow-y:auto;padding:12px">${renderIndiceAbonos()}</div>
     </div>`;
   overlay.style.display = 'flex';
 }
