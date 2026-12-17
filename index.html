@@ -529,6 +529,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 #btn-asignar-lote:hover:not(:disabled){background:#0d396b!important}
 #btn-asignar-lote:disabled{background:#698db2!important;border-color:#698db2!important;cursor:not-allowed}
 </style>
+<style>
+.tareas-seccion-nav.control-ui-nav{margin:10px 12px 0;padding:8px;background:#fff;border:1px solid #c8d9ec;border-radius:12px;box-shadow:0 1px 5px rgba(14,68,123,.07);min-height:0}
+.tareas-seccion-nav .control-ui-select{min-height:48px;border-radius:9px;font-size:16px;background:#fff}
+</style>
 </head>
 <body>
 
@@ -3321,14 +3325,17 @@ function renderTareasGestorFullScreen(overlay){
        <button type="button" onclick="document.getElementById('tareas-overlay').style.display='none'" style="background:#1558a0;color:#fff;border:0;border-radius:6px;width:34px;height:34px;cursor:pointer" aria-label="Cerrar"><i class="ti ti-x"></i></button>
      </div>
    </div>
-   <div style="padding:8px 12px;background:#1558a0;box-sizing:border-box;width:100%">
-     <select id="gestor-seccion-select" aria-label="Sección de tareas" onchange="irATareasGestorVista(this.value)" style="display:block;width:100%;box-sizing:border-box;min-height:40px;border:1px solid #b7cde3;border-radius:8px;background:#fff;color:#1558a0;font-size:15px;font-weight:700;padding:8px 12px">
+   <nav class="control-ui-nav tareas-seccion-nav" aria-label="Secciones de tareas">
+    <label class="control-ui-select-wrap">
+     <i class="ti ${vista==='riegos'?'ti-droplet':vista==='mantenimiento'?'ti-tool':'ti-clipboard-list'} control-ui-select-icon" aria-hidden="true"></i>
+     <select id="gestor-seccion-select" aria-label="Sección de tareas" onchange="irATareasGestorVista(this.value)" class="control-ui-select">
        ${[['operativas','Operativas',tareasData.filter(t=>!esTareaArchivada(t)).length],
           ['riegos','Riegos',conteoRiegosGestor],
           ['mantenimiento','Mantenimiento',mantenimientoData.filter(t=>!ticketMantenimientoArchivado(t)&&t.estado!=='cerrado').length]]
          .map(([v,n,c])=>`<option value="${v}" ${vista===v?'selected':''}>${n} (${c===null?'…':c})</option>`).join('')}
      </select>
-   </div>
+    </label>
+   </nav>
    ${avisoRiegoPendiente}
    ${filtroHTML}
    <div id="tareas-gestor-content-wrap" style="flex:1;overflow-y:auto;padding:8px 10px">
