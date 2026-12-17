@@ -48,7 +48,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .topbar-right{flex-shrink:0}
 .logout-btn{width:36px;height:36px;display:grid;place-items:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:7px;padding:0;cursor:pointer;transition:background .15s}
 .logout-btn:hover{background:rgba(255,255,255,.18)}
-/* Avisos en cabecera: punto rojo exclusivamente para mensajes sin leer. */
+/* Avisos en cabecera */
+.tareas-aviso-panel{position:fixed;top:56px;right:10px;width:min(360px,calc(100vw - 20px));max-height:calc(100dvh - 68px);overflow:auto;background:#fff;color:#20384e;border:1px solid #c8d7e5;border-radius:12px;box-shadow:0 6px 22px #14375730;z-index:2100}
+.tareas-aviso-panel[hidden]{display:none}
+.tareas-aviso-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:#e8f1fa;color:#1558a0;border-bottom:1px solid #c8d7e5;font-weight:800}
+.tareas-aviso-lista{display:grid;gap:0}
+.tareas-aviso-item{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;padding:12px 14px;background:#fff;border:0;border-bottom:1px solid #dce5ed;color:#1558a0;cursor:pointer;font:inherit;font-weight:700}
+.tareas-aviso-item:hover,.tareas-aviso-item:focus-visible{background:#edf5fc}
+.tareas-aviso-item small{font-weight:500;color:#526b80}
+.tareas-aviso-pie{padding:10px 14px;display:flex;justify-content:flex-end}
+.tareas-aviso-accion{background:transparent;color:#1558a0;border:0;font:inherit;font-weight:700;cursor:pointer;padding:4px}
+
 .header-avisos-btn{position:relative;flex:none}
 .header-avisos-dot{position:absolute;right:3px;top:3px;width:10px;height:10px;background:#d92332;border:2px solid #fff;border-radius:50%;pointer-events:none}
 .header-avisos-dot[hidden]{display:none}
@@ -589,7 +599,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     <div class="topbar-brand"><img class="app-brand-icon" src="icon-192.png?v=ls-20261217" alt="">ViguerAPP</div>
     <div class="topbar-right">
       <a id="admin-settings-link" class="logout-btn" href="/admin/" style="display:none" aria-label="Abrir Backoffice de usuarios" title="Administración de usuarios"><i class="ti ti-settings" style="font-size:22px" aria-hidden="true"></i></a>
-      <button type="button" id="header-avisos-btn" class="logout-btn header-avisos-btn" style="display:none" onclick="mostrarModuloAvisos()" aria-label="Abrir Avisos" title="Avisos"><i class="ti ti-bell" style="font-size:22px" aria-hidden="true"></i><span id="header-avisos-dot" class="header-avisos-dot" aria-hidden="true" hidden></span></button>
+      <button type="button" id="header-avisos-btn" class="logout-btn header-avisos-btn" style="display:none" onclick="abrirCampanaCabecera()" aria-label="Abrir Avisos" title="Avisos"><i class="ti ti-bell" style="font-size:22px" aria-hidden="true"></i><span id="header-avisos-dot" class="header-avisos-dot" aria-hidden="true" hidden></span></button>
       <button type="button" class="logout-btn" onclick="doLogout()" aria-label="Cerrar sesión" title="Cerrar sesión"><i class="ti ti-door-exit" style="font-size:23px" aria-hidden="true"></i></button>
     </div>
   </div>
@@ -1492,53 +1502,106 @@ function estadoTareaLabel(estado){
   if(estado==='iniciada') return '▶ Iniciada';
   return '⏳ Pendiente';
 }
-// Aviso de tareas nuevas para PEÓN/REGANTE: al crear una tarea queda con
-// visto:false. En cuanto el destinatario abre su vista de tareas (la
-// pantalla de inicio del PEÓN, o "Mis tareas" del REGANTE), se le muestra un
-// aviso (toast + notificación del navegador si ya dio permiso) y se marca
-// como vista para que no se repita. No hay push real (este archivo no tiene
-// servidor/service worker), así que solo avisa mientras tienen la app
-// abierta — pero el conteo de "tareas nuevas" en el botón si queda visible
-// desde que entran, aunque no hayan abierto la lista todavía.
-function contarTareasNuevas(usuario){
-  return tareasData.filter(t=>t.asignadoA===usuario && t.visto===false&&!esTareaArchivada(t)).length;
+// Las tareas nuevas permanecen sin leer hasta abrir su ficha o marcarlas como vistas.
+function tareasNuevasDe(usuario){
+  return tareasData.filter(t=>t.asignadoA===usuario&&t.visto===false&&!esTareaArchivada(t));
+}
+function contarTareasNuevas(usuario){return tareasNuevasDe(usuario).length;}
+let tareaNotificadaAbierta=null;
+const avisosTareasEmitidos=new Set();
+try{for(const clave of JSON.parse(sessionStorage.getItem('viguerapp-avisos-tareas-sesion')||'[]'))avisosTareasEmitidos.add(clave);}catch(e){}
+function cerrarCampanaTareas(){
+  const panel=document.getElementById('tareas-aviso-panel');
+  if(panel)panel.hidden=true;
+  const btn=document.getElementById('header-avisos-btn');
+  if(btn&&['PEON','REGANTE'].includes(currentUserRole))btn.setAttribute('aria-expanded','false');
+}
+function pintarCampanaTareas(usuario){
+  if(currentUser!==usuario||!['PEON','REGANTE'].includes(currentUserRole))return;
+  const btn=document.getElementById('header-avisos-btn'),dot=document.getElementById('header-avisos-dot');
+  if(!btn||!dot)return;
+  const nuevas=tareasNuevasDe(usuario),n=nuevas.length;
+  dot.hidden=n===0;
+  btn.title=n?(n===1?'1 tarea nueva':n+' tareas nuevas'):'Avisos de tareas';
+  btn.setAttribute('aria-label',btn.title);
+  btn.setAttribute('aria-controls','tareas-aviso-panel');
+  const panel=document.getElementById('tareas-aviso-panel');
+  if(!panel||panel.hidden)return;
+  const lista=panel.querySelector('.tareas-aviso-lista');
+  const pie=panel.querySelector('.tareas-aviso-pie');
+  lista.replaceChildren();
+  if(!n){
+    const vacio=document.createElement('p');vacio.style.cssText='padding:14px;margin:0;color:#526b80';
+    vacio.textContent='No hay tareas nuevas.';lista.appendChild(vacio);
+  }
+  for(const t of nuevas){
+    const item=document.createElement('button');item.type='button';item.className='tareas-aviso-item';
+    const titulo=document.createElement('span');titulo.textContent=t.titulo||'Tarea';
+    const detalle=document.createElement('small');detalle.textContent=[fechaTareaVisual(t),t.inv?'INV '+t.inv:''].filter(Boolean).join(' · ');
+    item.append(titulo,detalle);
+    item.onclick=async()=>{cerrarCampanaTareas();await abrirTareaNotificada(t.id);};
+    lista.appendChild(item);
+  }
+  pie.hidden=!n;
+  pie.style.display=n?'flex':'none';
+}
+function crearCampanaTareas(){
+  let panel=document.getElementById('tareas-aviso-panel');
+  if(panel)return panel;
+  panel=document.createElement('section');panel.id='tareas-aviso-panel';panel.className='tareas-aviso-panel';
+  panel.hidden=true;panel.setAttribute('aria-label','Avisos de tareas');
+  panel.innerHTML='<div class="tareas-aviso-cab"><span>Tareas nuevas</span><button type="button" class="tareas-aviso-accion" aria-label="Cerrar avisos">×</button></div><div class="tareas-aviso-lista"></div><div class="tareas-aviso-pie"><button type="button" class="tareas-aviso-accion">Marcar todas como vistas</button></div>';
+  panel.querySelector('.tareas-aviso-cab button').onclick=cerrarCampanaTareas;
+  panel.querySelector('.tareas-aviso-pie button').onclick=async()=>{
+    const usuario=currentUser;if(!usuario)return;
+    const ids=tareasNuevasDe(usuario).map(t=>t.id);
+    await marcarTareasNuevasVistas(usuario,ids);
+  };
+  document.body.appendChild(panel);
+  document.addEventListener('pointerdown',e=>{
+    if(!panel.hidden&&!panel.contains(e.target)&&!document.getElementById('header-avisos-btn')?.contains(e.target))cerrarCampanaTareas();
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){cerrarCampanaTareas();document.getElementById('header-avisos-btn')?.focus();}});
+  return panel;
+}
+function abrirCampanaCabecera(){
+  if(!['PEON','REGANTE'].includes(currentUserRole)){mostrarModuloAvisos();return;}
+  const panel=crearCampanaTareas(),btn=document.getElementById('header-avisos-btn');
+  panel.hidden=!panel.hidden;
+  btn?.setAttribute('aria-expanded',String(!panel.hidden));
+  if(!panel.hidden){
+    pintarCampanaTareas(currentUser);
+    panel.querySelector('.tareas-aviso-cab button')?.focus();
+    void actualizarCampanaAvisos();
+  }
+}
+async function marcarTareasNuevasVistas(usuario,ids){
+  if(currentUser!==usuario||!['PEON','REGANTE'].includes(currentUserRole)||!ids.length)return;
+  const seleccion=new Set(ids);
+  const tx=await actualizarStorageJsonConEtag(TAREAS_KEY,[],cloud=>{
+    if(!Array.isArray(cloud))throw Error('Formato de tareas inválido.');
+    return cloud.map(t=>t.asignadoA===usuario&&seleccion.has(t.id)&&t.visto===false?{...t,visto:true}:t);
+  });
+  if(currentUser!==usuario)return;
+  if(!tx.ok){showToast('No se pudo guardar la lectura de los avisos.');return;}
+  tareasData=tx.value;
+  pintarCampanaTareas(usuario);
 }
 async function avisarNuevasTareas(usuario){
-  const nuevas=tareasData.filter(t=>t.asignadoA===usuario && t.visto===false&&!esTareaArchivada(t));
-  if(!nuevas.length) return;
-  const resumen=nuevas.length===1 ? `Nueva tarea: "${nuevas[0].titulo}"` : `${nuevas.length} tareas nuevas asignadas`;
-  showToast('🔔 '+resumen);
-  mostrarAccesoTareasNuevas(usuario,nuevas.map(t=>t.id));
-  if(typeof Notification!=='undefined' && Notification.permission==='granted'){
-    try{
-      const aviso=new Notification('App La Sala',{body:resumen});
-      aviso.onclick=()=>{window.focus();if(currentUser===usuario)abrirTareaNotificada(nuevas.length===1?nuevas[0].id:null);aviso.close();};
-    }catch(e){}
-  }
-  const ids=new Set(nuevas.map(t=>t.id));
-  const tx=await actualizarStorageJsonConEtag(TAREAS_KEY,[],cloud=>{
-    if(!Array.isArray(cloud)) throw Error('Tareas: formato inválido; no se marcaron avisos como vistos.');
-    return cloud.map(t=>ids.has(t.id)?{...t,visto:true}:t);
-  });
-  if(tx.ok) tareasData=tx.value;
-}
-// El aviso abre únicamente tareas del usuario de la sesión actual.
-let tareaNotificadaAbierta=null;
-function mostrarAccesoTareasNuevas(usuario,ids){
-  document.getElementById('acceso-tareas-nuevas')?.remove();
-  const caja=document.createElement('div');
-  caja.id='acceso-tareas-nuevas';
-  caja.style.cssText='position:fixed;bottom:64px;right:12px;z-index:5001;display:flex;gap:8px;align-items:center;background:#1558a0;color:white;padding:10px;border-radius:10px;box-shadow:0 3px 12px #0004';
-  const abrir=document.createElement('button');
-  abrir.textContent=ids.length===1?'Ver tarea nueva':'Ver '+ids.length+' tareas nuevas';
-  abrir.style.cssText='background:white;color:#1558a0;border:0;border-radius:6px;padding:8px;font-weight:700;cursor:pointer';
-  abrir.onclick=()=>{caja.remove();if(currentUser===usuario)void abrirTareaNotificada(ids.length===1?ids[0]:null);};
-  const cerrar=document.createElement('button');
-  cerrar.textContent='×';cerrar.setAttribute('aria-label','Cerrar aviso');
-  cerrar.style.cssText='background:transparent;color:white;border:0;font-size:20px;cursor:pointer';
-  cerrar.onclick=()=>caja.remove();
-  caja.append(abrir,cerrar);document.body.appendChild(caja);
-  setTimeout(()=>caja.remove(),30000);
+  if(currentUser!==usuario||!['PEON','REGANTE'].includes(currentUserRole))return;
+  pintarCampanaTareas(usuario);
+  const nuevas=tareasNuevasDe(usuario);
+  // Se conserva el aviso del navegador si el usuario ya concedió permiso.
+  if(!nuevas.length||typeof Notification==='undefined'||Notification.permission!=='granted')return;
+  const sinAvisar=nuevas.filter(t=>!avisosTareasEmitidos.has(usuario+'|'+t.id));
+  if(!sinAvisar.length)return;
+  const resumen=sinAvisar.length===1?'Nueva tarea: "'+sinAvisar[0].titulo+'"':sinAvisar.length+' tareas nuevas asignadas';
+  try{
+    const aviso=new Notification('App La Sala',{body:resumen});
+    sinAvisar.forEach(t=>avisosTareasEmitidos.add(usuario+'|'+t.id));
+    try{sessionStorage.setItem('viguerapp-avisos-tareas-sesion',JSON.stringify([...avisosTareasEmitidos].slice(-300)));}catch(e){}
+    aviso.onclick=()=>{window.focus();if(currentUser===usuario){if(sinAvisar.length===1)void abrirTareaNotificada(sinAvisar[0].id);else {const panel=crearCampanaTareas();if(panel.hidden)abrirCampanaCabecera();}}aviso.close();};
+  }catch(e){}
 }
 async function abrirTareaNotificada(id){
   if(!currentUser||!['PEON','REGANTE'].includes(currentUserRole))return;
@@ -1552,6 +1615,7 @@ async function abrirTareaNotificada(id){
   const overlay=getOrCreateOverlay('tarea-notificada-overlay');
   overlay.style.zIndex='2000';overlay.style.display='flex';
   refrescarTareaNotificada();
+  void marcarTareasNuevasVistas(usuario,[id]);
 }
 function fechaTareaVisual(t){
   const valor=t.fechaISO||t.fecha||'';
@@ -1611,6 +1675,7 @@ async function abrirFichaTareaDigital(id){
   const overlay=getOrCreateOverlay('tarea-notificada-overlay');
   overlay.style.zIndex='2050';overlay.style.display='flex';
   refrescarTareaNotificada();
+  if(t.asignadoA===usuario)void marcarTareasNuevasVistas(usuario,[id]);
 }
 function refrescarTareaNotificada(){
   const overlay=document.getElementById('tarea-notificada-overlay');
@@ -1744,6 +1809,15 @@ async function actualizarCampanaAvisos(){
   const dot=document.getElementById('header-avisos-dot');
   if(!btn||!dot)return;
   const usuario=currentUser;
+  if(usuario&&['PEON','REGANTE'].includes(currentUserRole)){
+    btn.style.display='grid';
+    pintarCampanaTareas(usuario);
+    await loadTareasData();
+    if(currentUser===usuario&&['PEON','REGANTE'].includes(currentUserRole))await avisarNuevasTareas(usuario);
+    return;
+  }
+  cerrarCampanaTareas();
+  btn.removeAttribute('aria-controls');btn.removeAttribute('aria-expanded');
   const habilitado=!!usuario&&(currentUserRole==='ADMIN'||currentUserRole==='TECNICO'||currentUserRole==='CARGADOR');
   btn.style.display=habilitado?'grid':'none';
   if(!habilitado){dot.hidden=true;btn.title='Avisos';btn.setAttribute('aria-label','Abrir Avisos');return;}
