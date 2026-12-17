@@ -2461,7 +2461,7 @@ function buildTareaGestorRow(t, conSeleccion){
     </div>
     ${detalles.length?`<div class="op-ejecucion">${detalles.join(' · ')}</div>`:''}
     <div class="op-acciones">
-      ${esGestorAsignacionTareas()&&tareaPuedeReasignarseEnOperativas(t)?`<button type="button" class="op-btn" onclick="mostrarReasignacionOperativa('${t.id}')"><i class="ti ti-user-share"></i> Reasignar</button>`:''}
+
       ${esGestorAsignacionTareas()&&manual&&t.estado==='pendiente'&&!t.conciliacionFito?`
         <button type="button" class="op-btn" onclick="showEditarTareaForm('${t.id}')"><i class="ti ti-pencil"></i> Editar</button>
         <button type="button" class="op-btn" onclick="eliminarTarea('${t.id}')"><i class="ti ti-ban"></i> Anular</button>`:''}
@@ -2472,7 +2472,14 @@ function buildTareaGestorRow(t, conSeleccion){
       <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="abrirFichaTareaDigital(this.dataset.id)"><i class="ti ti-eye"></i> Ver ficha</button>
       ${pistolaVinculada?`<button type="button" class="op-btn" onclick="abrirJornadaPistolaDesdeTareas('${t.id}')"><i class="ti ti-eye"></i> Ver jornada</button>`:''}
     </div>
-    ${tareaPuedeReasignarseEnOperativas(t)?`<div id="op-reasignacion-${esc(t.id)}" class="op-reasignacion-inline" style="display:none;align-items:center;flex-wrap:wrap;gap:7px;padding-top:9px;border-top:1px solid #e1ebf6;margin-top:9px"></div>`:''}
+    ${esGestorAsignacionTareas()&&tareaPuedeReasignarseEnOperativas(t)?`<div id="op-reasignacion-${esc(t.id)}" data-asignado-actual="${esc(t.asignadoA||'')}" class="op-reasignacion-inline" style="display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding-top:9px;border-top:1px solid #e1ebf6;margin-top:9px">
+      <label style="font-size:12px;font-weight:700;color:#1558a0" for="op-asignado-${esc(t.id)}">Responsable</label>
+      <select id="op-asignado-${esc(t.id)}" style="flex:1;min-width:120px;padding:8px;border:1px solid #a8c4e8;border-radius:7px;color:#1558a0;background:#fff">
+      <option value="">Seleccionar persona…</option>
+      ${usuariosAsignablesOperativas(origen).map(u=>`<option value="${esc(u)}" ${u===t.asignadoA?'selected':''}>${esc(nombreLegibleUsuario(u))}</option>`).join('')}
+      </select>
+      <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="confirmarReasignacionOperativa(this.dataset.id)"><i class="ti ti-user-share"></i> ${t.asignadoA?'Reasignar':'Asignar'}</button>
+    </div>`:''}
   </article>`;
 }
 function tareaTableHead(conSeleccion){
