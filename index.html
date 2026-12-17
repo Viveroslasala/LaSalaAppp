@@ -468,6 +468,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .ft-accion{background:#1558a0;color:white;border:0;border-radius:8px;padding:12px;font-weight:800;cursor:pointer;min-height:42px}
 .peon-qc-badge.peon-qc-espera{background:#f0f3f6;color:#526b85;border-color:#d5dfe8}
 .peon-qc-wait{font-size:12px;color:#526b85;line-height:1.4}
+
+/* Mis tareas del regante: mismas tarjetas y controles que el peón. */
+.regante-tareas-panel{background:#f7faff;border-radius:14px;width:min(560px,100%);max-height:92vh;overflow:auto;box-shadow:0 8px 40px #173d6b33}
+.regante-tareas-cab{display:flex;align-items:center;justify-content:space-between;background:var(--grad-blue);color:#fff;padding:9px 14px;position:sticky;top:0;z-index:2}
+.regante-tareas-cab button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:7px;width:34px;height:34px;font-size:22px;cursor:pointer}
+.regante-tareas-body{padding:10px 12px 14px}.regante-tareas-body .peon-qc-panel{margin-bottom:10px!important}
+.regante-tareas-lista{display:flex;flex-direction:column;gap:12px}
 </style>
 </head>
 <body>
@@ -3368,7 +3375,39 @@ function renderTareaSalaBloque(salaLabel, activasSala, completadasSala){
       ${filasCompletadas}
     </div>` : ''}`;
 }
+let filtroEstadoRegante='todas',usuarioFiltroRegante=null;
+function renderTareasReganteHomogeneas(overlay){
+  const mias=tareasData.filter(t=>t.asignadoA===currentUser&&!esTareaArchivada(t));
+  if(usuarioFiltroRegante!==currentUser){usuarioFiltroRegante=currentUser;filtroEstadoRegante='todas';}
+  const contar=estado=>mias.filter(t=>t.estado===estado).length;
+  const completadas=contar('completada');
+  const activas=ordenarTareasPorHorario(mias.filter(t=>['pendiente','iniciada'].includes(t.estado)));
+  const finalizadas=ordenarTareasCompletadas(mias.filter(t=>t.estado==='completada'));
+  const visibles=[...activas,...finalizadas].filter(t=>filtroEstadoRegante==='todas'||t.estado===filtroEstadoRegante);
+  const opciones=[['todas','Todos',mias.length],['pendiente','Pendientes',contar('pendiente')],
+    ['iniciada','En curso',contar('iniciada')],['completada','Completadas',completadas]];
+  overlay.innerHTML=`<div class="regante-tareas-panel">
+    <div class="regante-tareas-cab"><strong>Mis tareas</strong><button type="button" aria-label="Cerrar tareas" onclick="document.getElementById('tareas-overlay').style.display='none'">×</button></div>
+    <div class="regante-tareas-body">
+      <section class="peon-qc-panel qc-work-panel">
+        <div class="qc-work-counter">${mias.length} tarea${mias.length===1?'':'s'} · ${completadas} completada${completadas===1?'':'s'}</div>
+        <label class="qc-list-state" for="regante-estado-filtro"><span>Estado</span>
+          <select class="qc-list-select" id="regante-estado-filtro" onchange="cambiarFiltroTareasRegante(this.value)">
+            ${opciones.map(([v,label,n])=>`<option value="${v}" ${v===filtroEstadoRegante?'selected':''}>${label} (${n})</option>`).join('')}
+          </select>
+        </label>
+      </section>
+      <div class="regante-tareas-lista">${visibles.length?visibles.map(t=>buildTareaCardPeonQC(t)).join(''):'<div class="peon-tarea-vacia">No hay tareas en este estado.</div>'}</div>
+    </div>
+  </div>`;
+}
+function cambiarFiltroTareasRegante(valor){
+  filtroEstadoRegante=['todas','pendiente','iniciada','completada'].includes(valor)?valor:'todas';
+  const overlay=document.getElementById('tareas-overlay');
+  if(overlay&&currentUserRole==='REGANTE')renderTareasReganteHomogeneas(overlay);
+}
 function renderTareasContent(overlay, esGestor){
+  if(currentUserRole==='REGANTE'){renderTareasReganteHomogeneas(overlay);return;}
   if(esGestor){
     renderTareasGestorFullScreen(overlay);
   } else {
@@ -3862,6 +3901,7 @@ function buildTareaCardPeonQC(t,actual=false){
         ${fact('ti-calendar','',t.fecha)}${fact('ti-clock','',t.horario)}
         ${fact('ti-flask','Caldo inicial',t.caldoLabel)}
       </div>
+      ${t.gastoLabel?'<div class="peon-qc-facts">'+fact('ti-flask','Gasto de producto',t.gastoLabel)+'</div>':''}
       ${t.descripcion?`<div class="peon-qc-description">${e(t.descripcion)}</div>`:''}
       ${disponibilidad==='espera'?'<div class="peon-qc-wait">Disponible al terminar la tarea anterior.</div>':''}
       ${t.conciliacionFito?'<div class="peon-qc-warning">Tarea en conciliación · avisa al técnico.</div>':''}
