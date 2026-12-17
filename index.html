@@ -2468,6 +2468,7 @@ function buildTareaGestorRow(t, conSeleccion){
       ${esGestorAsignacionTareas()&&t.estado==='pendiente'&&!t.conciliacionFito&&!manual?`
         <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="editarGestionTarea(this.dataset.id)"><i class="ti ti-pencil"></i> Editar gestión</button>
         <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="anularGestionTarea(this.dataset.id)"><i class="ti ti-ban"></i> Anular</button>`:''}
+      <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="imprimirTareaGestor(this.dataset.id)"><i class="ti ti-printer"></i> Imprimir</button>
       <button type="button" class="op-btn" data-id="${esc(t.id)}" onclick="abrirFichaTareaDigital(this.dataset.id)"><i class="ti ti-eye"></i> Ver ficha</button>
       ${pistolaVinculada?`<button type="button" class="op-btn" onclick="abrirJornadaPistolaDesdeTareas('${t.id}')"><i class="ti ti-eye"></i> Ver jornada</button>`:''}
     </div>
@@ -3202,15 +3203,9 @@ async function revisarCoberturaRiego(){
   }catch(e){showToast('No se completó la revisión: '+e.message,'warning');}
 }
 
-function imprimirTareasGestor(){
+function imprimirTareaGestor(id){
  if(!['ADMIN','TECNICO'].includes(currentUserRole))return;
- const f=tareasGestorFiltros;
- const lista=tareasData.filter(t=>!esTareaArchivada(t)&&
-   (f.estado==='todas'||t.estado===f.estado)&&(f.origen==='todos'||tareaOrigenGestion(t)===f.origen)&&
-   (f.sala==='todas'||salasDeTarea(t).length===1&&salasDeTarea(t)[0]===f.sala)&&
-   (f.asignado==='todos'||f.asignado==='sin_asignar'&&!t.asignadoA||t.asignadoA===f.asignado)&&
-   (!f.fecha||t.fechaISO===f.fecha)&&
-   (!String(f.busqueda||'').trim()||[t.titulo,t.descripcion,t.inv,t.calles,t.fechaISO,t.asignadoA,t.horario,tareaOrigenGestion(t),t.motivoAnulacion,t.firmante,t.firmaPreparador,t.firmaAplicador].join(' ').toLocaleLowerCase('es').includes(String(f.busqueda).trim().toLocaleLowerCase('es'))));
+ const lista=tareasData.filter(t=>t.id===id);
  if(!lista.length){showToast('No hay tareas para imprimir con estos filtros.');return;}
  const e=escaparAsignaciones;
  const filas=ordenarTareasPorHorario(lista).map(t=>'<tr><td>'+e(fechaCompletaImprimir(t))+'</td><td>'+e(t.titulo)+'<br>'+e(t.descripcion||'')+'</td><td>'+e(t.inv?'INV '+t.inv:'')+' '+e(t.calles||'')+'</td><td>'+e(t.horario||'')+'</td><td>'+e(t.asignadoA||'Sin asignar')+'</td><td>'+e(t.estado)+'</td></tr>').join('');
@@ -3278,7 +3273,6 @@ function renderTareasGestorFullScreen(overlay){
  </div>`:'';
  const toolbar=vista==='operativas'?`<div class="op-toolbar">
    ${esGestorAsignacionTareas()?action('showNuevaTareaForm','ti-plus','Nueva tarea')+action('showAsignacionesNominales','ti-users','Asignaciones'):''}
-   ${action('imprimirTareasGestor','ti-printer','Imprimir tareas')}
    ${['ADMIN','TECNICO'].includes(currentUserRole)?action('revisarCoberturaRiego','ti-map-check','Revisar cobertura Riego'):''}
  </div><div id="nueva-tarea-form-wrap"></div>`:'';
  const batch=esGestorAsignacionTareas()&&vista==='operativas'&&active.some(t=>t.estado==='pendiente'&&tareaOrigenGestion(t)==='manual')?`<div class="op-batch">
