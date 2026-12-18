@@ -614,7 +614,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     <div class="topbar-brand"><img class="app-brand-icon" src="icon-192.png?v=ls-20261217" alt="">ViguerAPP</div>
     <div class="topbar-right">
       <a id="admin-settings-link" class="logout-btn" href="/admin/" style="display:none" aria-label="Abrir Backoffice de usuarios" title="Administración de usuarios"><i class="ti ti-settings" style="font-size:22px" aria-hidden="true"></i></a>
-      <button type="button" id="peon-mantenimiento-btn" class="logout-btn" style="display:none" onclick="showMantenimientoPeon()" aria-label="Mantenimiento" title="Mantenimiento"><i class="ti ti-tool" style="font-size:22px" aria-hidden="true"></i></button>
       <button type="button" id="header-avisos-btn" class="logout-btn header-avisos-btn" style="display:none" onclick="abrirCampanaCabecera()" aria-label="Abrir Avisos" title="Avisos"><i class="ti ti-bell" style="font-size:22px" aria-hidden="true"></i><span id="header-avisos-dot" class="header-avisos-dot" aria-hidden="true" hidden></span></button>
       <button type="button" class="logout-btn" onclick="doLogout()" aria-label="Cerrar sesión" title="Cerrar sesión"><i class="ti ti-door-exit" style="font-size:23px" aria-hidden="true"></i></button>
     </div>
@@ -1152,7 +1151,6 @@ async function entrarApp(user, roleHint){
   const name=user[0]+user.slice(1).toLowerCase();
 
   applyRoleHomeUI();
-  document.getElementById('peon-mantenimiento-btn').style.display=currentUserRole==='PEON'?'grid':'none';
   void actualizarCampanaAvisos();
   window.QCGlobalSync?.start?.(currentUser,currentUserRole);
   if(currentUserRole==='ADMIN'){
@@ -1619,7 +1617,13 @@ async function abrirAvisoOperativo(aviso){
   cerrarCampanaTareas();
   if(aviso.tipo==='tarea'){await abrirTareaNotificada(aviso.tareaId);return;}
   if(!await marcarAvisosOperativosVistos(usuario,[aviso])||currentUser!==usuario)return;
-  if(aviso.tipo==='mantenimiento'){await showMantenimientoPeon();return;}
+  if(aviso.tipo==='mantenimiento'){
+    filtroEstadoPeon='todas';
+    await renderPeonTareasInline();
+    const card=Array.from(document.querySelectorAll('#peon-tareas-inline [data-mant-id]')).find(el=>el.dataset.mantId===String(aviso.ticketId));
+    if(card){card.scrollIntoView({block:'center',behavior:'smooth'});card.querySelector('button')?.focus();}
+    return;
+  }
   if(aviso.tipo==='riego'){
     const offset=aviso.dia-riegoDiaDeHoy();
     if(offset!==0&&offset!==1){showToast('Riego asignado para '+riegoDiaLabelCorto(aviso.dia));return;}
@@ -1915,7 +1919,10 @@ async function actualizarCampanaAvisos(){
     btn.style.display='grid';
     pintarCampanaTareas(usuario);
     await Promise.all([loadTareasData(),cargarFuentesAvisosOperativos(usuario)]);
-    if(currentUser===usuario&&['PEON','REGANTE'].includes(currentUserRole))await avisarNuevasTareas(usuario);
+    if(currentUser===usuario&&['PEON','REGANTE'].includes(currentUserRole)){
+      await avisarNuevasTareas(usuario);
+      if(currentUserRole==='PEON'&&document.getElementById('peon-tareas-inline'))void renderPeonTareasInline();
+    }
     return;
   }
   cerrarCampanaTareas();
@@ -2544,7 +2551,9 @@ async function transicionarMantenimientoPeonSeguro(id,estadoAnterior,campos){
     showToast('El mantenimiento ha cambiado o el guardado no se confirmó.');
     await loadMantenimientoData();refrescarMantenimientoPeon();return false;
   }
-  mantenimientoData=tx.value;refrescarMantenimientoPeon();return true;
+  mantenimientoData=tx.value;refrescarMantenimientoPeon();
+  if(document.getElementById('peon-tareas-inline'))void renderPeonTareasInline();
+  return true;
 }
 let tareasAperturaIntento = 0;
 async function showTareasModule(){
@@ -4341,7 +4350,7 @@ function refreshTareasViews(){
   // Sala 1 no se ve devuelto al principio cada vez que algo cambia.
   if(overlay && overlay.style.display==='flex') renderTareasContent(overlay, ['ADMIN','TECNICO'].includes(currentUserRole));
 }
-// Mantenimiento tiene su propia pantalla. Nunca se incorpora al listado de tareas operativas.
+// Acceso de compatibilidad para enlaces antiguos al mantenimiento del peón.
 async function showMantenimientoPeon(){
   if(currentUserRole!=='PEON'||!currentUser)return;
   const usuario=currentUser;
@@ -4467,66 +4476,84 @@ function cambiarFiltroTareasPeon(valor){
   filtroEstadoPeon=['todas','pendiente','iniciada','completada'].includes(valor)?valor:'todas';
   renderPeonTareasInline();
 }
-async function renderPeonTareasInline(){
-  const gen = ++tareasInlineGen;
-  await loadTareasData();
-  if(gen !== tareasInlineGen) return;
-  await avisarNuevasTareas(currentUser);
-  if(gen !== tareasInlineGen) return;
-  const container = document.getElementById('peon-tareas-inline');
-  if(!container) return;
-
-  const todasMias = tareasData.filter(t=>t.asignadoA===currentUser && !esTareaArchivada(t));
-  if(usuarioFiltroPeon!==currentUser){usuarioFiltroPeon=currentUser;filtroEstadoPeon='todas';}
-  const selector=document.getElementById('peon-estado-filtro');
-  if(selector)selector.value=filtroEstadoPeon;
-  const visibles=todasMias.filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon);
-  const total=document.getElementById('peon-tareas-total');
-  const contar=estado=>todasMias.filter(t=>t.estado===estado).length;
-  const completadasTotal=contar('completada');
-  if(total)total.textContent=todasMias.length+' tarea'+(todasMias.length===1?'':'s')+' · '+completadasTotal+' completada'+(completadasTotal===1?'':'s');
-  if(selector){
-    const labels={todas:'Todos ('+todasMias.length+')',pendiente:'Pendientes ('+contar('pendiente')+')',
-      iniciada:'En curso ('+contar('iniciada')+')',completada:'Completadas ('+completadasTotal+')'};
-    for(const option of selector.options)option.textContent=labels[option.value];
+// Un único listado del peón para las tareas operativas y de mantenimiento.
+function tareasUnificadasPeon(usuario){
+  if(!usuario)return [];
+  const operativas=tareasData.filter(t=>t.asignadoA===usuario&&!esTareaArchivada(t)&&
+    ['pendiente','iniciada','completada'].includes(t.estado));
+  const mantenimiento=[];
+  for(const t of mantenimientoData){
+    if(ticketMantenimientoRetirado(t))continue;
+    if((t.asignados||[]).includes(usuario)&&['asignado','en_proceso','cerrado'].includes(t.estado)){
+      mantenimiento.push({...t,id:'mant:'+t.id,ticketMantenimiento:t,
+        categoria:'mantenimiento',estado:({asignado:'pendiente',en_proceso:'iniciada',cerrado:'completada'})[t.estado],
+        fechaISO:t.fechaProgramada||null});
+    }
+    for(const [i,h] of (Array.isArray(t.historialEjecuciones)?t.historialEjecuciones:[]).entries()){
+      if(!(h.asignados||[]).includes(usuario)&&h.firmante!==usuario)continue;
+      const ticket={...t,...h,fechaProgramada:h.fechaProgramada||h.completadoISO};
+      mantenimiento.push({...ticket,id:'mant:'+t.id+'@'+i,ticketMantenimiento:ticket,
+        categoria:'mantenimiento',estado:'completada',fechaISO:ticket.fechaProgramada||null});
+    }
   }
-  const { activas, completadas } = splitTareasPorEstado(todasMias);
-  const activasOrdenadas = ordenarTareasPorHorario(activas);
-  const completadasRev = ordenarTareasCompletadas(completadas.filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon));
-
-  tareasImprimirMias = activasOrdenadas;
-  const actual = activasOrdenadas[0];
-
-  if(gen !== tareasInlineGen)return;
-
-  // Dashboard Factorial: tarjeta actual grande, próximas difuminadas
-  const tareaActualHTML = actual && (filtroEstadoPeon==='todas'||actual.estado===filtroEstadoPeon) ? buildTareaCardPeonFactorial(actual) : '';
-  const tarjasProximas = activasOrdenadas.slice(1)
-    .filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon)
-    .map(t=>buildTareaCardPeonQC(t)).join('');
-
-  const completadasHTML = completadasRev.map(t=>buildTareaCardPeonCompletada(t)).join('');
-
-  const sinTareasActuales = !actual && !completadasRev.length?'<div class="peon-tarea-vacia">No tienes tareas asignadas.</div>':'';
-
-  container.innerHTML = `
-    <div style="max-width:520px;margin:0 auto">
-      <div style="display:flex;flex-direction:column;gap:16px">
-        ${tareaActualHTML}
-        ${tarjasProximas}
-        ${completadasHTML}
-        ${filtroEstadoPeon!=='todas'&&!visibles.length?'<div class="peon-tarea-vacia">No hay tareas en este estado.</div>':''}
-        ${filtroEstadoPeon==='todas'?sinTareasActuales:''}
+  return [...operativas,...mantenimiento];
+}
+function tipoTareaPeon(t){
+  if(t.ticketMantenimiento||t.categoria==='mantenimiento')return 'Mantenimiento';
+  if(t.categoria==='fumigacion')return 'Fumigación';
+  if(t.categoria==='especifico')return 'Específico';
+  if(t.categoria==='riego'||t.origenTarea==='riego')return 'Trabajo de riego';
+  return 'Tarea';
+}
+function buildMantenimientoUnificadoPeon(t){
+  const m=t.ticketMantenimiento;
+  const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const id=e(m.id), estado=t.estado;
+  const fact=(icon,label,v)=>v===null||v===undefined||v===''?'':`<span><i class="ti ${icon}" aria-hidden="true"></i><span>${label?'<b>'+label+':</b> ':''}${e(v)}</span></span>`;
+  return `<article class="peon-qc-card peon-qc-${estado}" data-mant-id="${id}">
+    <div class="peon-qc-main">
+      <div class="peon-qc-head"><strong class="peon-qc-title"><i class="ti ti-tool" aria-hidden="true"></i> ${e(m.titulo)||'Mantenimiento'}</strong>
+        <span class="peon-qc-badge">${e(estadoTareaLabel(estado))}</span></div>
+      <div class="peon-qc-facts">${fact('ti-tag','Tipo','Mantenimiento')}${fact('ti-calendar','',fechaTareaVisual(t))}</div>
+      ${m.descripcion?'<div class="peon-qc-description">'+e(m.descripcion)+'</div>':''}
+      ${m.prioridad==='alta'?'<div class="peon-qc-warning">Prioridad alta</div>':''}
+      ${estado==='completada'?`<div class="peon-qc-result">${fact('ti-clock','Hora inicio',m.horaInicio)}${fact('ti-clock','Hora fin',m.horaFin)}${fact('ti-pencil','Firma',m.firmante)}</div>`:''}
+      <div class="peon-qc-actions">
+        ${estado==='pendiente'?`<button type="button" class="peon-qc-action" data-id="${id}" onclick="iniciarMantenimientoPeon(this.dataset.id)"><i class="ti ti-player-play"></i> Iniciar</button>`:
+          estado==='iniciada'?`<button type="button" class="peon-qc-action" data-id="${id}" onclick="showCompletarMantenimientoPeonDialog(this.dataset.id)"><i class="ti ti-check"></i> Completar y firmar</button>`:''}
       </div>
-    </div>
-  `;
-
-  if(actual && actual.categoria==='fumigacion' && actual.estado==='iniciada'){
-    iniciarTimerFumigacion(actual.id, actual.horaInicioTs);
-  } else if(fumigacionTimerInterval){
-    clearInterval(fumigacionTimerInterval);
-    fumigacionTimerInterval = null;
+    </div></article>`;
+}
+async function renderPeonTareasInline(){
+  const gen=++tareasInlineGen,usuario=currentUser;
+  await Promise.all([loadTareasData(),loadMantenimientoData()]);
+  if(gen!==tareasInlineGen||usuario!==currentUser||currentUserRole!=='PEON')return;
+  await avisarNuevasTareas(usuario);
+  if(gen!==tareasInlineGen||usuario!==currentUser)return;
+  const container=document.getElementById('peon-tareas-inline');if(!container)return;
+  const todas=tareasUnificadasPeon(usuario);
+  if(usuarioFiltroPeon!==usuario){usuarioFiltroPeon=usuario;filtroEstadoPeon='todas';}
+  const selector=document.getElementById('peon-estado-filtro');
+  const contar=estado=>todas.filter(t=>t.estado===estado).length;
+  const total=document.getElementById('peon-tareas-total'),completadas=contar('completada');
+  if(total)total.textContent=todas.length+' tarea'+(todas.length===1?'':'s')+' · '+completadas+' completada'+(completadas===1?'':'s');
+  if(selector){
+    const labels={todas:'Todos ('+todas.length+')',pendiente:'Pendientes ('+contar('pendiente')+')',
+      iniciada:'En curso ('+contar('iniciada')+')',completada:'Completadas ('+completadas+')'};
+    for(const option of selector.options)option.textContent=labels[option.value];
+    selector.value=filtroEstadoPeon;
   }
+  const visibles=todas.filter(t=>filtroEstadoPeon==='todas'||t.estado===filtroEstadoPeon);
+  const activas=ordenarTareasPorHorario(visibles.filter(t=>t.estado!=='completada'));
+  const hechas=ordenarTareasCompletadas(visibles.filter(t=>t.estado==='completada'));
+  tareasImprimirMias=activas.filter(t=>!t.ticketMantenimiento);
+  const card=t=>t.ticketMantenimiento?buildMantenimientoUnificadoPeon(t):buildTareaCardPeonQC(t,t===activas[0]);
+  container.innerHTML=`<div style="max-width:520px;margin:0 auto"><div style="display:flex;flex-direction:column;gap:16px">
+    ${[...activas,...hechas].map(card).join('')||'<div class="peon-tarea-vacia">No hay tareas en este estado.</div>'}
+  </div></div>`;
+  const actual=activas.find(t=>!t.ticketMantenimiento&&t.estado==='iniciada'&&t.categoria==='fumigacion');
+  if(actual)iniciarTimerFumigacion(actual.id,actual.horaInicioTs);
+  else if(fumigacionTimerInterval){clearInterval(fumigacionTimerInterval);fumigacionTimerInterval=null;}
 }
 
 function disponibilidadTareaPeon(t,lista=tareasData){
@@ -4556,6 +4583,7 @@ function buildTareaCardPeonQC(t,actual=false,soloConsulta=false){
     <div class="peon-qc-main">
       <div class="peon-qc-head"><strong class="peon-qc-title"><i class="ti ${icon}" aria-hidden="true"></i> ${e(t.titulo)||'Tarea'}</strong>
       <span class="peon-qc-badge ${disponibilidad==='espera'?'peon-qc-espera':''}">${disponibilidad==='espera'?'En espera':e(estadoTareaLabel(estado))}</span></div>
+      <div class="peon-qc-facts">${fact('ti-tag','Tipo',tipoTareaPeon(t))}</div>
       ${fact('ti-map-pin','',invCallesLabelDeTarea(t)||t.turno)}
       <div class="peon-qc-facts">
         ${fact('ti-calendar','',t.fecha)}${fact('ti-clock','',t.horario)}
