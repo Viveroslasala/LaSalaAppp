@@ -1536,34 +1536,117 @@ function cerrarCampanaTareas(){
   const btn=document.getElementById('header-avisos-btn');
   if(btn&&['PEON','REGANTE'].includes(currentUserRole))btn.setAttribute('aria-expanded','false');
 }
+// Avisos de las distintas fuentes, siempre limitados al responsable de la sesión.
+function avisosOperativosNuevos(usuario){
+  if(!usuario||usuario!==currentUser||!['PEON','REGANTE'].includes(currentUserRole))return [];
+  const avisos=tareasNuevasDe(usuario).filter(t=>t.estado==='pendiente').map(t=>({
+    tipo:'tarea',id:'tarea:'+t.id,tareaId:t.id,titulo:t.titulo||'Tarea',
+    detalle:[fechaTareaVisual(t),t.inv?'INV '+t.inv:''].filter(Boolean).join(' · ')
+  }));
+  if(currentUserRole==='PEON'){
+    for(const t of mantenimientoData){
+      if(t.estado!=='asignado'||ticketMantenimientoRetirado(t)||!(t.asignados||[]).includes(usuario)||t.visto?.[usuario]===true)continue;
+      avisos.push({tipo:'mantenimiento',id:'mant:'+t.id,ticketId:t.id,titulo:t.titulo||'Mantenimiento',detalle:'Mantenimiento · '+(t.fechaProgramada||'')});
+    }
+  }else{
+    const grupos=new Map();
+    for(const [inv,dias] of Object.entries(riegoEjecutadoData||{}))
+      for(const [dia,celdas] of Object.entries(dias||{}))
+        for(const [callesKey,celda] of Object.entries(celdas||{}))
+          for(const registro of Object.values(celda?.tareasRegante||{})){
+            if(!registro||registro.estado!=='pendiente'||registro.asignadoA!==usuario||registro.visto===true)continue;
+            const id='riego:'+JSON.stringify([inv,dia,registro.texto,registro.horario||'']);
+            if(!grupos.has(id))grupos.set(id,{tipo:'riego',id,dia:Number(dia),horario:registro.horario||'',
+              titulo:'Riego · INV '+inv,detalle:[riegoDiaLabelCorto(Number(dia)),registro.horario].filter(Boolean).join(' · '),tramos:[]});
+            grupos.get(id).tramos.push({inv,callesKey,texto:registro.texto});
+          }
+    avisos.push(...grupos.values());
+  }
+  return avisos;
+}
+async function cargarFuentesAvisosOperativos(usuario){
+  if(currentUser!==usuario)return;
+  if(currentUserRole==='REGANTE')await loadRiegoEjecutadoData();
+  if(currentUserRole==='PEON'){
+    try{const r=await window.storage.get(MANTENIMIENTO_KEY);
+      if(r&&currentUser===usuario){const v=JSON.parse(r.value);if(Array.isArray(v))mantenimientoData=v;}
+    }catch(e){}
+  }
+}
+async function marcarAvisosOperativosVistos(usuario,avisos){
+  if(currentUser!==usuario||!avisos.length)return false;
+  const tareas=avisos.filter(a=>a.tipo==='tarea').map(a=>a.tareaId);
+  if(tareas.length)await marcarTareasNuevasVistas(usuario,tareas);
+  const ids=new Set(avisos.filter(a=>a.tipo==='mantenimiento').map(a=>String(a.ticketId)));
+  try{
+    if(ids.size){
+      const tx=await actualizarStorageJsonConEtag(MANTENIMIENTO_KEY,[],cloud=>{
+        if(!Array.isArray(cloud))throw Error('Mantenimiento inválido');
+        return cloud.map(t=>ids.has(String(t.id))&&(t.asignados||[]).includes(usuario)&&t.estado==='asignado'
+          ?{...t,visto:{...(t.visto||{}),[usuario]:true}}:t);
+      });
+      if(!tx.ok)throw Error('No se confirmó la lectura de mantenimiento');
+      if(currentUser===usuario)mantenimientoData=tx.value;
+    }
+    for(const aviso of avisos.filter(a=>a.tipo==='riego')){
+      for(let i=0;i<aviso.tramos.length;i+=300){
+        if(currentUser!==usuario)return false;
+        const tramos=aviso.tramos.slice(i,i+300);
+        if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)throw Error('Sesión no válida');
+        const res=await appFetch('/api/admin-qc-dashboard?modo=riego-write',{method:'POST',
+          headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+          body:JSON.stringify({accion:'ver',dia:aviso.dia,horario:aviso.horario,tramos})});
+        const body=await res.json();
+        if(!res.ok||!body.ok)throw Error('No se confirmó la lectura de riego');
+        if(currentUser!==usuario)return false;
+        for(const r of body.registros||[]){
+          riegoEjecutadoData[r.inv]??={};riegoEjecutadoData[r.inv][aviso.dia]??={};
+          const celda=riegoEjecutadoData[r.inv][aviso.dia][r.callesKey]??={};
+          celda.tareasRegante??={};celda.tareasRegante[claveEjecucionRiego(r.registro.texto,r.registro.horario)]=r.registro;
+        }
+      }
+    }
+    if(currentUser===usuario)pintarCampanaTareas(usuario);
+    return true;
+  }catch(e){
+    showToast('No se pudo confirmar la lectura de todos los avisos.');
+    await cargarFuentesAvisosOperativos(usuario);pintarCampanaTareas(usuario);return false;
+  }
+}
+async function abrirAvisoOperativo(aviso){
+  if(!aviso||!currentUser)return;
+  const usuario=currentUser;
+  cerrarCampanaTareas();
+  if(aviso.tipo==='tarea'){await abrirTareaNotificada(aviso.tareaId);return;}
+  if(!await marcarAvisosOperativosVistos(usuario,[aviso])||currentUser!==usuario)return;
+  if(aviso.tipo==='mantenimiento'){await showMantenimientoPeon();return;}
+  if(aviso.tipo==='riego'){
+    const offset=aviso.dia-riegoDiaDeHoy();
+    if(offset!==0&&offset!==1){showToast('Riego asignado para '+riegoDiaLabelCorto(aviso.dia));return;}
+    await showTareasModule();diaRiegosRegante=offset;
+    await cambiarTipoTareasRegante('riegos');
+  }
+}
 function pintarCampanaTareas(usuario){
   if(currentUser!==usuario||!['PEON','REGANTE'].includes(currentUserRole))return;
   const btn=document.getElementById('header-avisos-btn'),dot=document.getElementById('header-avisos-dot');
   if(!btn||!dot)return;
-  const nuevas=tareasNuevasDe(usuario),n=nuevas.length;
+  const nuevas=avisosOperativosNuevos(usuario),n=nuevas.length;
   dot.hidden=n===0;
   btn.title=n?(n===1?'1 tarea nueva':n+' tareas nuevas'):'Avisos de tareas';
-  btn.setAttribute('aria-label',btn.title);
-  btn.setAttribute('aria-controls','tareas-aviso-panel');
+  btn.setAttribute('aria-label',btn.title);btn.setAttribute('aria-controls','tareas-aviso-panel');
   const panel=document.getElementById('tareas-aviso-panel');
   if(!panel||panel.hidden)return;
-  const lista=panel.querySelector('.tareas-aviso-lista');
-  const pie=panel.querySelector('.tareas-aviso-pie');
+  const lista=panel.querySelector('.tareas-aviso-lista'),pie=panel.querySelector('.tareas-aviso-pie');
   lista.replaceChildren();
-  if(!n){
-    const vacio=document.createElement('p');vacio.style.cssText='padding:14px;margin:0;color:#526b80';
-    vacio.textContent='No hay tareas nuevas.';lista.appendChild(vacio);
-  }
-  for(const t of nuevas){
+  if(!n){const vacio=document.createElement('p');vacio.style.cssText='padding:14px;margin:0;color:#526b80';vacio.textContent='No hay tareas nuevas.';lista.appendChild(vacio);}
+  for(const a of nuevas){
     const item=document.createElement('button');item.type='button';item.className='tareas-aviso-item';
-    const titulo=document.createElement('span');titulo.textContent=t.titulo||'Tarea';
-    const detalle=document.createElement('small');detalle.textContent=[fechaTareaVisual(t),t.inv?'INV '+t.inv:''].filter(Boolean).join(' · ');
-    item.append(titulo,detalle);
-    item.onclick=async()=>{cerrarCampanaTareas();await abrirTareaNotificada(t.id);};
-    lista.appendChild(item);
+    const titulo=document.createElement('span');titulo.textContent=a.titulo;
+    const detalle=document.createElement('small');detalle.textContent=[a.tipo==='riego'?'Riego':a.tipo==='mantenimiento'?'Mantenimiento':'Tarea',a.detalle].filter(Boolean).join(' · ');
+    item.append(titulo,detalle);item.onclick=()=>void abrirAvisoOperativo(a);lista.appendChild(item);
   }
-  pie.hidden=!n;
-  pie.style.display=n?'flex':'none';
+  pie.hidden=!n;pie.style.display=n?'flex':'none';
 }
 function crearCampanaTareas(){
   let panel=document.getElementById('tareas-aviso-panel');
@@ -1574,8 +1657,7 @@ function crearCampanaTareas(){
   panel.querySelector('.tareas-aviso-cab button').onclick=cerrarCampanaTareas;
   panel.querySelector('.tareas-aviso-pie button').onclick=async()=>{
     const usuario=currentUser;if(!usuario)return;
-    const ids=tareasNuevasDe(usuario).map(t=>t.id);
-    await marcarTareasNuevasVistas(usuario,ids);
+    await marcarAvisosOperativosVistos(usuario,avisosOperativosNuevos(usuario));
   };
   document.body.appendChild(panel);
   document.addEventListener('pointerdown',e=>{
@@ -1610,7 +1692,7 @@ async function marcarTareasNuevasVistas(usuario,ids){
 async function avisarNuevasTareas(usuario){
   if(currentUser!==usuario||!['PEON','REGANTE'].includes(currentUserRole))return;
   pintarCampanaTareas(usuario);
-  const nuevas=tareasNuevasDe(usuario);
+  const nuevas=avisosOperativosNuevos(usuario);
   // Se conserva el aviso del navegador si el usuario ya concedió permiso.
   if(!nuevas.length||typeof Notification==='undefined'||Notification.permission!=='granted')return;
   const sinAvisar=nuevas.filter(t=>!avisosTareasEmitidos.has(usuario+'|'+t.id));
@@ -1620,7 +1702,7 @@ async function avisarNuevasTareas(usuario){
     const aviso=new Notification('App La Sala',{body:resumen});
     sinAvisar.forEach(t=>avisosTareasEmitidos.add(usuario+'|'+t.id));
     try{sessionStorage.setItem('viguerapp-avisos-tareas-sesion',JSON.stringify([...avisosTareasEmitidos].slice(-300)));}catch(e){}
-    aviso.onclick=()=>{window.focus();if(currentUser===usuario){if(sinAvisar.length===1)void abrirTareaNotificada(sinAvisar[0].id);else {const panel=crearCampanaTareas();if(panel.hidden)abrirCampanaCabecera();}}aviso.close();};
+    aviso.onclick=()=>{window.focus();if(currentUser===usuario){if(sinAvisar.length===1)void abrirAvisoOperativo(sinAvisar[0]);else {const panel=crearCampanaTareas();if(panel.hidden)abrirCampanaCabecera();}}aviso.close();};
   }catch(e){}
 }
 async function abrirTareaNotificada(id){
@@ -1832,7 +1914,7 @@ async function actualizarCampanaAvisos(){
   if(usuario&&['PEON','REGANTE'].includes(currentUserRole)){
     btn.style.display='grid';
     pintarCampanaTareas(usuario);
-    await loadTareasData();
+    await Promise.all([loadTareasData(),cargarFuentesAvisosOperativos(usuario)]);
     if(currentUser===usuario&&['PEON','REGANTE'].includes(currentUserRole))await avisarNuevasTareas(usuario);
     return;
   }
@@ -2380,10 +2462,21 @@ const MANT_TRABAJOS_PREDETERMINADOS = [
   {id:'filtros', label:'🔧 Filtros', icon:'ti-filter'}
 ];
 function calcularProximaFechaMant(cada, unidad, desdeISO){
-  const u = MANT_RECUR_UNIDADES.find(x=>x.key===unidad);
-  const dias = (u?u.dias:365) * (parseInt(cada)||1);
-  const d = new Date((desdeISO||fechaLocalISO(new Date()))+'T00:00:00');
-  d.setDate(d.getDate()+dias);
+  const n=Number(cada);
+  if(!Number.isSafeInteger(n)||n<1||!MANT_RECUR_UNIDADES.some(u=>u.key===unidad))
+    throw Error('Intervalo de mantenimiento inválido');
+  const fecha=desdeISO||fechaLocalISO(new Date());
+  const d=new Date(fecha+'T00:00:00');
+  if(!Number.isFinite(d.getTime()))throw Error('Fecha de mantenimiento inválida');
+  if(unidad==='meses'||unidad==='anos'){
+    const dia=d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth()+n*(unidad==='anos'?12:1));
+    const ultimo=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    d.setDate(Math.min(dia,ultimo));
+  }else{
+    d.setDate(d.getDate()+n*(unidad==='semanas'?7:1));
+  }
   return fechaLocalISO(d);
 }
 async function loadMantenimientoData(){
@@ -4117,8 +4210,8 @@ async function crearTarea(){
   if(!tx.ok){avisarFalloGuardado();showToast('No se ha confirmado la creación de la tarea; puedes reintentar sin duplicarla');return;}
   delete wrap.dataset.taskCreateId;
   tareasData=tx.value;tareasDataCargadaEn=Date.now();
-  logHistorial('Creó la tarea "'+titulo+'" y la asignó a '+asignadoA);
-  showToast('✓ Tarea creada y asignada a '+asignadoA);
+  logHistorial('Creó la tarea "'+titulo+'"'+(asignadoA?' y la asignó a '+asignadoA:' sin asignar'));
+  showToast(asignadoA?'✓ Tarea creada y asignada a '+asignadoA:'✓ Tarea creada sin asignar');
   showTareasModule();
 }
 // ── EDITAR / ELIMINAR TAREAS (ADMIN/TÉCNICO, vista de gestión) ─────
@@ -18271,19 +18364,16 @@ function esHorarioRapido(h){ return !h || opcionesRiegoConocidas('horarios_riego
 // construirPartesRiegoManual) porque también lo usan las listas "Orden
 // Abonos"/"Orden Aguas" del regante para ordenar por horario.
 function prioridadHorarioRiego(h){
-  // "MEDIA MAÑANA" es un horario válido de Trabajo (TRABAJO_HORARIOS) que no
-  // está en RIEGO_HORARIOS — se trata igual que "sin horario", mismo hueco
-  // justo después de "1º HORA".
-  if(!h || h==='MEDIA MAÑANA') return RIEGO_HORARIOS.indexOf('1º HORA') + 0.5;
-  const idx = RIEGO_HORARIOS.indexOf(h);
-  if(idx !== -1) return idx;
-  // Hora libre escrita a mano (p.ej. "14:15", ya no está en la lista fija de
-  // RIEGO_HORARIOS): se ordena cronológicamente justo después de "1º HORA" y
-  // antes de las especiales tipo "UH", en vez de irse siempre al final.
-  const mHora = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(h).trim());
-  if(mHora) return RIEGO_HORARIOS.indexOf('1º HORA') + 1 + ((+mHora[1])*60 + (+mHora[2])) / 1440;
+  const valor=String(h??'').trim().toUpperCase();
+  if(valor==='PROGRAMADO')return 0;
+  if(valor==='1º HORA')return 1;
+  const hora=/^([01]?\d|2[0-3]):([0-5]\d)$/.exec(valor);
+  if(hora)return 2+(Number(hora[1])*60+Number(hora[2]))/1440;
+  if(!valor||valor==='MEDIA MAÑANA')return 3;
+  if(['UH FIN CHICAS','UH FIN TÚNELES','UH','POR LA TARDE'].includes(valor))return 4;
   return Infinity;
 }
+
 // Orden específico del Índice Abonos del regante (a petición de Paula,
 // 2026-09-04: "no se ordena bien... primero los programados, después los de
 // primera hora, después los que no tienen horario asignado, y por último los
