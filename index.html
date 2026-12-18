@@ -833,7 +833,7 @@ function setFirebaseIdToken(token, expiresInSec){
 }
 async function appFetch(input, init){
   try{
-    if(typeof input==='string' && input.startsWith(CLOUD_DB_URL)){
+    if(typeof input==='string' && input.startsWith(CLOUD_DB_ROOT_URL)){
       await ensureFirebaseIdTokenFresh();
       if(firebaseIdToken){
         const u=new URL(input);
