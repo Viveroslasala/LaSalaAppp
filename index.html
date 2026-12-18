@@ -536,6 +536,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .regante-tareas-tabs{display:flex;gap:6px;padding:0 0 10px}
 .regante-tareas-tabs button{flex:1;min-width:0;border:1px solid #aac4df;border-radius:8px;background:#fff;color:#1558a0;font-weight:700;font-size:14px;padding:10px 4px;cursor:pointer}
 .regante-tareas-tabs button[aria-pressed=true]{background:#1558a0;color:#fff;border-color:#1558a0}
+.regante-origen-ayuda{font-size:13px;color:#46627d;line-height:1.4;margin:0 0 10px}
 
 .ia-contenido{width:min(840px,100%);margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .ia-dias{display:flex;gap:8px}.ia-dias button,.ia-sala-titulo button{border:1px solid #a8c4e8;border-radius:8px;background:#fff;color:#1558a0;font-weight:800;padding:8px 14px;cursor:pointer}
@@ -3861,6 +3862,20 @@ function recolectarRiegosReganteDia(dia,salas){
   return [...filas.values()].sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario)||String(a.invId).localeCompare(String(b.invId),'es',{numeric:true}));
 }
 let filasRiegoReganteActuales=[],operacionRiegoRegante=false;
+function resumenComposicionRiego(entradas){
+  const tipos=new Set((entradas||[]).map(x=>x.tipo));
+  if(tipos.has('agua')&&tipos.has('abono'))return 'Agua y abono';
+  if(tipos.has('abono'))return 'Abono';
+  if(tipos.has('agua'))return 'Agua';
+  return 'Sin detalle';
+}
+function procedenciaTareaRegante(t){
+  if(t.origenFito?.serieId||t.categoria==='fumigacion')return 'Pistola';
+  if(t.origenTarea==='especificos'||t.categoria==='especifico')return 'Específicos';
+  if(t.origenTarea==='riego'||t.categoria==='riego')return 'Hoja de riego';
+  if(t.origenTarea==='manual'||t.categoria==='manual')return 'Alta manual';
+  return 'Sin origen registrado';
+}
 function renderRiegosRegante(){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const salas=['sala1','sala2','sala3','sala4','sala5'];
@@ -3881,6 +3896,7 @@ function renderRiegosRegante(){
     <div class="regante-tareas-lista" style="margin-top:10px">
     ${visibles.map(({f,i})=>`<article class="ia-card">
       <div class="ia-head"><strong><i class="ti ti-droplet" aria-hidden="true"></i> INV ${e(f.invId)}</strong><span class="ia-badge">${etiquetas[f.estado]}</span></div>
+      <div class="ia-texto"><strong>Origen:</strong> Hoja de riego · ${e(resumenComposicionRiego(f.entradas))}</div>
       <div class="ia-hora">${e(riegoDiaLabelCorto(dia))} · ${e(f.horario||'Sin horario')}</div>
       <div>Calles ${e(callesEnRangosRiego(f.calles))}</div>
       ${f.entradas.map(x=>`<div class="ia-texto"><strong>${x.tipo==='agua'?'Agua':'Abono'}</strong> · ${e([x.tiempo,x.tipo==='agua'?(x.sal?'SAL':''):x.producto,x.fito].filter(Boolean).join(' '))}</div>`).join('')}
@@ -4120,7 +4136,7 @@ async function anularRiegoNominal(i){
 }
 let diaAsignacionRiego=0,filasAsignacionRiego=[];
 function filtrarRiegosRegante(valor){
-  filtroRiegosRegante=['todos','pendiente','parcial','ejecutado'].includes(valor)?valor:'todos';
+  filtroRiegosRegante=['todos','pendiente','iniciada','completada'].includes(valor)?valor:'todos';
   const overlay=document.getElementById('tareas-overlay');
   if(overlay&&currentUserRole==='REGANTE')renderTareasReganteHomogeneas(overlay);
 }
@@ -4156,7 +4172,7 @@ function renderTareasReganteHomogeneas(overlay){
       <select class="qc-list-select" id="regante-estado-filtro" onchange="cambiarFiltroTareasRegante(this.value)">
       ${opciones.map(([v,label,n])=>`<option value="${v}" ${v===filtro?'selected':''}>${label} (${n})</option>`).join('')}</select></label>
     </section>
-    <div class="regante-tareas-lista">${visibles.length?visibles.map(t=>esEsp?buildTareaCardPeonQC(t,false,t.asignadoA!==currentUser):buildTareaCardPeonQC(t)).join(''):(esEsp?'<div class="peon-tarea-vacia">No hay específicos en este estado.</div>':'<div class="peon-tarea-vacia">No hay tareas ordinarias en este estado. Los específicos están en su pestaña.</div>')}</div>`;
+    <div class="regante-tareas-lista">${visibles.length?visibles.map(t=>esEsp?buildTareaCardPeonQC(t,false,t.asignadoA!==currentUser,true):buildTareaCardPeonQC(t,false,false,true)).join(''):(esEsp?'<div class="peon-tarea-vacia">No hay específicos en este estado.</div>':'<div class="peon-tarea-vacia">No hay tareas ordinarias en este estado. Los específicos están en su pestaña.</div>')}</div>`;
   }
   overlay.innerHTML=`<div class="regante-tareas-panel">
     <header class="control-ui-header">
@@ -4166,7 +4182,13 @@ function renderTareasReganteHomogeneas(overlay){
     <div class="regante-tareas-body">
       <nav class="regante-tareas-tabs" aria-label="Tipo de tarea">
       ${[['riegos','Riegos'],['tareas','Tareas'],['especificos','Específicos'],['abonos','Abonos']].map(([v,n])=>`<button type="button" aria-pressed="${tipo===v}" onclick="cambiarTipoTareasRegante('${v}')">${n}</button>`).join('')}
-      </nav>${cuerpo}
+      </nav>
+      <p class="regante-origen-ayuda">${({
+        riegos:'Hoja de riego · Agua y abono del mismo horario se muestran juntos.',
+        tareas:'Tareas asignadas · Incluye trabajos manuales y otros trabajos operativos.',
+        especificos:'Específicos asignados · Tratamientos registrados en Específicos.',
+        abonos:'Seguimiento de abonos de la hoja de riego · El agua asociada permanece en Riegos.'
+      })[tipo]}</p>${cuerpo}
     </div></div>`;
 }
 async function cambiarTipoTareasRegante(tipo){
@@ -4686,7 +4708,7 @@ function disponibilidadTareaPeon(t,lista=tareasData){
   const primera=ordenarTareasPorHorario(lista.filter(x=>x.asignadoA===currentUser&&!esTareaArchivada(x)&&['pendiente','iniciada'].includes(x.estado)))[0];
   return primera?.id===t.id?'disponible':'espera';
 }
-function buildTareaCardPeonQC(t,actual=false,soloConsulta=false){
+function buildTareaCardPeonQC(t,actual=false,soloConsulta=false,mostrarOrigen=false){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fumi=t.categoria==='fumigacion';
   const icon=fumi||t.categoria==='especifico'?'ti-flask':t.categoria==='trabajo'?'ti-tool':'ti-droplet';
@@ -4704,7 +4726,8 @@ function buildTareaCardPeonQC(t,actual=false,soloConsulta=false){
     <div class="peon-qc-main">
       <div class="peon-qc-head"><strong class="peon-qc-title"><i class="ti ${icon}" aria-hidden="true"></i> ${e(t.titulo)||'Tarea'}</strong>
       <span class="peon-qc-badge ${disponibilidad==='espera'?'peon-qc-espera':''}">${disponibilidad==='espera'?'En espera':e(estadoTareaLabel(estado))}</span></div>
-      <div class="peon-qc-facts">${fact('ti-tag','Tipo',tipoTareaPeon(t))}</div>
+      <div class="peon-qc-facts">${fact('ti-tag','Tipo',tipoTareaPeon(t))}
+        ${mostrarOrigen?fact('ti-source-code','Origen',procedenciaTareaRegante(t)):''}</div>
       ${fact('ti-map-pin','',invCallesLabelDeTarea(t)||t.turno)}
       <div class="peon-qc-facts">
         ${fact('ti-calendar','',t.fecha)}${fact('ti-clock','',t.horario)}
@@ -21191,6 +21214,7 @@ function renderIndiceAbonos(embebido=false){
     return `<article class="ia-card ia-${estado}">
       <div class="ia-head"><strong><i class="ti ti-droplet" aria-hidden="true"></i> INV ${e(f.invId)}</strong>
         <span class="ia-badge">${etiquetas[estado]}</span></div>
+      ${embebido&&regante?'<div class="ia-texto"><strong>Origen:</strong> Hoja de riego · Seguimiento de abono</div>':''}
       <div class="ia-texto">${e(f.texto)}</div>
       <div class="ia-hora"><i class="ti ti-clock" aria-hidden="true"></i> ${e(f.horario||'Sin horario')}</div>
       <label class="ia-estado">Estado
