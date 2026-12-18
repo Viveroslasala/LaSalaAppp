@@ -46,7 +46,7 @@
 
   function open(type) {
     feedType = type === 'tunel' ? 'tunel' : 'carga';
-    const allowedRoles = feedType === 'tunel' ? ['ADMIN', 'TECNICO'] : ['ADMIN', 'TECNICO', 'CARGADOR'];
+    const allowedRoles = feedType === 'tunel' ? ['ADMIN', 'TECNICO','TECNICO_TAREAS'] : ['ADMIN', 'TECNICO','TECNICO_TAREAS', 'CARGADOR'];
     if (!allowedRoles.includes(currentUserRole)) {
       if (typeof showToast === 'function') showToast('No tienes permiso para consultar el parte GS.');
       return;

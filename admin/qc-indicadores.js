@@ -19,6 +19,29 @@
   function evalIndicators(measurement,rules){
     const inspected=measurement?.bandejasInspeccionadas;
     const data=measurement?.mediciones;
+    if(measurement?.schemaVersion===11&&measurement.categorias&&Number.isInteger(measurement.porcentajeInvalidasGlobal)){
+      const rows=[];
+      const groups=[
+        ['plagas','Plagas',{tuta:'Tuta',minador:'Minador',pulgon:'Pulgón',oruga:'Oruga',trips:'Trips'}],
+        ['enfermedades','Enfermedades',{alternaria:'Alternaria',mildiu:'Mildiu',oidio:'Oídio',botrytis:'Botrytis',didymella:'Didymella'}],
+        ['fisiopatias','Fisiopatías',{oedema:'Oedema'}],
+        ['quemadurasHojas','Quemaduras hojas',{si:'Sí'}]
+      ];
+      for(const [category,categoryLabel,labels] of groups){
+        const details=measurement.categorias[category]?.porcentajesIncidencias||{};
+        for(const [option,pct] of Object.entries(details)){
+          if(!Object.hasOwn(labels,option)||!Number.isInteger(pct))continue;
+          rows.push({category,categoryLabel,option,optionLabel:labels[option],count:null,pct,percentDisplay:pct,
+            treatment:'informativo',treatmentLabel:'Informativo',tolerance:null,level:'neutral',description:'Porcentaje de incidencia'});
+        }
+      }
+      const pct=measurement.porcentajeInvalidasGlobal;
+      rows.push({category:'global',categoryLabel:'Evaluación',option:'invalidas',optionLabel:'Total inválidas',
+        count:null,pct,percentDisplay:pct,treatment:'informativo',treatmentLabel:'Informativo',
+        tolerance:null,level:'neutral',description:'Índice global de ocho bloques'});
+      return {available:true,inspected,rows,evaluatedCount:rows.length,configuredCount:0,
+        warningCount:0,criticalCount:0,objective:null,hasRules:false};
+    }
     // V5: un porcentaje de toda la evaluación, sin porcentajes por el resto
     // de categorías; enfermedades con estimación propia y posible solapamiento.
     if([5,6,7,8].includes(measurement?.schemaVersion)&&

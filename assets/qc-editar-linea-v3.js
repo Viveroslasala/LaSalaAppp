@@ -44,7 +44,7 @@
     overlay.innerHTML='<div class="qc107-modal" role="status">Cargando opciones de los partes…</div>';
     overlay.style.display='flex';
     const loaded=await loadControlTipoCompleto(c.tipo,false);
-    if(loaded&&c.tipo==='tunel'&&['ADMIN','TECNICO'].includes(currentUserRole))
+    if(loaded&&c.tipo==='tunel'&&['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole))
       await loadControlTipoCompleto('carga',false);
     if(ctx!==state||overlay.style.display!=='flex')return;
     const line=controlChecksData.find(x=>x.id===id);
@@ -226,7 +226,7 @@
   async function showCargaInjerto(id){
     const line=controlChecksData.find(x=>x.id===id);
     if(!line||line.tipo!=='carga_injerto'){showToast('No se ha encontrado la línea de Carga Injerto.');return;}
-    if(!['ADMIN','TECNICO','CARGADOR'].includes(currentUserRole)){showToast('No tienes permiso para editar esta partida.');return;}
+    if(!['ADMIN','TECNICO','TECNICO_TAREAS','CARGADOR'].includes(currentUserRole)){showToast('No tienes permiso para editar esta partida.');return;}
     const original=qciLocation(line),known=!!INV_LAYOUT[original.inv];
     qciState={id,busy:false,original,invOption:known?original.inv:(original.inv?'__KEEP_CURRENT__':'')};
     const overlay=getOrCreateOverlay('control-editar-injerto-overlay');
@@ -435,7 +435,7 @@
     const line=controlChecksData.find(x=>x.id===id);
     if(!line||!['preinjerto_patron','preinjerto_variedad'].includes(line.tipo)){showToast('No se ha encontrado la partida de Preinjerto.');return;}
     const label=line.tipo==='preinjerto_patron'?'Preinjerto Patrón':'Preinjerto Variedad';
-    if(!['ADMIN','TECNICO'].includes(currentUserRole)){showToast('No tienes permiso para editar esta partida.');return;}
+    if(!['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole)){showToast('No tienes permiso para editar esta partida.');return;}
     const original=qcpAppLocation(line),known=!!INV_LAYOUT[original.inv];
     qcpState={id,busy:false,original,invOption:known?original.inv:(original.inv?'__KEEP_CURRENT__':'')};
     const overlay=qcpOverlay();
@@ -531,7 +531,7 @@
     const line=controlChecksData.find(x=>x.id===id);
     if(!line||!['preinjerto_patron','preinjerto_variedad'].includes(line.tipo))return false;
     const label=line.tipo==='preinjerto_patron'?'Preinjerto Patrón':'Preinjerto Variedad';
-    if(!['ADMIN','TECNICO'].includes(currentUserRole)){showToast('No tienes permiso para editar esta ubicación.');return false;}
+    if(!['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole)){showToast('No tienes permiso para editar esta ubicación.');return false;}
     const original=qcpAppLocation(line),known=!!INV_LAYOUT[original.inv];
     qcpState={id,busy:false,locationOnly:true,original,invOption:known?original.inv:(original.inv?'__KEEP_CURRENT__':'')};
     const overlay=getOrCreateOverlay('control-calle-overlay');

@@ -4,10 +4,10 @@ const crypto=require('node:crypto');
 // Escritura aislada y desactivada por defecto. No altera las fotos históricas,
 // el guardado Firebase existente ni la cola offline de ViguerAPP.
 const {
-  verifyFirebaseIdToken,serviceAccount,serviceAccessToken,readKey,validHash,httpError,operationalDatabaseUrl
+  verifyFirebaseIdToken,serviceAccount,serviceAccessToken,readKey,validHash,httpError
 }=require('./admin-users')._adminCatalogHelpers;
 
-const DB=operationalDatabaseUrl();
+const DB='https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app/prd';
 const GRAPH='https://graph.microsoft.com/v1.0';
 const DRIVE_ID='b!ltDlxMPStUSPKosa8hjEBT4XEdc922lLvESLlmS3tQy9OIm9vYUbQaLFfZMlWFvb';
 const FOLDER_ID='01WYFOB25JXMOQMUYILFEJSYJZCV3AIV2N';
@@ -47,7 +47,7 @@ async function authorize(req,tipo,{photoUpload=false}={}){
   ]);
   const role=roles[actor];
   const allowed=photoUpload?Object.hasOwn(TYPES,tipo):
-    role==='ADMIN'||role==='TECNICO'||(role==='CARGADOR'&&(tipo==='carga'||tipo==='carga_injerto'));
+    role==='ADMIN'||['TECNICO','TECNICO_TAREAS'].includes(role)||(role==='CARGADOR'&&(tipo==='carga'||tipo==='carga_injerto'));
   if(!allowed||!validHash(accounts[actor]))throw httpError(403,'FORBIDDEN');
   return {actor,role,firebaseToken};
 }
@@ -790,7 +790,7 @@ module.exports=async function handler(req,res){
     if(diagnostic&&session.role!=='ADMIN')throw httpError(403,'FORBIDDEN');
     if(candidatesRequested&&session.role!=='ADMIN')throw httpError(403,'FORBIDDEN');
     if(prepareFolders){
-      if(!['ADMIN','TECNICO'].includes(session.role))throw httpError(403,'FORBIDDEN');
+      if(!['ADMIN','TECNICO','TECNICO_TAREAS'].includes(session.role))throw httpError(403,'FORBIDDEN');
       if(!NEW_LIBRARY_ENABLED())throw httpError(423,'QC_NEW_LIBRARY_NOT_ENABLED');
       const spToken=await graphToken();
       const root=await graphCall(spToken,'GET',

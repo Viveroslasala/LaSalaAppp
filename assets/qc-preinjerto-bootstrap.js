@@ -33,7 +33,9 @@
   const oldSelect=window.seleccionarSeccionControl;
   const oldPeriod=window.cambiarControlQuincena;
   const oldCard=window.renderControlCardHTML;
+  const oldCompactCard=window.renderControlCardCompactHTML;
   const oldRenderSection=window.renderControlSeccionHTML;
+  const oldRenderControlContent=window.renderControlContent;
   const oldToolbar=window.renderControlFiltroYAltaHTML;
   const oldFilterLines=window.controlLineasFiltradasInv;
   const oldQuantifiable=window.puedeCuantificarControl;
@@ -102,7 +104,7 @@
   // demanda para no ralentizar la apertura normal de Control de Calidad.
   window.renderControlResumenHTML=function(){
     const html=oldSummary?oldSummary():'<div></div>';
-    if(!['ADMIN','TECNICO'].includes(currentUserRole))return html;
+    if(!['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole))return html;
     setTimeout(refreshPendingBadge,100);
     const action='<button type="button" data-pending-preinjerto-button onclick="abrirPendientesPreinjerto()" aria-haspopup="dialog" '+
       'style="position:relative;display:flex;grid-column:1 / -1;width:100%;align-items:center;justify-content:space-between;gap:12px;margin-top:0;padding:12px 14px;border:1px solid #b8d1ee;border-radius:12px;background:#f2f7fd;color:#1558a0;text-align:left;cursor:pointer">'+
@@ -345,6 +347,29 @@
     return oldShard?oldShard(item):null;
   };
 
+  async function cargarEstadosPreinjertoDelSlice(type,force=false){
+    if(!['preinjerto_patron','preinjerto_variedad'].includes(type))return true;
+    const groups=new Map();
+    controlChecksData.filter(record=>record.tipo===type&&Number.isInteger(record.dia))
+      .forEach(record=>{
+        if(!groups.has(record.dia))groups.set(record.dia,[]);
+        groups.get(record.dia).push(record);
+      });
+    const results=await Promise.all([...groups.entries()].map(([day,records])=>
+      window.cargarEstadosQCDia(type,day,records,force)
+    ));
+    return results.every(result=>result===true);
+  }
+
+  if(typeof oldRenderControlContent==='function'){
+    window.renderControlContent=function(overlay){
+      const result=oldRenderControlContent(overlay);
+      if(keySet.has(controlSeccion))
+        Promise.resolve().then(()=>cargarEstadosPreinjertoDelSlice(controlSeccion)).catch(()=>{});
+      return result;
+    };
+  }
+
   window.seleccionarSeccionControl=async function(section){
     if(!keySet.has(section))return oldSelect(section);
     if(currentUserRole==='CARGADOR'||section===controlSeccion)return;
@@ -355,6 +380,7 @@
       controlSeccion=section;
       controlQuincenaOffset=offset;
       controlDiaSel=riegoDiaDeHoy();
+      await cargarEstadosPreinjertoDelSlice(section,true);
       renderControlContent(document.getElementById('control-overlay'));
     });
   };
@@ -368,13 +394,14 @@
       if(!loaded){avisarFalloCarga();return;}
       controlQuincenaOffset=next;
       controlDiaSel=riegoQuincenaDias(next)[0];
+      await cargarEstadosPreinjertoDelSlice(controlSeccion,true);
       renderControlContent(document.getElementById('control-overlay'));
     });
   };
 
   window.puedeCuantificarControl=function(record){
     if(record&&['preinjerto_patron','preinjerto_variedad'].includes(record.tipo))
-      return ['ADMIN','TECNICO'].includes(currentUserRole);
+      return ['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole);
     if(record&&keySet.has(record.tipo))return false;
     return oldQuantifiable?oldQuantifiable(record):false;
   };
@@ -389,6 +416,20 @@
     return '<div class="qc-preinjerto-toolbar" aria-label="Partidas de preinjerto por fecha de entrega"></div>'+
       '<div id="nuevo-control-form-wrap"></div>';
   };
+
+  if(typeof oldCompactCard==='function'){
+    window.renderControlCardCompactHTML=function(record,section){
+      const html=oldCompactCard(record,section);
+      if(!record||!keySet.has(record.tipo)||!record.fFechaQC)return html;
+      const esc=value=>String(value).replace(/[&<>"']/g,char=>({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[char]));
+      const date='<div class="qc-preinjerto-operational-date" style="margin:0 0 8px;padding:7px 9px;border-radius:8px;background:#eff6ff;color:#174b7a;font-size:12px"><strong>Fecha QC (entrega − 1):</strong> '+esc(record.fFechaQC)+'</div>';
+      return html.includes('<div class="qc-card-main">')
+        ?html.replace('<div class="qc-card-main">','<div class="qc-card-main">'+date)
+        :html;
+    };
+  }
 
   window.renderControlCardHTML=function(record,section){
     if(record&&['preinjerto_patron','preinjerto_variedad'].includes(record.tipo))return window.renderControlCardCompactHTML(record,section);
@@ -463,64 +504,96 @@
     return oldApply(id,categoryKey,optionKey,value);
   };
 
-  window.cargarEstadosQCDia=async function(type,day,records){
-    if(!['preinjerto_patron','preinjerto_variedad'].includes(type)){
-      if(keySet.has(type))return;
+  window.cargarEstadosQCDia=async function(type,day,records,force=false){
+    if(!keySet.has(type)){
+      if(force){
+        const statusKey=claveEstadosQC(type,day);
+        const known=controlQCEstados.get(statusKey);
+        if(known)known.signature='force-refresh|'+Date.now();
+        controlQCEstadosUltimoError.delete(statusKey);
+      }
       return oldLoadStatuses(type,day,records);
     }
-    if(!records?.length||!['ADMIN','TECNICO'].includes(currentUserRole))return false;
+    if(!records?.length||!['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole))return false;
     const key=claveEstadosQC(type,day);
     const unique=new Map();
+    let identityConflict=false;
     records.forEach(record=>{
       if(/^[A-Za-z0-9_-]{1,180}$/.test(String(record.id))&&
-         /^[A-Za-z0-9._-]{1,100}$/.test(String(record.partida||'')))unique.set(record.id,record);
+         /^[A-Za-z0-9._-]{1,100}$/.test(String(record.partida||''))){
+        const previous=unique.get(record.id);
+        if(previous&&previous.partida!==record.partida)identityConflict=true;
+        else unique.set(record.id,record);
+      }
     });
     const refs=Array.from(unique.values());
-    if(!refs.length||refs.length!==records.length)return false;
+    if(!refs.length||identityConflict)return false;
     const signature=refs.map(record=>record.id+':'+record.partida).sort().join('|');
-    const previous=controlQCEstados.get(key);
-    if(previous?.signature===signature&&Date.now()-previous.at<120000)return true;
+    if(force){
+      const known=controlQCEstados.get(key);
+      if(known)known.signature='force-refresh|'+Date.now();
+      controlQCEstadosUltimoError.delete(key);
+    }
     if(controlQCEstadosCargando.has(key)){
       for(let attempt=0;attempt<300&&controlQCEstadosCargando.has(key);attempt++)
         await new Promise(resolve=>setTimeout(resolve,100));
-      const finished=controlQCEstados.get(key);
-      if(finished?.signature===signature)return true;
       if(controlQCEstadosCargando.has(key))return false;
     }
-    controlQCEstadosCargando.add(key);
-    const user=currentUser;
-    try{
-      if(!(await ensureFirebaseIdTokenFresh())||!firebaseIdToken)throw Error('LOGIN_REQUIRED');
-      const states=Object.create(null);
-      for(let i=0;i<refs.length;i+=60){
-        const response=await fetch('/api/admin-qc-mediciones',{
-          method:'POST',
-          headers:{Authorization:'Bearer '+firebaseIdToken,'Content-Type':'application/json'},
-          body:JSON.stringify({modo:'estados',tipo, dia,registros:refs.slice(i,i+60).map(({id,partida})=>({id,partida}))}),
-          cache:'no-store'
-        });
-        if(!response.ok)throw Error('QC_STATUS_HTTP_'+response.status);
-        const data=await response.json();
-        if(!data.ok||data.tipo!==type||data.dia!==day||!data.estados)throw Error('QC_STATUS_INVALID');
-        Object.entries(data.estados).forEach(([id,value])=>{states[id]=value===true;});
-      }
-      if(user!==currentUser)return false;
-      const partidas=Object.create(null);
-      refs.forEach(record=>{partidas[record.id]=record.partida;});
-      controlQCEstados.set(key,{signature,estados:states,partidas,at:Date.now()});
-      controlQCEstadosUltimoError.delete(key);
-      pendingStatusFailures.delete(key);
-      const overlay=document.getElementById('control-overlay');
-      if(overlay&&overlay.style.display==='flex'&&controlSeccion===type&&controlQCDiaVisible(day)&&
-         !document.querySelector('#qco-inline'))window.renderControlContent(overlay);
-      return true;
-    }catch(error){
-      pendingStatusFailures.set(key,String(error?.message||'QC_STATUS_UNAVAILABLE'));
-      controlQCEstadosUltimoError.set(key,Date.now());
-      return false;
-    }finally{
-      controlQCEstadosCargando.delete(key);
-    }
+    // Preinjerto usa el mismo lector y el mismo mapeo de estados que el resto
+    // de QC. El cargador anterior tenía una segunda implementación de Firebase.
+    await oldLoadStatuses(type,day,refs);
+    const loaded=controlQCEstados.get(key);
+    const complete=loaded?.signature===signature&&refs.every(record=>
+      Object.prototype.hasOwnProperty.call(loaded.estados||{},record.id));
+    if(!complete)return false;
+    pendingStatusFailures.delete(key);
+    refs.forEach(record=>pendingUnverifiedRecordIds.delete(record.id));
+    return true;
   };
+
+  // El guardado confirma la inspección en el servidor; volver a leer ese estado
+  // evita depender de la marca temporal en memoria para dejar el indicador.
+  window.marcarControlQCMedido=function(ref){
+    const result=oldMarkMeasured?oldMarkMeasured(ref):undefined;
+    if(ref&&['tunel','carga','carga_injerto','preinjerto_patron','preinjerto_variedad'].includes(ref.tipo)){
+      Promise.resolve(window.cargarEstadosQCDia(ref.tipo,ref.dia,[ref],true)).catch(()=>{});
+    }
+    return result;
+  };
+
+  // La PWA puede volver desde segundo plano conservando el mapa de estados en
+  // memoria. Revalidar QC de la sección visible al regresar al primer plano.
+  let statusRefreshTimer=null;
+  function refreshVisibleQCStatuses(){
+    if(!currentUser||!currentUserRole)return;
+    const overlay=document.getElementById('control-overlay');
+    const type=controlSeccion;
+    if(!overlay||overlay.style.display!=='flex'||
+       !['tunel','carga','carga_injerto','preinjerto_patron','preinjerto_variedad'].includes(type))return;
+    const visibleDays=new Set(controlQCDiasIncluidos());
+    const groups=new Map();
+    controlChecksData.filter(record=>record.tipo===type&&visibleDays.has(record.dia))
+      .forEach(record=>{
+        if(!groups.has(record.dia))groups.set(record.dia,[]);
+        groups.get(record.dia).push(record);
+      });
+    Promise.all([...groups.entries()].map(([day,records])=>
+      window.cargarEstadosQCDia(type,day,records,true)
+    )).then(results=>{
+      if(results.some(result=>result===true)&&overlay.style.display==='flex'&&controlSeccion===type)
+        window.renderControlContent(overlay);
+    }).catch(()=>{});
+  }
+  function scheduleVisibleQCStatusRefresh(){
+    if(statusRefreshTimer!==null)clearTimeout(statusRefreshTimer);
+    statusRefreshTimer=setTimeout(()=>{
+      statusRefreshTimer=null;
+      refreshVisibleQCStatuses();
+    },500);
+  }
+  window.addEventListener('pageshow',scheduleVisibleQCStatusRefresh);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)scheduleVisibleQCStatusRefresh();
+  });
 })();
 

@@ -2,9 +2,8 @@
 // Resumen QC exclusivamente informativo. No modifica mediciones ni registros legacy.
 // El panel administrativo consulta los porcentajes de cada inspección sin calcular scoring.
 const {
-  verifyFirebaseIdToken,serviceAccount,serviceAccessToken,readKey,validHash,httpError,operationalDatabaseUrl
+  verifyFirebaseIdToken,serviceAccount,serviceAccessToken,readKey,validHash,httpError
 }=require('./admin-users')._adminCatalogHelpers;
-const DATA_DB=operationalDatabaseUrl();
 
 const OPTIONS={
   color:{verde:'Verde',amarillo:'Amarillo',verdeClaro:'Verde claro',ok:'OK'},
@@ -133,7 +132,7 @@ function legacyComplete(record){
 }
 // Reutiliza las mismas quincenas y el mismo índice que admin/control.js.
 async function fetchLegacyControls(token,filters){
-  const index=await readKey('lasala-control-items-v2-index',token,DATA_DB);
+  const index=await readKey('lasala-control-items-v2-index',token);
   if(!plainObject(index)||!plainObject(index.shards))
     throw httpError(503,'INVALID_CONTROL_INDEX');
   const qMin=Math.max(0,Math.floor((filters.from-15)/14));
@@ -152,7 +151,7 @@ async function fetchLegacyControls(token,filters){
   const rows=[],ids=new Set();
   for(let i=0;i<wanted.length;i+=4){
     const pack=await Promise.all(wanted.slice(i,i+4).map(async item=>({
-      ...item,data:await readKey(item.key,token,DATA_DB)
+      ...item,data:await readKey(item.key,token)
     })));
     for(const item of pack){
       if(!plainObject(item.data))throw httpError(503,'INVALID_CONTROL_SHARD');
@@ -309,6 +308,7 @@ async function verifyAdmin(req){
 }
 module.exports=async function handler(req,res){
   if(req.query?.modo==='tareas-write')return require('../lib/tasks-write-handler')(req,res);
+  if(req.query?.modo==='riego-write')return require('../lib/riego-write-handler')(req,res);
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
   if(req.method!=='GET'){
@@ -336,7 +336,7 @@ module.exports=async function handler(req,res){
         if(seccion==='partidas'){
           report=buildPartidas(controls,filter);
         }else{
-          const measurements=await readKey('lasala-qc-mediciones-v1',token,DATA_DB);
+          const measurements=await readKey('lasala-qc-mediciones-v1',token);
           report=buildDashboard(measurements,null,filter,controls);
         }
       }else{

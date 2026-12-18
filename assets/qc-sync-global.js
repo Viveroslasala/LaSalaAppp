@@ -4,7 +4,7 @@
  * primero, fotografías después. Respeta los motores de verificación actuales.
  */
 (function(){
- const ALLOWED=new Set(['ADMIN','TECNICO','CARGADOR']);
+ const ALLOWED=new Set(['ADMIN','TECNICO','TECNICO_TAREAS','CARGADOR']);
  let user='',role='',busy=false,opened=false,interval=null,lastErrors=[],lastNotice='',runId=0;
  const $=id=>document.getElementById(id);
  const text=(tag,value,cls)=>{
