@@ -1218,24 +1218,27 @@ function showLoginAlert(msg,type){
   el.style.border='1px solid';el.style.display='block';
 }
 function doLogout(){
-  window.QCGlobalSync?.stop?.();
-  // No dejar conexiones con el token de la sesión anterior.
-  cerrarRiegoSync();
+  // El cierre local debe completarse aunque falle la limpieza de una vista.
   currentUser=null;currentUserRole=null;
-  document.getElementById('peon-mantenimiento-btn').style.display='none';
-  const mantOverlay=document.getElementById('mantenimiento-peon-overlay');
-  if(mantOverlay)mantOverlay.style.display='none';
-  void actualizarCampanaAvisos();
-  document.getElementById('admin-settings-link').style.display='none';
+  borrarSesion();
   borrarFirebaseAuth();
   document.getElementById('app').style.display='none';
   document.getElementById('login-screen').style.display='flex';
-  document.getElementById('login-pass').value='';document.getElementById('login-user').value='';
-  document.getElementById('login-alert').style.display='none';document.getElementById('attempts-msg').textContent='';
-  borrarSesion();
-  resetGeoView();
+  document.getElementById('login-pass').value='';
+  document.getElementById('login-user').value='';
+  document.getElementById('login-alert').style.display='none';
+  document.getElementById('attempts-msg').textContent='';
+  try{window.QCGlobalSync?.stop?.();}catch(e){console.error('QC al cerrar sesión',e);}
+  try{cerrarRiegoSync();}catch(e){console.error('Riego al cerrar sesión',e);}
+  const mantOverlay=document.getElementById('mantenimiento-peon-overlay');
+  if(mantOverlay)mantOverlay.style.display='none';
+  const adminLink=document.getElementById('admin-settings-link');
+  if(adminLink)adminLink.style.display='none';
+  void actualizarCampanaAvisos();
+  try{resetGeoView();}catch(e){console.error('Mapa al cerrar sesión',e);}
   void cargarUsuariosLogin();
 }
+
 void cargarUsuariosLogin();
 restaurarSesion();
 
