@@ -634,6 +634,23 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
  #nuevo-ticket-mant-wrap .mant-nuevo-form .op-nt-footer button{flex:1}
 }
 </style>
+
+<style id="mant-selector-invernaderos">
+#nuevo-ticket-mant-wrap .nm-selector-inv{width:100%;min-width:0;box-sizing:border-box}
+#nuevo-ticket-mant-wrap .nm-salas-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:8px}
+#nuevo-ticket-mant-wrap .nm-sala-tab{min-width:0;min-height:39px;padding:4px 2px;border:1px solid #aac2dc;border-radius:6px;background:#fff;color:#1558a0;font-size:12px;font-weight:800;cursor:pointer}
+#nuevo-ticket-mant-wrap .nm-sala-tab[aria-pressed="true"]{background:#1558a0;border-color:#1558a0;color:#fff}
+#nuevo-ticket-mant-wrap .nm-sala-acciones{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#nuevo-ticket-mant-wrap #nm-sala-resumen{flex:1 1 90px;color:#1558a0;font-size:12px;font-weight:700}
+#nuevo-ticket-mant-wrap .nm-sala-acciones button{min-height:34px;padding:6px 9px}
+#nuevo-ticket-mant-wrap .nm-matriz-inv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,72px),1fr));gap:6px;width:100%;min-width:0}
+#nuevo-ticket-mant-wrap .nm-matriz-inv[hidden]{display:none!important}
+#nuevo-ticket-mant-wrap .nm-inv-opcion{position:relative;display:flex;align-items:center;justify-content:center;min-height:41px;padding:6px 4px;box-sizing:border-box;border:1.5px solid #b8cadf;border-radius:7px;background:#fff;color:#1558a0;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+#nuevo-ticket-mant-wrap .nm-inv-opcion input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;margin:0;padding:0}
+#nuevo-ticket-mant-wrap .nm-inv-opcion:has(input:checked){border-color:#1558a0;background:#dbeafb;font-weight:800}
+#nuevo-ticket-mant-wrap .nm-inv-opcion input:checked + span::before{content:"✓ ";font-weight:800}
+#nuevo-ticket-mant-wrap .nm-inv-opcion:has(input:focus-visible){outline:2px solid #1558a0;outline-offset:2px}
+</style>
 </head>
 <body>
 
@@ -2857,14 +2874,38 @@ function filtrarEstadoMantenimiento(valor){
   mantEstadoActual=['todos','pendiente','en_proceso'].includes(valor)?valor:'todos';
   renderTareasContent(document.getElementById('tareas-overlay'),true);
 }
+function seleccionarSalaNuevoMantenimiento(sala){
+  const selector=document.querySelector('#nuevo-ticket-mant-wrap .nm-selector-inv');
+  if(!selector||!selector.querySelector('[data-sala-panel="'+sala+'"]'))return;
+  selector.dataset.salaActiva=sala;
+  selector.querySelectorAll('.nm-sala-tab').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.sala===sala)));
+  selector.querySelectorAll('.nm-matriz-inv').forEach(panel=>{panel.hidden=panel.dataset.salaPanel!==sala;});
+  actualizarNuevoTicketMantenimiento();
+}
+function seleccionarInvernaderosSalaMantenimiento(marcar){
+  const selector=document.querySelector('#nuevo-ticket-mant-wrap .nm-selector-inv');
+  if(!selector)return;
+  selector.querySelectorAll('.nm-inv-chk').forEach(ch=>{if(ch.dataset.sala===selector.dataset.salaActiva)ch.checked=!!marcar;});
+  actualizarNuevoTicketMantenimiento();
+}
 function actualizarNuevoTicketMantenimiento(){
-  const marcados=Array.from(document.querySelectorAll('.nm-inv-chk:checked'));
+  const selector=document.querySelector('#nuevo-ticket-mant-wrap .nm-selector-inv');
+  if(!selector)return;
+  const marcados=Array.from(selector.querySelectorAll('.nm-inv-chk:checked'));
   const resumen=document.getElementById('nm-cuenta-inv');
   if(resumen)resumen.textContent=marcados.length+' invernadero'+(marcados.length===1?'':'s')+' seleccionado'+(marcados.length===1?'':'s');
-  document.querySelectorAll('[data-mant-sala-count]').forEach(el=>{
+  selector.querySelectorAll('[data-mant-sala-count]').forEach(el=>{
     const n=marcados.filter(ch=>ch.dataset.sala===el.dataset.mantSalaCount).length;
-    el.textContent=n?(' · '+n+' seleccionado'+(n===1?'':'s')):'';
+    el.textContent=n?' · '+n:'';
   });
+  const sala=selector.dataset.salaActiva;
+  const total=Array.from(selector.querySelectorAll('.nm-inv-chk')).filter(ch=>ch.dataset.sala===sala).length;
+  const n=marcados.filter(ch=>ch.dataset.sala===sala).length;
+  const info=document.getElementById('nm-sala-resumen');
+  if(info)info.textContent='Sala '+sala.slice(-1)+' · '+n+'/'+total;
+  const todos=document.getElementById('nm-seleccionar-sala'),limpiar=document.getElementById('nm-limpiar-sala');
+  if(todos)todos.disabled=n===total;
+  if(limpiar)limpiar.disabled=n===0;
   const btn=document.getElementById('nm-btn-crear');
   if(btn)btn.disabled=!nmTrabajoBulkSel||marcados.length===0;
 }
@@ -3073,10 +3114,18 @@ function showNuevoTicketMantenimientoForm(){
     <div id="nm-paso2">
       <section class="mant-nuevo-seccion" aria-label="Invernaderos">
       <div class="mant-nuevo-label">Invernaderos <span id="nm-cuenta-inv" class="mant-contador">0 invernaderos seleccionados</span></div>
-      <div class="mant-salas">
-        ${salas.map((s,i)=>`<details class="op-personal mant-sala-select" ${i===0?'open':''}><summary>Sala ${i+1}<span data-mant-sala-count="sala${i+1}"></span></summary>
-          <div class="mant-lista-inv">${Object.keys(s).map(id=>`<label><input type="checkbox" class="nm-inv-chk" value="${mantHTML(id)}" data-sala="sala${i+1}" onchange="actualizarNuevoTicketMantenimiento()"> INV ${mantHTML(id)}</label>`).join('')}</div>
-        </details>`).join('')}
+      <div class="nm-selector-inv" data-sala-activa="sala1">
+        <div class="nm-salas-tabs" aria-label="Seleccionar sala">
+          ${salas.map((s,i)=>`<button type="button" class="nm-sala-tab" data-sala="sala${i+1}" aria-pressed="${i===0}" onclick="seleccionarSalaNuevoMantenimiento('sala${i+1}')">Sala ${i+1}<span data-mant-sala-count="sala${i+1}"></span></button>`).join('')}
+        </div>
+        <div class="nm-sala-acciones">
+          <span id="nm-sala-resumen" aria-live="polite"></span>
+          <button type="button" class="op-btn" id="nm-seleccionar-sala" onclick="seleccionarInvernaderosSalaMantenimiento(true)">Seleccionar toda</button>
+          <button type="button" class="op-btn mant-nuevo-sec" id="nm-limpiar-sala" onclick="seleccionarInvernaderosSalaMantenimiento(false)" disabled>Limpiar sala</button>
+        </div>
+        ${salas.map((s,i)=>`<div class="nm-matriz-inv" data-sala-panel="sala${i+1}" ${i===0?'':'hidden'} aria-label="Invernaderos de Sala ${i+1}">
+          ${Object.keys(s).sort((a,b)=>a.localeCompare(b,'es',{numeric:true})).map(id=>`<label class="nm-inv-opcion"><input type="checkbox" class="nm-inv-chk" value="${mantHTML(id)}" data-sala="sala${i+1}" onchange="actualizarNuevoTicketMantenimiento()"><span>INV ${mantHTML(id)}</span></label>`).join('')}
+        </div>`).join('')}
       </div>
       </section>
       <section class="mant-nuevo-seccion" aria-label="Programación">
@@ -3099,6 +3148,7 @@ function showNuevoTicketMantenimientoForm(){
       <button type="button" id="nm-btn-crear" class="op-btn" onclick="crearTicketMantenimientoConTrabajo()" disabled><i class="ti ti-check"></i> Crear mantenimiento</button>
     </div>
   </div>`;
+  actualizarNuevoTicketMantenimiento();
 }
 function seleccionarTrabajoMant(trabajoId){
   if(!MANT_TRABAJOS_PREDETERMINADOS.some(t=>t.id===trabajoId))return;
