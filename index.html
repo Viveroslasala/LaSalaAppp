@@ -395,6 +395,35 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .mant-nuevo-recur #nm-recur-cada{width:58px}.mant-nuevo-recur #nm-recur-unidad{width:auto}
 .mant-nuevo-form .op-nt-footer{border-top:1px solid #d6e3f1;padding-top:8px}
 
+/* Formulario de mantenimiento, limitado a su propio contenido. */
+.op-nt-form.mant-nuevo-form{background:#fff;border:1px solid #cbdcec;border-radius:12px;padding:14px;color:#263c53;margin:0 0 12px}
+.mant-nuevo-form .mant-nuevo-cab{background:#e8f0fb;border:1px solid #cbdcec;border-radius:9px;padding:9px 12px;margin:0 0 12px}
+.mant-nuevo-form .mant-nuevo-cab strong{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:#1558a0}
+.mant-nuevo-form .mant-nuevo-cab strong .ti{font-size:20px}
+.mant-nuevo-form .mant-nuevo-cab button{width:32px;min-height:32px;padding:0;border-radius:8px}
+.mant-nuevo-form .mant-nuevo-seccion{padding:10px 0;border-bottom:1px solid #dce6f1}
+.mant-nuevo-form .mant-nuevo-label{font-size:13px;font-weight:800;margin:0 0 8px;gap:8px}
+.mant-nuevo-form .mant-contador{background:#e8f0fb;color:#355779;border-radius:20px;padding:3px 8px;font-size:11px;font-weight:700}
+.mant-nuevo-form .mant-nuevo-tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:7px}
+.mant-nuevo-form .nm-trabajo-btn{min-height:38px;border-radius:8px;font-size:12px!important}
+.mant-nuevo-form .nm-trabajo-btn .ti{font-size:17px}
+.mant-nuevo-form .mant-salas{gap:7px}
+.mant-nuevo-form .mant-sala-select{border:1px solid #cbdcec;border-radius:8px;overflow:hidden;background:#fff}
+.mant-nuevo-form .mant-sala-select summary{background:#f2f7fc;font-size:12px;padding:9px 10px}
+.mant-nuevo-form .mant-lista-inv{gap:6px;padding:8px;max-height:none}
+.mant-nuevo-form .mant-lista-inv label{font-size:12px;padding:6px 8px;min-height:30px}
+.mant-nuevo-form .mant-nuevo-campos{margin:0;gap:10px;align-items:end}
+.mant-nuevo-form .mant-nuevo-campos>label{font-size:12px;color:#355779}
+.mant-nuevo-form .mant-nuevo-campos>label:not(.mant-nuevo-check){display:flex;flex-direction:column;gap:5px}
+.mant-nuevo-form input[type=date],.mant-nuevo-form #nm-recurrencia-campos input,.mant-nuevo-form #nm-recurrencia-campos select{font-size:13px;min-height:36px;border-radius:8px;color:#263c53}
+.mant-nuevo-form .mant-nuevo-check{font-size:13px;font-weight:600;min-height:32px}
+.mant-nuevo-form input[type=checkbox]{width:16px;height:16px;flex:none}
+.mant-nuevo-form .mant-nuevo-recur{margin-top:5px}
+.mant-nuevo-form .op-nt-footer{margin-top:12px;padding-top:10px}
+.mant-nuevo-form .op-nt-footer button{min-height:38px;padding:7px 12px;font-size:12px!important;border-radius:8px}
+@media(max-width:510px){.op-nt-form.mant-nuevo-form{padding:10px}.mant-nuevo-form .mant-salas{grid-template-columns:1fr}.mant-nuevo-form .mant-nuevo-tipos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
 </style>
 <link rel="stylesheet" href="assets/qc-sync-global.css?v=115">
 <!-- Diagnóstico RTDB opcional: activo únicamente con ?fbdiag=1 en TEST -->
@@ -3005,20 +3034,26 @@ function showNuevoTicketMantenimientoForm(){
   nmTrabajoBulkSel=null;
   const salas=[INV_LAYOUT_SALA1,INV_LAYOUT_SALA2,INV_LAYOUT_SALA3,INV_LAYOUT_SALA4,INV_LAYOUT_SALA5];
   wrap.innerHTML=`<div class="op-nt-form mant-nuevo-form">
-    <div class="mant-nuevo-cab"><strong>Nuevo mantenimiento</strong>
+    <div class="mant-nuevo-cab"><strong><i class="ti ti-tool" aria-hidden="true"></i> Nuevo mantenimiento</strong>
       <button type="button" class="op-btn mant-nuevo-sec" onclick="document.getElementById('nuevo-ticket-mant-wrap').innerHTML=''" aria-label="Cerrar formulario"><i class="ti ti-x"></i></button>
     </div>
+    <section class="mant-nuevo-seccion" aria-label="Tipo de trabajo">
     <div class="mant-nuevo-label">Tipo de trabajo</div>
     <div class="mant-nuevo-tipos">
       ${MANT_TRABAJOS_PREDETERMINADOS.map(t=>`<button type="button" class="op-btn nm-trabajo-btn" data-trabajo="${t.id}" aria-pressed="false" onclick="seleccionarTrabajoMant('${t.id}')"><i class="ti ${t.icon}" aria-hidden="true"></i> ${mantHTML(t.label.replace(/^\S+\s/,''))}</button>`).join('')}
     </div>
+    </section>
     <div id="nm-paso2">
+      <section class="mant-nuevo-seccion" aria-label="Invernaderos">
       <div class="mant-nuevo-label">Invernaderos <span id="nm-cuenta-inv" class="mant-contador">0 invernaderos seleccionados</span></div>
       <div class="mant-salas">
         ${salas.map((s,i)=>`<details class="op-personal mant-sala-select" ${i===0?'open':''}><summary>Sala ${i+1}<span data-mant-sala-count="sala${i+1}"></span></summary>
           <div class="mant-lista-inv">${Object.keys(s).map(id=>`<label><input type="checkbox" class="nm-inv-chk" value="${mantHTML(id)}" data-sala="sala${i+1}" onchange="actualizarNuevoTicketMantenimiento()"> INV ${mantHTML(id)}</label>`).join('')}</div>
         </details>`).join('')}
       </div>
+      </section>
+      <section class="mant-nuevo-seccion" aria-label="Programación">
+      <div class="mant-nuevo-label">Programación</div>
       <div class="op-nt-grid mant-nuevo-campos">
         <label>Fecha programada <input id="nm-fecha-programada" type="date"></label>
         <label class="mant-nuevo-check"><input type="checkbox" id="nm-prioridad"> Prioridad alta</label>
@@ -3030,6 +3065,7 @@ function showNuevoTicketMantenimientoForm(){
           <select id="nm-recur-unidad" aria-label="Unidad de repetición">${MANT_RECUR_UNIDADES.map(u=>`<option value="${u.key}" ${u.key==='anos'?'selected':''}>${mantHTML(u.label)}</option>`).join('')}</select>
         </div>
       </div>
+      </section>
     </div>
     <div class="op-nt-footer">
       <button type="button" class="op-btn mant-nuevo-sec" onclick="document.getElementById('nuevo-ticket-mant-wrap').innerHTML=''">Cancelar</button>
