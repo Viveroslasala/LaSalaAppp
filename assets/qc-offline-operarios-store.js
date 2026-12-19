@@ -5,7 +5,7 @@
   const DB='viguerapp-qc-operarios-test-v1',STORE='quincenas',TTL=24*60*60*1000,MAX=1500;
   const ID=/^[A-Za-z0-9_-]{1,180}$/,PART=/^[A-Za-z0-9._-]{1,100}$/;
   function allowed(role,tipo){
-    return (role==='ADMIN'||role==='TECNICO'||(role==='CARGADOR'&&tipo==='carga'))
+    return (role==='ADMIN'||['TECNICO','TECNICO_TAREAS','TECNICO_TAREAS'].includes(role)||(role==='CARGADOR'&&tipo==='carga'))
       && (tipo==='tunel'||tipo==='carga');
   }
   function ownerOK(v){return typeof v==='string'&&v.length>0&&v.length<=100}
@@ -56,7 +56,7 @@
     return records.length;
   }
   async function list(owner,role){
-    if(!ownerOK(owner)||!['ADMIN','TECNICO','CARGADOR'].includes(role))
+    if(!ownerOK(owner)||!['ADMIN','TECNICO','TECNICO_TAREAS','CARGADOR'].includes(role))
       throw Error('LOGIN_REQUIRED');
     const all=await transaction('readonly',s=>s.getAll());
     const now=Date.now();

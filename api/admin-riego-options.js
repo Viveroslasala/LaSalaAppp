@@ -10,11 +10,12 @@ const {
 const KEY='lasala-config-riego-opciones-v1';
 const ROLES_KEY='lasala-roles-v1',USERS_KEY='lasala-users-v1';
 const GROUPS=[
-  {id:'agua_minutos',label:'Tiempos de agua',numeric:true,values:['5','10','15','20','25','30','35','45']},
-  {id:'abono_minutos',label:'Tiempos de abono',numeric:true,values:['10','15','20','25','30','35','45']},
-  {id:'abono_tinj',label:'Abonos TINJ',values:['T31','T35','T35 SAL','T41','T41 SAL','T5','T6','T7','T8']},
+  {id:'agua_minutos',label:'Tiempos de agua',numeric:true,values:['5','10','15','20','25','30','35','45','40','60']},
+  {id:'abono_minutos',label:'Tiempos de abono',numeric:true,values:['10','15','20','25','30','35','45','40','60']},
+  {id:'abono_tinj',label:'Abonos TINJ',values:['T31','T35','T35 SAL','T41','T41 SAL','T5','T6','T7','T8','T9']},
   {id:'abono_sinj',label:'Abonos SINJ',values:['ISO3','ISO2','ISO2 SAL','ISO1','I0','I1']},
-  {id:'abono_minj',label:'Abonos MINJ',values:['M14','M14 SAL','M15','M15 SAL','M16','M17','M18']},
+  {id:'abono_minj',label:'Abonos MINJ',values:['M14','M14 SAL','M15','M15 SAL','M16','M17','M18','M16 SAL']},
+  {id:'abono_pimiento',label:'Abonos Pimiento',values:['P1','P1.5','P2','P3','P4','P1.5 SAL','P2 SAL']},
   {id:'fitosanitarios',label:'Fitosanitarios',values:['PROPLANT','PREVICUR ENERGY','DAGONIS','NIMROD','LALSTOP','RAZORMIN','RIDOMIL','VERIMARK','LYRUL']},
   {id:'horarios_riego',label:'Horarios rápidos de riego',values:['PROGRAMADO','1º HORA','UH FIN CHICAS','UH FIN TÚNELES','UH','POR LA TARDE','?']},
   {id:'tipos_trabajo',label:'Tipos de trabajo',values:['SUAVE','SECAS','NORMAL']},
@@ -51,7 +52,7 @@ function valueOf(raw,g){
 }
 function orderedValue(group,value,order,version=0,id){
   return {id:id||group.id+'_'+String(order+1).padStart(3,'0'),group:group.id,
-    value,label:group.numeric?value+' min':value,active:true,order,version};
+    value,label:group.numeric?value+' min':value==='P1.5 SAL'?'P1,5 SAL':value,active:true,order,version};
 }
 function baseline(){
   const map={};
@@ -60,6 +61,8 @@ function baseline(){
       const e=orderedValue(group,value,i*10);
       // Stable ID based on original index, independent of current order.
       e.id=group.id+'_'+String(i+1).padStart(3,'0');
+      if(group.numeric&&value==='40')e.order=(group.id==='agua_minutos'?65:55);
+      if(group.numeric&&value==='60')e.order=(group.id==='agua_minutos'?80:70);
       map[e.id]=e;
     });
   }
@@ -72,6 +75,10 @@ function readCatalog(raw){
   const stored=raw.items==null?{}:raw.items;
   if(!stored||typeof stored!=='object'||Array.isArray(stored))
     throw new Error('Opciones guardadas inválidas');
+  // Si el valor ya se dio de alta con otro ID, conservar ese registro.
+  for(const [id,e] of Object.entries(base)){
+    if(!Object.hasOwn(stored,id)&&Object.values(stored).some(x=>x&&x.group===e.group&&x.value===e.value))delete base[id];
+  }
   for(const [id,e] of Object.entries(stored)){
     if(!e||typeof e!=='object'||Array.isArray(e)||e.id!==id||
        !/^[a-z0-9_]{3,100}$/.test(id))throw new Error('Opción guardada inválida');

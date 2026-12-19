@@ -11,7 +11,7 @@ const GOOGLE_KEYS = 'https://www.googleapis.com/service_accounts/v1/jwk/secureto
 const SCOPE = 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email';
 const USERS_KEY = 'lasala-users-v1';
 const ROLES_KEY = 'lasala-roles-v1';
-const ROLES = new Set(['ADMIN', 'TECNICO', 'REGANTE', 'PEON', 'CARGADOR']);
+const ROLES = new Set(['ADMIN', 'TECNICO','TECNICO_TAREAS', 'REGANTE', 'PEON', 'CARGADOR']);
 const USER_RE = /^[A-Z0-9][A-Z0-9._-]{2,39}$/;
 const HASH_RE = /^[0-9a-f]{64}$/i;
 const DISABLED_PREFIX = 'disabled:';
@@ -51,6 +51,7 @@ async function verifyFirebaseIdToken(token) {
       typeof payload.iat !== 'number' || payload.iat > now + 60 ||
       typeof payload.auth_time !== 'number' || payload.auth_time > now + 60 ||
       payload.sub.length > 128) throw httpError(401, 'UNAUTHORIZED');
+  if (String(process.env.VIGUERAPP_ENV || '').trim().toLowerCase() !== 'prd' || payload.viguerappEnv !== 'prd') throw httpError(403, 'FORBIDDEN');
   const appUser = payload.appUser;
   if (typeof appUser !== 'string' || !/^[A-Z0-9 ._-]{1,80}$/.test(appUser))
     throw httpError(403, 'FORBIDDEN');
@@ -98,12 +99,14 @@ function parseMap(value) {
     throw new Error('Estructura de usuarios inválida');
   return value;
 }
-function keyUrl(key) { return DB+'/'+encodeURIComponent(key)+'.json'; }
 function operationalDatabaseUrl() {
-  return String(process.env.VIGUERAPP_ENV||'').trim().toLowerCase()==='prd' ? DB+'/prd' : DB;
+  if (String(process.env.VIGUERAPP_ENV || '').toLowerCase() !== 'prd') throw new Error('PRD no configurado');
+  return DB+'/prd';
 }
-async function readKey(key, accessToken, databaseUrl=DB) {
-  const r=await fetch(databaseUrl+'/'+encodeURIComponent(key)+'.json',{
+function keyUrl(key) { return DB+'/'+encodeURIComponent(key)+'.json'; }
+async function readKey(key, accessToken) {
+  const base=(key===USERS_KEY||key===ROLES_KEY) ? DB : operationalDatabaseUrl();
+  const r=await fetch(base+'/'+encodeURIComponent(key)+'.json',{
     headers:{Authorization:'Bearer '+accessToken},
     cache:'no-store',signal:AbortSignal.timeout(10000)
   });

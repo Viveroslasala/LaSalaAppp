@@ -4,7 +4,7 @@
 const {
   verifyFirebaseIdToken,serviceAccount,serviceAccessToken,readKey,validHash,httpError
 }=require('./admin-users')._adminCatalogHelpers;
-const DB='https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app';
+const DB='https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app/prd';
 const BASE=DB+'/lasala-qc-reglas-v1';
 const CATEGORIES=Object.freeze({
   color:['verde','amarillo','verdeClaro','ok'],
@@ -71,7 +71,7 @@ async function access(req,stage){
   const role=roles[actor];
   const allowed=role==='ADMIN'||
     (req.method==='GET'&&
-      (role==='TECNICO'||(role==='CARGADOR'&&stage==='carga')));
+      (['TECNICO','TECNICO_TAREAS'].includes(role)||(role==='CARGADOR'&&stage==='carga')));
   if(!allowed||!validHash(users[actor]))throw httpError(403,'FORBIDDEN');
   return {actor,token};
 }
