@@ -51,7 +51,7 @@ async function verifyFirebaseIdToken(token) {
       typeof payload.iat !== 'number' || payload.iat > now + 60 ||
       typeof payload.auth_time !== 'number' || payload.auth_time > now + 60 ||
       payload.sub.length > 128) throw httpError(401, 'UNAUTHORIZED');
-  if (String(process.env.VIGUERAPP_ENV || '').toLowerCase()==='prd' && payload.viguerappEnv !== 'prd') throw httpError(403, 'FORBIDDEN');
+  if (String(process.env.VIGUERAPP_ENV || '').trim().toLowerCase() !== 'prd' || payload.viguerappEnv !== 'prd') throw httpError(403, 'FORBIDDEN');
   const appUser = payload.appUser;
   if (typeof appUser !== 'string' || !/^[A-Z0-9 ._-]{1,80}$/.test(appUser))
     throw httpError(403, 'FORBIDDEN');
