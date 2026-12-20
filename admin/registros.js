@@ -3,7 +3,7 @@
 (function(){
   const SESSION='lasala-firebase-auth-v1';
   const KEY='AIzaSyDdDdMg6M1jVIssvGYKsdRA-mRug31Yt_g';
-  const TEST='https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app';
+  const TEST='https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app/prd';
   const HANDOFF='lasala-backoffice-riego-v1';
   const BACKOFFICE_FILTERS='lasala-backoffice-riego-lista-v1';
   const ANCHOR=Date.UTC(2026,5,15);

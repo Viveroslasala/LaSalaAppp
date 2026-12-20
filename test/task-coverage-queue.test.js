@@ -1,4 +1,5 @@
 'use strict';
+const {validateTaskWrite}=require('../lib/tasks-write-policy');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -38,23 +39,11 @@ test('iniciada primero, después fecha, prioridad y horario',()=>{
   ];
   assert.equal(context.ordenarTareasPorHorario(xs).map(x=>x.id).join(''),'bdca');
 });
-test('asignación por sala y rechazo de desconocidos',()=>{
-  for(const [inv,n] of [['1A',1],['22',2],['37',3],['40',3],['51',3]]){
-    assert.equal(context.responsableAutomatico(inv,'PEON'),'PEON'+n);
-    assert.equal(context.responsableAutomatico(inv,'REGANTE'),'REGANTE'+n);
-  }
-  assert.throws(()=>context.responsableAutomatico('desconocido','PEON'));
-  assert.throws(()=>context.responsableAutomatico('desconocido','REGANTE'));
-});
-const {validateTaskWrite}=require('../lib/tasks-write-policy');
-const roles={ADMIN:'ADMIN',PEON1:'PEON',PEON2:'PEON',PEON3:'PEON',REGANTE1:'REGANTE',REGANTE2:'REGANTE',REGANTE3:'REGANTE'};
-function create(inv,categoria,asignadoA){
-  return validateTaskWrite({before:[],after:[{id:'test',inv,categoria,asignadoA,estado:'pendiente'}],actor:'ADMIN',role:'ADMIN',roles});
-}
-test('servidor valida responsable automático por invernadero',()=>{
+test('el servidor admite asignación nominal con rol válido y rechaza roles incompatibles',()=>{
+  const roles={ADMIN:'ADMIN',PEON1:'PEON',PEON2:'PEON',REGANTE3:'REGANTE'};
+  const create=(inv,categoria,asignadoA)=>validateTaskWrite({before:[],after:[{id:'test',inv,categoria,asignadoA,estado:'pendiente'}],actor:'ADMIN',role:'ADMIN',roles});
   assert.equal(create('22','riego','PEON2'),true);
   assert.equal(create('37','especifico','REGANTE3'),true);
-  assert.throws(()=>create('22','riego','PEON1'));
-  assert.throws(()=>create('37','especifico','REGANTE2'));
-  assert.throws(()=>create('desconocido','riego','PEON1'));
+  assert.equal(create('22','riego',null),true);
+  assert.throws(()=>create('22','riego','REGANTE3'),{code:'INVALID_ASSIGNEE_ROLE'});
 });

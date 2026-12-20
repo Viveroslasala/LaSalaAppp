@@ -95,10 +95,10 @@ function uidForUser(user) {
 }
 
 function getViguerappEnvironment() {
-  // TEST es el valor seguro por defecto; el cliente no puede elegir el entorno.
-  const environment = String(process.env.VIGUERAPP_ENV || 'test').trim().toLowerCase();
-  if (environment !== 'test' && environment !== 'prd') {
-    throw new Error('VIGUERAPP_ENV debe ser test o prd');
+  // Este candidato solo emite tokens cuando PRD está configurado explícitamente.
+  const environment = String(process.env.VIGUERAPP_ENV || '').trim().toLowerCase();
+  if (environment !== 'prd') {
+    throw new Error('VIGUERAPP_ENV debe ser prd');
   }
   return environment;
 }
