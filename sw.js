@@ -41,14 +41,15 @@ self.addEventListener('notificationclick', (event) => {
 const QC_SHELL_CACHE='viguerapp-qc-operarios-shell-prd-v51';
 const QC_SHELL_PREFIX='viguerapp-qc-operarios-shell-test-';
 const QC_BASE=new URL('./',self.location.href).pathname;
-const QC_FILES=['api/firebase-public-config','qc-offline.html','assets/qc-offline-operarios-store.js',
+const QC_PUBLIC_CONFIG=QC_BASE+'api/firebase-auth?config=1';
+const QC_FILES=['qc-offline.html','assets/qc-offline-operarios-store.js',
   'assets/qc-offline-operarios-drafts.js','assets/qc-offline-operarios-photos.js',
   'assets/qc-offline-operarios-screen.js',
   'assets/qc-sync-global.js','assets/qc-sync-global.css'].map(p=>QC_BASE+p);
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(QC_SHELL_CACHE);
-    for(const url of QC_FILES){
+    for(const url of [...QC_FILES,QC_PUBLIC_CONFIG]){
       const response=await fetch(new Request(url,{cache:'reload'}));
       if(!response.ok)throw new Error('QC offline shell fetch failed: '+response.status);
       await cache.put(url,response);
@@ -66,6 +67,12 @@ self.addEventListener('fetch',event=>{
   if(req.method!=='GET')return;
   const url=new URL(req.url);
   if(url.origin!==self.location.origin)return;
+  if(url.pathname+'?'+url.searchParams.toString()===QC_PUBLIC_CONFIG){
+    event.respondWith((async()=>{
+      try{const response=await fetch(req);if(response.ok){const cache=await caches.open(QC_SHELL_CACHE);await cache.put(QC_PUBLIC_CONFIG,response.clone());}return response;}
+      catch(_){return await caches.match(QC_PUBLIC_CONFIG)||Response.error();}
+    })());return;
+  }
   if(req.mode==='navigate'&&(url.pathname===QC_BASE||url.pathname===QC_BASE+'index.html')){
     event.respondWith((async()=>{
       try{return await fetch(req)}

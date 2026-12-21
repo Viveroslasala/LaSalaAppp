@@ -120,6 +120,8 @@ function createFirebaseCustomToken(sa, user, role, environment) {
 }
 
 module.exports = async function handler(req, res) {
+  if(req.method==='GET'&&req.query?.config==='1')
+    return require('../lib/firebase-public-config')(req,res);
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
