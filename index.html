@@ -923,8 +923,35 @@ function databaseUrlForStorageKey(key){
   const base=CLOUD_DB_URL;
   return base+'/'+encodeURIComponent(key)+'.json';
 }
+async function leerAvisosPrd(){
+  if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)throw Error('Sesión no válida');
+  const r=await window.fetch('/api/avisos-usuario',{headers:{Authorization:'Bearer '+firebaseIdToken},cache:'no-store'});
+  if(!r.ok)throw Error('Avisos: HTTP '+r.status);
+  return r.json();
+}
+async function actualizarAvisosPrd(mutador){
+  try{
+    for(let i=0;i<5;i++){
+      const {etag,value}=await leerAvisosPrd();
+      const cambio=await mutador(value);
+      if(cambio===undefined)return {ok:true,value,noChange:true};
+      const wrapped=cambio&&typeof cambio==='object'&&Object.prototype.hasOwnProperty.call(cambio,'value');
+      const siguiente=wrapped?cambio.value:cambio,result=wrapped?cambio.result:undefined;
+      const r=await window.fetch('/api/avisos-usuario',{method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+        body:JSON.stringify({etag,value:siguiente}),cache:'no-store'});
+      if(r.status===412)continue;
+      if(!r.ok)throw Error('Avisos: HTTP '+r.status);
+      return {ok:true,value:siguiente,result};
+    }
+    return {ok:false,conflict:true};
+  }catch(error){return {ok:false,error};}
+}
 window.storage = {
   async get(key){
+    if(key==='lasala-avisos-usuario-v1'){
+      try{const r=await leerAvisosPrd();return {value:JSON.stringify(r.value)};}catch(_){return null;}
+    }
     try{
       const res = await fetchConReintentos(databaseUrlForStorageKey(key));
       const val = await res.json();
@@ -944,6 +971,7 @@ window.storage = {
 };
 
 async function actualizarStorageJsonConEtag(key, valorInicial, mutador){
+  if(key==='lasala-avisos-usuario-v1')return actualizarAvisosPrd(mutador);
   const url=`${CLOUD_DB_URL}/${encodeURIComponent(key)}.json`;
   for(let intento=1; intento<=5; intento++){
     try{
