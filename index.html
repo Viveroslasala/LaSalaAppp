@@ -959,6 +959,14 @@ window.storage = {
     }catch(e){ return null; }
   },
   async set(key, value){
+    if(/^lasala-control-pdf-v1-(tunel|carga|carga_injerto|preinjerto_patron|preinjerto_variedad)-[0-9]{1,4}$/.test(key)){
+      try{
+        const r=await appFetch(databaseUrlForStorageKey(key),{headers:{'X-Firebase-ETag':'true'},cache:'no-store'});
+        const etag=r.headers.get('ETag');
+        if(!r.ok||!etag)return false;
+        return (await guardarNodoPlanificacionPrd(key,etag,value)).ok;
+      }catch(_){return false;}
+    }
     try{
       await fetchConReintentos(databaseUrlForStorageKey(key), {
         method:'PUT',
@@ -1021,7 +1029,7 @@ async function actualizarStorageJsonConEtag(key, valorInicial, mutador){
       if(['lasala-clima-v1','lasala-clima-cuadros-v1','lasala-mantenimiento-v1',
           'lasala-trabajos-v1','lasala-control-invernadero-v1','lasala-conteo-tuta-v1','lasala-propuestas-riego-v1',
           'lasala-presencia-v1','lasala-indice-abonos-estado-v1','lasala-indice-abonos-orden-v1',
-          'lasala-injerto-asignacion-v1','lasala-cargas-asignacion-v1','lasala-sala-en-vivo-manual-v1','lasala-checks-v1','lasala-partidas-v1'].includes(key)){
+          'lasala-injerto-asignacion-v1','lasala-cargas-asignacion-v1','lasala-sala-en-vivo-manual-v1','lasala-checks-v1','lasala-partidas-v1','lasala-control-pdfs-indice-v1'].includes(key)){
         const apiRes=await guardarNodoPlanificacionPrd(key,etag,JSON.stringify(siguiente));
         if(apiRes.ok)return {ok:true,value:siguiente,result};
         if(apiRes.status===412){if(intento===5)return {ok:false,conflict:true};continue;}
@@ -7268,31 +7276,11 @@ async function migrarControlPdfLegacyEntradaSiFalta(tipo,dia,valor){
 }
 
 async function fusionarIndiceControlPdfs(claves){
-  const url=`${CLOUD_DB_URL}/${encodeURIComponent(CONTROL_PDFS_INDICE_KEY)}.json`;
-  for(let intento=1; intento<=5; intento++){
-    try{
-      const getRes=await appFetch(url,{headers:{'X-Firebase-ETag':'true'},cache:'no-store'});
-      if(!getRes.ok) throw new Error('HTTP '+getRes.status);
-      const etag=getRes.headers.get('ETag');
-      if(!etag) throw new Error('Firebase no devolvió ETag');
-      const val=await getRes.json();
-      const fresco=val==null ? [] : JSON.parse(val);
-      if(!Array.isArray(fresco)) throw new Error('Índice PDF inválido');
-      const unido=[...new Set([...fresco,...claves])];
-      if(unido.length===fresco.length) return unido;
-      const putRes=await appFetch(url,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(unido))
-      });
-      if(putRes.ok) return unido;
-      if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
-    }catch(e){
-      if(intento===5) return null;
-    }
-    await new Promise(r=>setTimeout(r,120*intento));
-  }
-  return null;
+  const tx=await actualizarStorageJsonConEtag(CONTROL_PDFS_INDICE_KEY,[],actual=>{
+    if(!Array.isArray(actual))throw Error('Índice PDF inválido');
+    return [...new Set([...actual,...claves])];
+  });
+  return tx.ok?tx.value:null;
 }
 let controlPdfsData = {};
 // Carga PEREZOSA (a petición de Paula, 2026-09-04, "¿podemos optimizar aún
@@ -7305,43 +7293,14 @@ let controlPdfsData = {};
 let controlPdfsIndice = [];
 async function loadControlPdfsData(){
   try{
-    const rIndice = await window.storage.get(CONTROL_PDFS_INDICE_KEY);
-    // rIndice=null es ambiguo (índice vacío de verdad vs. fallo de red) —
-    // si se asumiera "vacío de verdad" sin más, se relanzaría la
-    // migración de abajo (pensada para ejecutarse UNA sola vez, hace
-    // semanas) y se SOBRESCRIBIRÍA el índice actual con solo las claves
-    // del blob viejo, perdiendo cualquier PDF de Túnel/Carga subido desde
-    // entonces (el PDF en sí no se pierde, pero deja de aparecer en la
-    // app). Se comprueba de forma fiable si la clave realmente no existe
-    // (reutilizando esClaveRealmenteVacia, ya usado para USERS/ROLES)
-    // antes de decidir — si es solo un fallo de red, se aborta sin tocar
-    // nada. Detectado en la auditoría completa del 2026-09-09.
-    if(!rIndice && !(await esClaveRealmenteVacia(CONTROL_PDFS_INDICE_KEY))) return;
-    let indice = rIndice ? JSON.parse(rIndice.value) : [];
-    if(!indice.length){
-      // Migración de una sola vez: el blob viejo (todo-en-uno) todavía
-      // existe pero el índice nuevo está vacío — se reparte cada entrada en
-      // su propia clave y se rellena el índice, así esta migración no hace
-      // falta repetirla en cargas futuras.
-      const rViejo = await window.storage.get(CONTROL_PDFS_KEY);
-      const viejo = rViejo ? JSON.parse(rViejo.value) : {};
-      const clavesViejas = Object.keys(viejo);
-      if(clavesViejas.length){
-      const migrados=await Promise.all(clavesViejas.map(claveTipoDia=>{
-        const parts=claveTipoDia.split('|');
-        return migrarControlPdfLegacyEntradaSiFalta(parts[0],parts[1],viejo[claveTipoDia]);
-      }));
-      if(!migrados.every(Boolean)) return;
-      const indiceMigrado=await fusionarIndiceControlPdfs(clavesViejas);
-      if(!indiceMigrado) return;
-      indice=indiceMigrado;
-      }
-      controlPdfsData = viejo; // ya migrado, el blob viejo cabe entero en memoria de todas formas
-      controlPdfsIndice = indice;
-      return;
+    const r=await window.storage.get(CONTROL_PDFS_INDICE_KEY);
+    if(r){controlPdfsIndice=JSON.parse(r.value);return;}
+    const legacy=await window.storage.get(CONTROL_PDFS_KEY);
+    if(legacy){
+      controlPdfsData=JSON.parse(legacy.value);
+      controlPdfsIndice=Object.keys(controlPdfsData);
     }
-    controlPdfsIndice = indice;
-  }catch(e){}
+  }catch(_){}
 }
 // Pide UN solo PDF (tipo|día) si existe en el índice y todavía no está en
 // memoria — se llama al pintar el día seleccionado de Control (no bloquea el
@@ -7364,49 +7323,20 @@ async function cargarControlPdfDia(seccionKey, dia){
   }catch(e){}
   finally{ controlPdfsClavesPedidas.delete(clave); }
 }
-async function guardarControlPdf(tipo, dia, nombre, pdfB64){
+async function guardarControlPdf(tipo,dia,nombre,pdfB64){
   try{
-    const claveTipoDia=tipo+'|'+dia;
-    const valor={nombre,pdfB64,subidoPor:currentUser||'—',subidoEn:new Date().toLocaleString('es-ES')};
-    const okPdf=await window.storage.set(controlPdfEntryKey(tipo,dia),JSON.stringify(valor));
-    if(!okPdf) return false;
-
-    const url=`${CLOUD_DB_URL}/${encodeURIComponent(CONTROL_PDFS_INDICE_KEY)}.json`;
-    let indiceGuardado=null;
-    for(let intento=1; intento<=5; intento++){
-      const getRes=await appFetch(url,{headers:{'X-Firebase-ETag':'true'},cache:'no-store'});
-      if(!getRes.ok) throw new Error('HTTP '+getRes.status);
-      const etag=getRes.headers.get('ETag');
-      if(!etag) throw new Error('Firebase no devolvió ETag');
-      const val=await getRes.json();
-      const indice=val==null ? [] : JSON.parse(val);
-      if(!Array.isArray(indice)) throw new Error('Índice PDF inválido');
-      if(indice.includes(claveTipoDia)){
-        indiceGuardado=indice;
-        break;
-      }
-      const siguiente=[...indice,claveTipoDia];
-      const putRes=await appFetch(url,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(siguiente))
-      });
-      if(putRes.ok){
-        indiceGuardado=siguiente;
-        break;
-      }
-      if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
-      await new Promise(r=>setTimeout(r,120*intento));
+    if(typeof pdfB64!=='string'||pdfB64.length>2900000){
+      showToast('El PDF supera el tamaño admitido para este guardado.', 'warning');return false;
     }
-    if(!indiceGuardado) return false;
-    controlPdfsData[claveTipoDia]=valor;
-    controlPdfsIndice=indiceGuardado;
+    const key=tipo+'|'+dia,valor={nombre,pdfB64,subidoPor:currentUser||'—',subidoEn:new Date().toLocaleString('es-ES')};
+    if(!await window.storage.set(controlPdfEntryKey(tipo,dia),JSON.stringify(valor)))return false;
+    const indice=await fusionarIndiceControlPdfs([key]);
+    if(!indice)return false;
+    controlPdfsData[key]=valor;controlPdfsIndice=indice;
     return true;
-  }catch(e){
-    avisarFalloGuardado();
-    return false;
-  }
+  }catch(_){avisarFalloGuardado();return false;}
 }
+
 let controlSeccion = null;
 let controlQuincenaOffset = 0;
 let controlDiaSel = null;
