@@ -45,6 +45,10 @@ def build():
     rules["lasala-especificos-partida-v1"] = {".read": f"({active}) && ({technical})", ".write": False}
     for node in ("lasala-clima-v1", "lasala-clima-cuadros-v1", "lasala-propuestas-riego-v1"):
         rules[node] = {".read": f"({active}) && ({technical})", ".write": False}
+    for node in ("lasala-clima-pantallas-live-v1", "lasala-clima-sala2-cuadro-live-v1",
+                 "lasala-control-fotos-v1", "lasala-control-fotos-indice-v1",
+                 "lasala-control-fotos-shards-index"):
+        rules[node] = {".read": f"({active}) && ({technical})", ".write": False}
     rules["lasala-especificos-partida-v2-index"] = {".read": active, ".write": False}
     rules["lasala-mantenimiento-v1"] = {".read": active, ".write": False}
     for node in ("lasala-control-invernadero-v1", "lasala-conteo-tuta-v1"):
@@ -70,10 +74,12 @@ def build():
     qc_carga = "$planNode.matches(/^lasala-control-items-v2-carga-q[0-9]{1,5}$/)"
     pdf_technical = "$planNode.matches(/^lasala-control-pdf-v1-(tunel|carga|carga_injerto|preinjerto_patron|preinjerto_variedad)-[0-9]{1,4}$/)"
     pdf_carga = "$planNode.matches(/^lasala-control-pdf-v1-(carga|carga_injerto)-[0-9]{1,4}$/)"
+    legacy_photos = "$planNode.matches(/^lasala-control-fotos-v1-[0-9]{1,5}$/)"
     read = (f"($planNode.matches(/{pattern}/) && ({active})) || "
             f"(({active}) && (({qc_technical} && ({technical})) || "
             f"({qc_carga} && auth.token.role == 'CARGADOR') || "
-            f"({pdf_technical} && ({technical})) || ({pdf_carga} && auth.token.role == 'CARGADOR')))")
+            f"({pdf_technical} && ({technical})) || ({pdf_carga} && auth.token.role == 'CARGADOR') || "
+            f"({legacy_photos} && ({technical}))))")
     rules["$planNode"] = {".read": read,
                           ".write": False}
     # Los nodos sin circuito revisado quedan cerrados por defecto.
