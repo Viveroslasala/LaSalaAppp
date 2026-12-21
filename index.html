@@ -1021,7 +1021,7 @@ async function actualizarStorageJsonConEtag(key, valorInicial, mutador){
       if(['lasala-clima-v1','lasala-clima-cuadros-v1','lasala-mantenimiento-v1',
           'lasala-trabajos-v1','lasala-control-invernadero-v1','lasala-conteo-tuta-v1','lasala-propuestas-riego-v1',
           'lasala-presencia-v1','lasala-indice-abonos-estado-v1','lasala-indice-abonos-orden-v1',
-          'lasala-injerto-asignacion-v1','lasala-cargas-asignacion-v1','lasala-sala-en-vivo-manual-v1','lasala-checks-v1'].includes(key)){
+          'lasala-injerto-asignacion-v1','lasala-cargas-asignacion-v1','lasala-sala-en-vivo-manual-v1','lasala-checks-v1','lasala-partidas-v1'].includes(key)){
         const apiRes=await guardarNodoPlanificacionPrd(key,etag,JSON.stringify(siguiente));
         if(apiRes.ok)return {ok:true,value:siguiente,result};
         if(apiRes.status===412){if(intento===5)return {ok:false,conflict:true};continue;}
@@ -5210,8 +5210,9 @@ async function savePartidaToStorage(p){
       if(idx>=0) stored[idx]=copia; else stored.push(copia);
       return stored;
     });
-    if(!tx.ok) avisarFalloGuardado();
-  }catch(e){ avisarFalloGuardado(); }
+    if(!tx.ok){avisarFalloGuardado();return false;}
+    return true;
+  }catch(e){ avisarFalloGuardado();return false; }
 }
 
 // "Fecha Técnico": rellenable a mano o (más adelante) por el Agente de Cargas
@@ -10211,8 +10212,36 @@ function comprimirImagenParaControl(file){
 // Compatibilidad: las fotos guardadas antes de este cambio son un string
 // plano (la foto completa, sin miniatura aparte); las nuevas son
 // {f,t}. Estos dos helpers dan igual el resultado correcto en ambos casos.
-function fotoSrcCompleta(entry){ return (entry && typeof entry==='object') ? entry.f : entry; }
-function fotoSrcMiniatura(entry){ return (entry && typeof entry==='object') ? (entry.t||entry.f) : entry; }
+const fotosPartidaPrdCache=new Map();
+function fotoSrcCompleta(entry){
+  const value=entry&&typeof entry==='object'?entry.f:entry;
+  return typeof value==='string'&&value.startsWith('prd-photo:')?(fotosPartidaPrdCache.get(value)||''):value;
+}
+function fotoSrcMiniatura(entry){
+  const value=entry&&typeof entry==='object'?(entry.t||entry.f):entry;
+  return typeof value==='string'&&value.startsWith('prd-photo:')?(fotosPartidaPrdCache.get(value)||''):value;
+}
+async function prepararFotoPartidaPrd(value){
+  if(typeof value!=='string'||!/^prd-photo:[0-9a-f-]{36}$/i.test(value)||fotosPartidaPrdCache.has(value))return;
+  try{
+    if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)return;
+    const r=await window.fetch('/api/partidas-foto?id='+encodeURIComponent(value.slice(10)),{
+      headers:{Authorization:'Bearer '+firebaseIdToken},cache:'no-store'});
+    if(r.ok)fotosPartidaPrdCache.set(value,URL.createObjectURL(await r.blob()));
+  }catch(_){}
+}
+async function subirFotoPartidaPrd(num,inv,tipo,data){
+  if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)throw Error('Sesión no válida');
+  const imageData=typeof data==='string'?data:data?.f;
+  const r=await window.fetch('/api/partidas-foto',{method:'POST',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+    body:JSON.stringify({num,inv:String(inv),tipo,imageData})});
+  if(!r.ok)throw Error('Foto: HTTP '+r.status);
+  const {reference}=await r.json();
+  if(!/^prd-photo:[0-9a-f-]{36}$/i.test(reference||''))throw Error('Referencia inválida');
+  fotosPartidaPrdCache.set(reference,imageData);
+  return reference;
+}
 // A petición de Paula (2026-08-27): buscar una partida en Partidas y
 // Específicos SIN importar en qué semana esté colocada en el mapa —
 // busca en TODAS las líneas de Túnel (que es donde vive la calle real de
@@ -13971,7 +14000,7 @@ function toggleIPAudio(){
   }
 }
 
-function guardarPartidaEnGeo(){
+async function guardarPartidaEnGeo(){
   const prefix = document.getElementById('ip-prefix')?.value||'25X0';
   const numRaw = document.getElementById('ip-num')?.value||'';
   const variedad = document.getElementById('ip-variedad')?.value?.trim()||'';
@@ -13988,22 +14017,27 @@ function guardarPartidaEnGeo(){
     return;
   }
   const num = prefix + numRaw;
+  let fotoRef=null;
+  if(ipFotoB64){
+    try{fotoRef=await subirFotoPartidaPrd(num,inv,'entrada',ipFotoB64);}
+    catch(_){showToast('No se pudo guardar la foto en SharePoint.');return;}
+  }
   const now = new Date();
   const entrada = now.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'}).replace(/\//g,'/');
 
   const nueva = {num, variedad:variedad||'—', cliente:cliente||'—', entrega, pinzado, soporte:'',
     calle_inicio:calleIni, calle_fin:calleFin, inv, lado, entrada,
-    fotoKey: num, pinzadoFecha:'', fotoEntradaB64: ipFotoB64||null};
+    fotoKey: num, pinzadoFecha:'', fotoEntradaB64: fotoRef};
 
   // Add to fotoEntrada map if we have a photo
-  if(ipFotoB64) fotoEntrada[num] = ipFotoB64;
+  if(fotoRef) fotoEntrada[num] = fotoRef;
 
   // Add/update in partidasDB
   const idx = partidasDB.findIndex(p=>p.num===num&&p.inv===inv);
   if(idx>=0) partidasDB[idx]=nueva; else partidasDB.push(nueva);
 
   // Save to storage
-  savePartidaToStorage(nueva);
+  if(!await savePartidaToStorage(nueva))return;
   logHistorial(`Introdujo la partida ${num} en INV ${inv}`);
 
   // Close modal and confirm
@@ -26304,7 +26338,8 @@ function showPartidaDetail(num, inv){
   // getFullRiegoLog/getFullFitoLog solo consultan p.inv (o 17 por defecto):
   // no reconstruir Riego ni Fito completos para esta ficha.
   const invRiego = p.inv||'17';
-  Promise.all([loadChecksData(), loadRiegoInvData(invRiego, false), loadFitoInvData(invRiego, false)]).then(()=>{
+  Promise.all([loadChecksData(), loadRiegoInvData(invRiego, false), loadFitoInvData(invRiego, false),
+    prepararFotoPartidaPrd(p.fotoEntradaB64),prepararFotoPartidaPrd(p.fotoSalida)]).then(()=>{
     _renderPartidaDetail(p, num, invReal);
   });
 }
@@ -26318,28 +26353,22 @@ function showPartidaDetail(num, inv){
 // que en Control; fotoSrcCompleta/fotoSrcMiniatura ya sabían leer también
 // el formato antiguo (string suelto), así que las fotos guardadas antes de
 // este cambio se siguen viendo bien.
-async function handleFotoPartida(input, num, inv, tipo){
-  if(!input.files || !input.files[0]) return;
-  const p = partidasDB.find(x=>x.num===num&&x.inv===inv)||partidasDB.find(x=>x.num===num);
-  if(!p) return;
+async function handleFotoPartida(input,num,inv,tipo){
+  if(!input.files?.length)return;
+  const p=partidasDB.find(x=>x.num===num&&x.inv===inv);
+  if(!p)return;
   try{
-    const resultado = await comprimirImagenParaControl(input.files[0]);
-    if(!resultado){ showToast('✗ No se ha podido leer esa foto — prueba con otra'); return; }
-    if(!resultado.comprimida) showToast('⚠ Foto subida sin comprimir (formato no compatible) — puede pesar más de lo normal');
-    if(tipo==='entrada'){
-      p.fotoEntradaB64 = resultado.data;
-      fotoEntrada[p.fotoKey||p.num] = resultado.data;
-    } else {
-      p.fotoSalida = resultado.data;
-    }
-    await savePartidaToStorage(p);
-    showToast(tipo==='entrada' ? '✓ Foto de entrada guardada' : '✓ Foto de salida guardada');
+    const result=await comprimirImagenParaControl(input.files[0]);
+    if(!result)throw Error('Imagen inválida');
+    const ref=await subirFotoPartidaPrd(num,inv,tipo,result.data);
+    const field=tipo==='entrada'?'fotoEntradaB64':'fotoSalida',old=p[field];
+    p[field]=ref;
+    if(!await savePartidaToStorage(p)){p[field]=old;return;}
+    if(tipo==='entrada')fotoEntrada[p.fotoKey||p.num]=ref;
+    showToast('Foto guardada en SharePoint.');
     logHistorial(`Subió foto de ${tipo} de la partida ${num}`);
-    _renderPartidaDetail(p, num, inv);
-  }catch(e){
-    console.error('Error guardando foto de partida:', e);
-    showToast('✗ No se ha podido guardar la foto — inténtalo de nuevo');
-  }
+    _renderPartidaDetail(p,num,inv);
+  }catch(_){showToast('No se pudo guardar la foto en SharePoint.');}
 }
 
 function fotoSlotHTML(src, label, num, inv, tipo){
