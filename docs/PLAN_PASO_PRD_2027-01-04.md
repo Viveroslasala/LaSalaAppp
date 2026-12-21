@@ -129,3 +129,11 @@ local. Se mantiene el candidato sin promover hasta la ventana autorizada.
 - Pruebas locales correctas, 30 pruebas JavaScript, 14 Python y sintaxis de los scripts inline. Emulador RTDB con el borrador final correcto, incluidos permisos de PDF, partidas, sincronización y buzones. Sesión temporal detenida.
 - Pendiente validar en un despliegue aislado los flujos completos por rol, la subida y lectura real de fotos de partidas, la fecha técnico del cargador sobre partidas aún no existentes en RTDB y las cargas de PDF. El push requiere configurar VAPID_PRD_PUBLIC_KEY, VAPID_PRD_PRIVATE_KEY y VAPID_PRD_SUBJECT propios de PRD.
 - Revisar tamaños de los nodos de partidas y límites de cuerpo de las API antes de migrar. Reglas en borrador. TEST intacto. PRD sigue sin activar, sin reglas publicadas y sin datos migrados.
+
+### Corrección del destino SharePoint — 21/12/2026
+
+La biblioteca existente «ViguerAPP Fotos QC.» de Tecnología pertenece a TEST. Graph confirma carpetas 10–50 y autoría ViguerAPP QC TEST. La configuración Production de Vercel apuntaba a ese mismo drive/list. La comprobación anterior de aislamiento contra «Documentos» no verificó esta biblioteca QC.
+
+Se bloquean el drive y la lista QC de TEST en `lib/sharepoint-prd.js`. Las variables actuales quedan inválidas hasta disponer de una biblioteca PRD independiente. No se ha modificado TEST ni subido fotos.
+
+Flujo previsto para PRD. Biblioteca exclusiva, columnas QC, permisos Selected exclusivos para su lista, configuración de IDs en Vercel y comprobación Graph de acceso PRD y denegación TEST. Las fotos QC se organizan por tipo, año y mes y se enlazan al registro QC. Las fotos de partidas irían en una carpeta Partidas dentro de la biblioteca PRD.
