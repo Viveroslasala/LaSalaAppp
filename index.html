@@ -990,7 +990,9 @@ async function actualizarStorageJsonConEtag(key, valorInicial, mutador){
         }catch(e){return {ok:false,error:e};}
       }
       if(['lasala-clima-v1','lasala-clima-cuadros-v1','lasala-mantenimiento-v1',
-          'lasala-trabajos-v1','lasala-control-invernadero-v1','lasala-conteo-tuta-v1','lasala-propuestas-riego-v1'].includes(key)){
+          'lasala-trabajos-v1','lasala-control-invernadero-v1','lasala-conteo-tuta-v1','lasala-propuestas-riego-v1',
+          'lasala-presencia-v1','lasala-indice-abonos-estado-v1','lasala-indice-abonos-orden-v1',
+          'lasala-injerto-asignacion-v1','lasala-cargas-asignacion-v1','lasala-sala-en-vivo-manual-v1'].includes(key)){
         const apiRes=await guardarNodoPlanificacionPrd(key,etag,JSON.stringify(siguiente));
         if(apiRes.ok)return {ok:true,value:siguiente,result};
         if(apiRes.status===412){if(intento===5)return {ok:false,conflict:true};continue;}
