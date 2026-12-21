@@ -9,9 +9,10 @@ const {
 
 // Destino TEST inmutable; nunca aceptar rutas, IDs ni URLs suministrados por el cliente.
 // SharePoint: Tecnologia / Documentos compartidos / Recursos / 10 - ViguerAPP / 10 - Fotos QC
-const DRIVE_ID='b!ltDlxMPStUSPKosa8hjEBT4XEdc922lLvESLlmS3tQy9OIm9vYUbQaLFfZMlWFvb';
-const FOLDER_ID='01WYFOB25JXMOQMUYILFEJSYJZCV3AIV2N';
-const FOLDER_NAME='10 - Fotos QC';
+const {photoConfig,validatePhotoConfig,isPhotoUrl}=require('../lib/sharepoint-prd');
+const DRIVE_ID=photoConfig().driveId;
+
+const FOLDER_NAME='Biblioteca QC PRD';
 const GRAPH='https://graph.microsoft.com/v1.0';
 const ENV=['GRAPH_QC_TENANT_ID','GRAPH_QC_CLIENT_ID','GRAPH_QC_CLIENT_SECRET'];
 const active=()=>ENV.every(key=>typeof process.env[key]==='string'&&process.env[key].trim());
@@ -31,6 +32,7 @@ async function authorize(req){
   return actor;
 }
 async function graphToken(){
+  validatePhotoConfig();
   const tenant=process.env.GRAPH_QC_TENANT_ID;
   const client=process.env.GRAPH_QC_CLIENT_ID;
   const secret=process.env.GRAPH_QC_CLIENT_SECRET;
@@ -72,18 +74,19 @@ async function graphRequest(accessToken,verb,path,body){
   return response;
 }
 async function checkFolder(token){
-  const path='/drives/'+encodeURIComponent(DRIVE_ID)+'/items/'+encodeURIComponent(FOLDER_ID);
-  const response=await graphRequest(token,'GET',path+'?$select=id,name,folder,parentReference');
+  validatePhotoConfig();
+  const path='/drives/'+encodeURIComponent(DRIVE_ID)+'/root';
+  const response=await graphRequest(token,'GET',path+'?$select=id,name,folder,parentReference,webUrl');
   const item=await response.json();
   // Evitar dar por válidos otros destinos: leer metadatos no prueba escritura.
-  if(item.id!==FOLDER_ID||item.name!==FOLDER_NAME||!item.folder)
+  if(!item.id||!item.folder||!isPhotoUrl(item.webUrl?.replace(/\/?$/,'/')+'archivo'))
     throw httpError(409,'GRAPH_TARGET_MISMATCH');
   return path;
 }
 async function probe(token){
   const folderPath=await checkFolder(token);
   const name='viguerapp-qc-probe-'+crypto.randomUUID()+'.txt';
-  const content=Buffer.from('ViguerAPP QC TEST - Graph permissions smoke test\n','utf8');
+  const content=Buffer.from('ViguerAPP QC PRD - Graph permissions smoke test\n','utf8');
   let id=null,error=null,matched=false,removed=false;
   try{
     const saved=await graphRequest(token,'PUT',folderPath+':/'+encodeURIComponent(name)+':/content',content);

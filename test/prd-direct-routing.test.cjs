@@ -1,4 +1,5 @@
 'use strict';
+require('./prd-test-env.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -10,13 +11,13 @@ test('registros de riego consulta el espacio PRD',async()=>{
   const end=source.indexOf('function dayFromISO(',start);
   assert.ok(start>=0&&end>start);
   const urls=[];
-  const base=source.match(/const TEST='([^']+)'/)[1];
+  const base='https://viguerapp-prd-test-default-rtdb.europe-west1.firebasedatabase.app';
   const context={TEST:base,encodeURIComponent,fetch:async url=>{
     urls.push(url);return {ok:true,json:async()=>null};
   }};
   vm.runInNewContext(source.slice(start,end),context);
   await context.dbRead('lasala-riego-v2-index','fake');
-  assert.equal(new URL(urls[0]).pathname,'/prd/lasala-riego-v2-index.json');
+  assert.equal(new URL(urls[0]).pathname,'/lasala-riego-v2-index.json');
 });
 
 test('galería QC busca la ficha operativa en PRD',async()=>{
@@ -32,6 +33,6 @@ test('galería QC busca la ficha operativa en PRD',async()=>{
     const res={setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;return this;}};
     await handler({method:'GET',headers:{authorization:'Bearer fake'},query:{id:'r1',tipo:'tunel',dia:'20'}},res);
     assert.equal(res.code,409);
-    assert.match(new URL(urls[0]).pathname,/^\/prd\/lasala-control-items-v2-tunel-q0\/r1\.json$/);
+    assert.match(new URL(urls[0]).pathname,/^\/lasala-control-items-v2-tunel-q0\/r1\.json$/);
   }finally{Object.assign(helpers,original);global.fetch=oldFetch;}
 });

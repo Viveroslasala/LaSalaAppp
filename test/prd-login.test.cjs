@@ -1,4 +1,5 @@
 'use strict';
+require('./prd-test-env.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
@@ -10,7 +11,7 @@ test('login PRD exige entorno explícito y firma claims PRD con identidad raíz'
   const hash=crypto.createHash('sha256').update(password).digest('hex');
   try{
     process.env.FIREBASE_SERVICE_ACCOUNT_JSON=JSON.stringify({
-      project_id:'la-sala-app-test',client_email:'test@example.invalid',
+      project_id:'viguerapp-prd-test',client_email:'test@example.invalid',
       private_key:privateKey.export({type:'pkcs8',format:'pem'})
     });
     const paths=[];

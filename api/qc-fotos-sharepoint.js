@@ -7,19 +7,19 @@ const {
   verifyFirebaseIdToken,serviceAccount,serviceAccessToken,readKey,validHash,httpError
 }=require('./admin-users')._adminCatalogHelpers;
 
-const DB='https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app/prd';
+const DB=require('../lib/firebase-prd').getFirebaseConfig().databaseUrl;
 const GRAPH='https://graph.microsoft.com/v1.0';
-const DRIVE_ID='b!ltDlxMPStUSPKosa8hjEBT4XEdc922lLvESLlmS3tQy9OIm9vYUbQaLFfZMlWFvb';
-const FOLDER_ID='01WYFOB25JXMOQMUYILFEJSYJZCV3AIV2N';
+const DRIVE_ID='';
+const FOLDER_ID='';
 const FOLDER_NAME='10 - Fotos QC';
-const APP_CLIENT_ID='30160dc5-85af-4134-b865-86d1ff8fadbd';
+const {photoConfig,validatePhotoConfig,isPhotoUrl}=require('../lib/sharepoint-prd');
 const TYPES=Object.freeze({tunel:'10 - Túnel',carga:'20 - Carga normal',carga_injerto:'30 - Carga Injerto',preinjerto_patron:'40 - Preinjerto Patrón',preinjerto_variedad:'50 - Preinjerto Variedad'});
 const TYPE_IDS=Object.freeze({
   tunel:'01WYFOB25VQRGN4LJRUNBYJH64ZV6NLQ5C'
 });
 const PHOTO_INDEX='lasala-qc-fotos-sharepoint-v1';
 const UPLOAD_ENABLED=()=>process.env.GRAPH_QC_UPLOAD_ENABLED==='true';
-const NEW_LIBRARY_ENABLED=()=>process.env.GRAPH_QC_NEW_LIBRARY_ENABLED==='true';
+const NEW_LIBRARY_ENABLED=()=>true;
 const PHOTO_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MONTHS=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const RE_ID=/^[A-Za-z0-9_-]{1,180}$/;
@@ -240,7 +240,8 @@ async function graphToken(){
   const client=process.env.GRAPH_QC_CLIENT_ID;
   const secret=process.env.GRAPH_QC_CLIENT_SECRET;
   if(!tenant||!client||!secret)throw httpError(503,'GRAPH_NOT_CONFIGURED');
-  if(!/^[0-9a-f-]{36}$/i.test(tenant)||client!==APP_CLIENT_ID)
+  validatePhotoConfig();
+  if(!/^[0-9a-f-]{36}$/i.test(tenant)||!/^[0-9a-f-]{36}$/i.test(client))
     throw httpError(503,'GRAPH_ID_MISMATCH');
   const r=await fetch('https://login.microsoftonline.com/'+tenant+'/oauth2/v2.0/token',{
     method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
@@ -269,9 +270,9 @@ async function verifyFolder(){
   return true;
 }
 
-const QC_LIBRARY_ID='bac69068-31e2-4df6-8734-8c42049600d7';
-const QC_LIBRARY_DRIVE='b!ltDlxMPStUSPKosa8hjEBT4XEdc922lLvESLlmS3tQxokMa64jH2TYc0jEIElgDX';
-const QC_SITE='viveroslasala.sharepoint.com,c4e5d096-d2c3-44b5-8f2a-8b1af218c405,d711173e-db3d-4b69-bc44-8b9664b7b50c';
+const QC_LIBRARY_ID=photoConfig().listId;
+const QC_LIBRARY_DRIVE=photoConfig().driveId;
+const QC_SITE=photoConfig().siteId;
 const QC_REQUIRED_COLUMNS=Object.freeze([
   'QCRegistroId','QCFotoId','QCPartida','QCTipo','QCFechaControl',
   'QCCliente','QCVariedad','QCClienteVariedad','QCSala','QCInvernadero',
@@ -324,7 +325,7 @@ async function verifyNewLibrary(){
   }
   if(!list.ok)response.estado=list.status===403?'SIN_PERMISO_COLUMNAS':'ERROR_COLUMNAS';
   else if(!drive.ok)response.estado=drive.status===403?'SIN_PERMISO_ARCHIVOS':'ERROR_ARCHIVOS';
-  else if(drive.json?.id==='01WYFOB256Y2GOVW7725BZO354PWSELRRZ'&&drive.json?.folder&&
+  else if(drive.json?.id&&drive.json?.folder&&isPhotoUrl(drive.json.webUrl?.replace(/\/?$/,'/')+'archivo')&&
        response.columnas===QC_REQUIRED_COLUMNS.length&&
        response.tiposIncorrectos.length===0)
     response.estado='LECTURA_CONFIRMADA';
@@ -527,10 +528,10 @@ async function qcNewFolder(token,parentId,name){
 }
 async function qcNewPhotoFolder(token,ref,capturedAt){
   const root=await graphCall(token,'GET','/drives/'+encodeURIComponent(QC_LIBRARY_DRIVE)+
-    '/root?$select=id,name,folder');
+    '/root?$select=id,name,folder,webUrl');
   if(!root.ok)throw httpError(502,'QC_NEW_ROOT_UNAVAILABLE');
   const base=await root.json();
-  if(base.id!=='01WYFOB256Y2GOVW7725BZO354PWSELRRZ'||!base.folder)
+  if(!base.id||!base.folder||!isPhotoUrl(base.webUrl?.replace(/\/?$/,'/')+'archivo'))
     throw httpError(409,'QC_NEW_ROOT_MISMATCH');
   const typ=await qcNewFolder(token,base.id,TYPES[ref.tipo]);
   const date=localParts(capturedAt);
@@ -666,7 +667,7 @@ async function qcStoreNewPhoto(session,photo,source,attrs,found,token,uri){
   const fields=qcPhotoFields(photo,source,attrs,uploadedAt);
   const {listItemId}=await qcAssignFields(token,image,fields);
   if(typeof image.webUrl!=='string'||
-     !image.webUrl.startsWith('https://viveroslasala.sharepoint.com/sites/Tecnologia/ViguerAPP%20Fotos%20QC/'))
+     !isPhotoUrl(image.webUrl))
     throw httpError(502,'QC_NEW_FILE_URL_UNAVAILABLE');
   const record={
     schemaVersion:1,photoId:photo.photoId,
@@ -698,39 +699,8 @@ async function storePhoto(session,photo,source){
   if(!found.etag)throw httpError(503,'PHOTO_INDEX_ETAG_MISSING');
   const token=await graphToken();
   const attrs=await metadata(photo.ref,source,session.actor,session.firebaseToken);
-  if(NEW_LIBRARY_ENABLED())
-    return qcStoreNewPhoto(session,photo,source,attrs,found,token,uri);
-  const folder=await photoFolder(token,photo.ref,photo.capturedAt);
-  const stem=safePart(source.partida,'SINPARTIDA')+'_'+photo.ref.tipo.toUpperCase()+
-    '_'+folder.local.label+'_INV'+safePart(attrs.invernadero,'NA')+
-    '_'+photo.photoId+'_'+photo.sha256.slice(0,10);
-  const filename=stem+'.'+photo.extension;
-  const image=await putImmutable(token,folder.id,filename,photo.bytes,photo.mime);
-  // Usar la fecha persistente de Graph: un reintento no cambia el sidecar.
-  const uploadedAt=image.createdDateTime;
-  if(typeof uploadedAt!=='string'||!Number.isFinite(Date.parse(uploadedAt)))
-    throw httpError(502,'GRAPH_CREATED_AT_MISSING');
-  const record={
-    schemaVersion:1,photoId:photo.photoId,
-    registroId:photo.ref.id,tipo:photo.ref.tipo,dia:photo.ref.dia,
-    capturedAt:photo.capturedAt,uploadedAt,sha256:photo.sha256,
-    metadata:attrs,
-    sharepoint:{driveId:DRIVE_ID,itemId:image.id,
-      webUrl:image.webUrl||null,name:filename,folder:folder.path}
-  };
-  const sidecar=Buffer.from(JSON.stringify(record,null,2)+'\n','utf8');
-  await putImmutable(token,folder.id,filename+'.json',sidecar,'application/json');
-  const update=await fetch(uri,{
-    method:'PUT',headers:{Authorization:'Bearer '+session.firebaseToken,
-      'Content-Type':'application/json','if-match':found.etag},
-    body:JSON.stringify(record),signal:AbortSignal.timeout(12000)
-  });
-  if(update.status===412){
-    const fresh=await firebaseGet(uri,session.firebaseToken,false);
-    return {created:false,record:verifyPrior(fresh.value,photo)};
-  }
-  if(!update.ok)throw httpError(503,'PHOTO_INDEX_WRITE_FAILED');
-  return {created:true,record};
+  validatePhotoConfig();
+  return qcStoreNewPhoto(session,photo,source,attrs,found,token,uri);
 }
 
 
@@ -746,7 +716,7 @@ function galleryRecord(record,ref,photoId){
   return !!record&&record.schemaVersion===1&&record.registroId===ref.id&&
     record.tipo===ref.tipo&&record.dia===ref.dia&&record.photoId===photoId&&
     /^[0-9a-f]{64}$/.test(record.sha256||'')&&record.sharepoint&&
-    [DRIVE_ID,QC_LIBRARY_DRIVE].includes(record.sharepoint.driveId)&&
+    record.sharepoint.driveId===QC_LIBRARY_DRIVE&&!!QC_LIBRARY_DRIVE&&
     /^[A-Za-z0-9_-]+$/.test(record.sharepoint.itemId||'');
 }
 async function galleryFile(ref,photoId,session,res){
@@ -886,7 +856,7 @@ module.exports=async function handler(req,res){
     const attrs=ref?await metadata(ref,source,session.actor,session.firebaseToken,matches):null;
     if(diagnostic){
       const destinations=await assessPhotoDestinations({
-        legacy:verifyFolder,newLibrary:verifyNewLibrary,useNew:NEW_LIBRARY_ENABLED()
+        legacy:async()=>{throw httpError(423,'LEGACY_DISABLED');},newLibrary:verifyNewLibrary,useNew:NEW_LIBRARY_ENABLED()
       });
       return res.status(destinations.ready?200:503).json({
         ok:destinations.ready,graphRead:destinations.ready?'CONFIRMED':'UNCONFIRMED',

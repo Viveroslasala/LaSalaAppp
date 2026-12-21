@@ -8,8 +8,8 @@
   const API_URL='/api/admin-qc-mediciones';
   let currentRef=null,currentPartida='',version=0,saving=false;
   let savedSnapshot=null,currentRules=null,ruleLoadFailed=false;
-  const API_KEY='AIzaSyDdDdMg6M1jVIssvGYKsdRA-mRug31Yt_g';
-  const TEST_DB='https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app/prd';
+  const API_KEY=window.VIGUERAPP_FIREBASE.webApiKey;
+  const TEST_DB=window.VIGUERAPP_FIREBASE.databaseUrl;
   const CATS=[
     {key:'color',name:'Color',options:[['verde','Verde'],['amarillo','Amarillo'],['verdeClaro','Verde claro'],['ok','OK']]},
     {key:'tamano',name:'Tamaño',options:[['grande','Grande'],['pequeno','Pequeño'],['ok','OK']]},

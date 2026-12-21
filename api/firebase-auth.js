@@ -1,7 +1,6 @@
 const crypto = require('node:crypto');
 
-const EXPECTED_PROJECT = 'la-sala-app-test';
-const DATABASE_URL = 'https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app';
+const {projectId:EXPECTED_PROJECT,databaseUrl:DATABASE_URL}=require('../lib/firebase-prd').getFirebaseConfig();
 const USERS_KEY = 'lasala-users-v1';
 const ROLES_KEY = 'lasala-roles-v1';
 // Nunca emitir un Firebase Custom Token sin un rol operativo vigente.

@@ -5,8 +5,7 @@
 // Los hashes siguen en el formato SHA-256 heredado de la aplicación.
 // Las operaciones están limitadas al administrador verificado por Firebase Auth.
 const crypto = require('node:crypto');
-const PROJECT = 'la-sala-app-test';
-const DB = 'https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app';
+const {projectId:PROJECT,databaseUrl:DB}=require('../lib/firebase-prd').getFirebaseConfig();
 const GOOGLE_KEYS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const SCOPE = 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email';
 const USERS_KEY = 'lasala-users-v1';
@@ -101,10 +100,10 @@ function parseMap(value) {
 }
 function operationalDatabaseUrl() {
   if (String(process.env.VIGUERAPP_ENV || '').toLowerCase() !== 'prd') throw new Error('PRD no configurado');
-  return DB+'/prd';
+  return DB;
 }
 function keyUrl(key) {
-  const base=(key===USERS_KEY||key===ROLES_KEY) ? DB : operationalDatabaseUrl();
+  const base=operationalDatabaseUrl();
   return base+'/'+encodeURIComponent(key)+'.json';
 }
 async function readKey(key, accessToken) {

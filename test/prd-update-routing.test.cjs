@@ -1,4 +1,5 @@
 'use strict';
+require('./prd-test-env.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {updateKey}=require('../api/admin-users')._adminCatalogHelpers;
@@ -17,7 +18,7 @@ test('CAS administrativo conserva identidad en raíz y catálogos en PRD',async(
       const pair=calls.splice(0);
       assert.deepEqual(pair.map(x=>x.method),['GET','PUT']);
       for(const call of pair)assert.equal(new URL(call.url).pathname,
-        (key==='lasala-users-v1'||key==='lasala-roles-v1'?'':'/prd')+'/'+key+'.json');
+        '/'+key+'.json');
     }
     delete process.env.VIGUERAPP_ENV;
     await assert.rejects(updateKey('lasala-config-infra-v1','fake',()=>{}));

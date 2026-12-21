@@ -6,12 +6,12 @@
 (function () {
   'use strict';
 
-  var HOST = 'la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app';
+  var HOST = new URL(window.VIGUERAPP_FIREBASE.databaseUrl).hostname;
   var enabled = false;
   try {
     var here = new URL(location.href);
-    var approved = location.hostname === 'la-sala-app-test.vercel.app' ||
-      /^la-sala-app-test-[a-z0-9-]+\.vercel\.app$/i.test(location.hostname) ||
+    var approved = location.hostname === 'la-sala-app-prd.vercel.app' ||
+      /^la-sala-app-prd-[a-z0-9-]+\.vercel\.app$/i.test(location.hostname) ||
       location.hostname === 'localhost' || location.hostname === '127.0.0.1';
     enabled = approved && here.searchParams.get('fbdiag') === '1';
   } catch (_) {}

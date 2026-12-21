@@ -2,6 +2,7 @@
 <!-- build: 20261105-main-headers-52 -->
 <html lang="es">
 <head>
+<script src="/api/firebase-public-config"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>La Sala — Viveros</title>
@@ -817,8 +818,8 @@ const fotoEntrada = {};
 // normal). Si más adelante se necesita más seguridad, esto se sustituye por
 // Firebase Auth + reglas restringidas sin tocar el resto de la app.
 // ════════════════════════════════════════════════════════════════
-const CLOUD_DB_ROOT_URL = 'https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app';
-const CLOUD_DB_URL = CLOUD_DB_ROOT_URL + '/prd';
+const CLOUD_DB_ROOT_URL = window.VIGUERAPP_FIREBASE.databaseUrl;
+const CLOUD_DB_URL = CLOUD_DB_ROOT_URL;
 
 // Preparación Firebase Auth: mientras no haya ID token, el comportamiento es
 // exactamente el actual. Cuando Firebase Auth esté activado, basta con llamar
@@ -919,7 +920,7 @@ async function fetchConReintentos(url, opciones){
   }
 }
 function databaseUrlForStorageKey(key){
-  const base=(key==='lasala-users-v1'||key==='lasala-roles-v1') ? CLOUD_DB_ROOT_URL : CLOUD_DB_URL;
+  const base=CLOUD_DB_URL;
   return base+'/'+encodeURIComponent(key)+'.json';
 }
 window.storage = {
@@ -1059,7 +1060,7 @@ let partidasDB = [{"num": "25X09492", "variedad": "PRUEBA", "cliente": "VERDEMIT
 // pero la contraseña ya se valida en /api/firebase-auth, nunca en el HTML.
 const USERS_KEY = 'lasala-users-v1';
 const ROLES_KEY = 'lasala-roles-v1';
-const FIREBASE_WEB_API_KEY = 'AIzaSyDdDdMg6M1jVIssvGYKsdRA-mRug31Yt_g';
+const FIREBASE_WEB_API_KEY = window.VIGUERAPP_FIREBASE.webApiKey;
 const FIREBASE_AUTH_SESSION_KEY = 'lasala-firebase-auth-v1';
 
 let USER_ROLES = { VIGUERAS:'ADMIN', PAULA:'ADMIN', PILAR:'TECNICO', SONIA:'TECNICO', DENNIS:'TECNICO', FRAN:'TECNICO', GINES:'TECNICO', RAMON:'TECNICO', MANUEL:'TECNICO', ISMAEL:'TECNICO', 'MIGUEL ANGEL':'TECNICO', REGANTE1:'REGANTE', REGANTE2:'REGANTE', REGANTE3:'REGANTE', PEON1:'PEON', PEON2:'PEON', PEON3:'PEON', JULIO:'CARGADOR' };

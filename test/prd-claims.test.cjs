@@ -1,4 +1,5 @@
 'use strict';
+require('./prd-test-env.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -15,7 +16,7 @@ test('PRD rechaza tokens TEST y configuración ausente', async () => {
     const uid = 'lasala-' + crypto.createHash('sha256').update(user).digest('hex').slice(0,40);
     const enc = x => Buffer.from(JSON.stringify(x)).toString('base64url');
     const body = enc({alg:'RS256',kid:'unit'})+'.'+enc({
-      iss:'https://securetoken.google.com/la-sala-app-test', aud:'la-sala-app-test',
+      iss:'https://securetoken.google.com/viguerapp-prd-test', aud:'viguerapp-prd-test',
       sub:uid, appUser:user, viguerappEnv:env, iat:now, auth_time:now, exp:now+3600
     });
     return body+'.'+crypto.sign('RSA-SHA256',Buffer.from(body),privateKey).toString('base64url');

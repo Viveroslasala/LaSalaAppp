@@ -38,10 +38,10 @@ self.addEventListener('notificationclick', (event) => {
 // QC operarios TEST: copia estática para abrir SOLO la consulta de partidas
 // previamente leídas. No almacenar API, Firebase, datos QC ni credenciales en CacheStorage.
 // Se integra en el SW existente para NO interferir en las suscripciones PUSH.
-const QC_SHELL_CACHE='viguerapp-qc-operarios-shell-test-v50';
+const QC_SHELL_CACHE='viguerapp-qc-operarios-shell-prd-v51';
 const QC_SHELL_PREFIX='viguerapp-qc-operarios-shell-test-';
 const QC_BASE=new URL('./',self.location.href).pathname;
-const QC_FILES=['qc-offline.html','assets/qc-offline-operarios-store.js',
+const QC_FILES=['api/firebase-public-config','qc-offline.html','assets/qc-offline-operarios-store.js',
   'assets/qc-offline-operarios-drafts.js','assets/qc-offline-operarios-photos.js',
   'assets/qc-offline-operarios-screen.js',
   'assets/qc-sync-global.js','assets/qc-sync-global.css'].map(p=>QC_BASE+p);

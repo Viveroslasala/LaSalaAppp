@@ -3,7 +3,7 @@
 (function(){
   const API='/api/admin-qc-mediciones';
   const AUTH='lasala-firebase-auth-v1';
-  const API_KEY='AIzaSyDdDdMg6M1jVIssvGYKsdRA-mRug31Yt_g';
+  const API_KEY=window.VIGUERAPP_FIREBASE.webApiKey;
   const CATS_TUNEL=[
     ['color','Color',[['ok','OK'],['verde','Verde'],['amarillo','Amarillo'],['verdeClaro','Verde claro']]],
     ['tamano','Tamaño',[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]],
