@@ -5192,6 +5192,11 @@ const PARTIDAS_KEY = 'lasala-partidas-v1';
 // y esas pantallas se quedarían mostrando solo los datos de ejemplo para
 // siempre. Se usa este flag aparte, como en el resto de loaders con caché.
 let partidasDBCargada = false;
+const partidasBasePrd=new Map();
+function partidaClavePrd(p){return JSON.stringify([p.num,p.inv]);}
+function recordarPartidasBasePrd(){
+  for(const p of partidasDB)partidasBasePrd.set(partidaClavePrd(p),JSON.parse(JSON.stringify(p)));
+}
 async function loadPartidasFromStorage(){
   try{
     const r = await window.storage.get(PARTIDAS_KEY);
@@ -5205,22 +5210,40 @@ async function loadPartidasFromStorage(){
       });
       partidasDB = base;
     }
+    recordarPartidasBasePrd();
     partidasDBCargada = true;
   }catch(e){}
 }
 
 async function savePartidaToStorage(p){
   try{
-    const copia={...p};
+    const copia=JSON.parse(JSON.stringify(p)),base=partidasBasePrd.get(partidaClavePrd(p));
     const tx=await actualizarStorageJsonConEtag(PARTIDAS_KEY,[],stored=>{
-      if(!Array.isArray(stored)) stored=[];
+      if(!Array.isArray(stored))throw Error('Partidas inválidas');
       const idx=stored.findIndex(x=>x.num===copia.num&&x.inv===copia.inv);
-      if(idx>=0) stored[idx]=copia; else stored.push(copia);
+      if(idx<0)stored.push(copia);
+      else if(!base)stored[idx]={...stored[idx],...copia};
+      else{
+        const siguiente={...stored[idx]};
+        for(const k of new Set([...Object.keys(base),...Object.keys(copia)])){
+          if(JSON.stringify(base[k])===JSON.stringify(copia[k]))continue;
+          if(JSON.stringify(stored[idx][k])!==JSON.stringify(base[k])&&
+             JSON.stringify(stored[idx][k])!==JSON.stringify(copia[k]))throw Error('La partida cambió en otra sesión');
+          if(Object.hasOwn(copia,k))siguiente[k]=copia[k];else delete siguiente[k];
+        }
+        stored[idx]=siguiente;
+      }
       return stored;
     });
     if(!tx.ok){avisarFalloGuardado();return false;}
+    const saved=tx.value.find(x=>x.num===copia.num&&x.inv===copia.inv);
+    if(saved){
+      for(const k of Object.keys(p))if(!Object.hasOwn(saved,k))delete p[k];
+      Object.assign(p,saved);
+      partidasBasePrd.set(partidaClavePrd(p),JSON.parse(JSON.stringify(saved)));
+    }
     return true;
-  }catch(e){ avisarFalloGuardado();return false; }
+  }catch(e){avisarFalloGuardado();return false;}
 }
 
 // "Fecha Técnico": rellenable a mano o (más adelante) por el Agente de Cargas
