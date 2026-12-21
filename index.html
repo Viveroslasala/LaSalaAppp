@@ -14758,11 +14758,10 @@ async function publicarEventoRiego(invId, puntos, accion, avisoSupervisor){
     ts:Date.now()
   };
   try{
-    const r = await fetchConReintentos(riegoSyncUrl(invId), {
-      method:'PUT',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(evento)
-    });
+    if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)throw Error('Sesión no válida');
+    const r=await window.fetch('/api/riego-sync',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+      body:JSON.stringify(evento)});
     if(r && r.ok===false) throw new Error('HTTP '+r.status);
     riegoSyncUltimoEventoPorInv[String(invId)] = evento.id;
     return evento;
