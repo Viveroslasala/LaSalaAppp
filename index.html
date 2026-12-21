@@ -989,6 +989,12 @@ async function actualizarStorageJsonConEtag(key, valorInicial, mutador){
           return {ok:true,value:body.value,result};
         }catch(e){return {ok:false,error:e};}
       }
+      if(key==='lasala-clima-v1' || key==='lasala-clima-cuadros-v1'){
+        const apiRes=await guardarNodoPlanificacionPrd(key,etag,JSON.stringify(siguiente));
+        if(apiRes.ok)return {ok:true,value:siguiente,result};
+        if(apiRes.status===412){if(intento===5)return {ok:false,conflict:true};continue;}
+        throw new Error('Clima: HTTP '+apiRes.status);
+      }
       const putRes=await appFetch(url,{
         method:'PUT',
         headers:{'Content-Type':'application/json','if-match':etag},
