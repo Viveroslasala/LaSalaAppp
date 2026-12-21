@@ -49,6 +49,7 @@ def build():
     for node in ("lasala-control-invernadero-v1", "lasala-conteo-tuta-v1"):
         rules[node] = {".read": f"({active}) && ({technical})", ".write": False}
     rules["lasala-trabajos-v1"] = {".read": f"({active}) && auth.token.role == 'ADMIN'", ".write": False}
+    rules["lasala-partidas-v1"] = {".read": active, ".write": False}
     for node in ("lasala-presencia-v1", "lasala-indice-abonos-estado-v1",
                  "lasala-indice-abonos-orden-v1"):
         rules[node] = {".read": active, ".write": False}
