@@ -61,14 +61,19 @@ def build():
         rules[node] = {".read": f"({active}) && ({technical})", ".write": False}
     qc_roles = f"({technical}) || auth.token.role == 'CARGADOR'"
     rules["lasala-checks-v1"] = {".read": f"({active}) && ({qc_roles})", ".write": False}
+    rules["lasala-control-pdfs-indice-v1"] = {".read": f"({active}) && ({qc_roles})", ".write": False}
+    rules["lasala-control-pdfs-v1"] = {".read": f"({active}) && ({technical})", ".write": False}
     rules["lasala-control-items-v2-index"] = {".read": f"({active}) && ({qc_roles})", ".write": False}
     pattern = ("^(lasala-(riego|fito|especificos)-v2-(" + "|".join(RIEGO_INVS) +
                ")|lasala-especificos-partida-v2-b[0-9]{2})$")
     qc_technical = "$planNode.matches(/^lasala-control-items-v2-(tunel|carga|ubicacion)-q[0-9]{1,5}$/)"
     qc_carga = "$planNode.matches(/^lasala-control-items-v2-carga-q[0-9]{1,5}$/)"
+    pdf_technical = "$planNode.matches(/^lasala-control-pdf-v1-(tunel|carga|carga_injerto|preinjerto_patron|preinjerto_variedad)-[0-9]{1,4}$/)"
+    pdf_carga = "$planNode.matches(/^lasala-control-pdf-v1-(carga|carga_injerto)-[0-9]{1,4}$/)"
     read = (f"($planNode.matches(/{pattern}/) && ({active})) || "
             f"(({active}) && (({qc_technical} && ({technical})) || "
-            f"({qc_carga} && auth.token.role == 'CARGADOR')))")
+            f"({qc_carga} && auth.token.role == 'CARGADOR') || "
+            f"({pdf_technical} && ({technical})) || ({pdf_carga} && auth.token.role == 'CARGADOR')))")
     rules["$planNode"] = {".read": read,
                           ".write": False}
     # Los nodos sin circuito revisado quedan cerrados por defecto.
