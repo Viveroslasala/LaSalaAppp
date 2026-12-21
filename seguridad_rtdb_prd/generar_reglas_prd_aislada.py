@@ -58,6 +58,7 @@ def build():
     for node in ("lasala-control-items-v1", "lasala-control-checks-v1"):
         rules[node] = {".read": f"({active}) && ({technical})", ".write": False}
     qc_roles = f"({technical}) || auth.token.role == 'CARGADOR'"
+    rules["lasala-checks-v1"] = {".read": f"({active}) && ({qc_roles})", ".write": False}
     rules["lasala-control-items-v2-index"] = {".read": f"({active}) && ({qc_roles})", ".write": False}
     pattern = ("^(lasala-(riego|fito|especificos)-v2-(" + "|".join(RIEGO_INVS) +
                ")|lasala-especificos-partida-v2-b[0-9]{2})$")
