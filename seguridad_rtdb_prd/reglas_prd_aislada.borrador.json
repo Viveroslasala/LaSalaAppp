@@ -1,0 +1,130 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "lasala-users-v1": {
+      ".read": false,
+      ".write": false
+    },
+    "lasala-roles-v1": {
+      ".read": "auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')",
+      ".write": false
+    },
+    "lasala-tareas-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON')",
+      ".write": false
+    },
+    "lasala-riego-ejecutado-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON')",
+      ".write": false
+    },
+    "lasala-config-infra-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')",
+      ".write": false
+    },
+    "lasala-config-riego-opciones-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON')",
+      ".write": false
+    },
+    "lasala-qc-mediciones-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'CARGADOR')",
+      ".write": false
+    },
+    "lasala-riego-v2-index": {
+      ".read": "auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')",
+      ".write": false
+    },
+    "lasala-fito-v2-index": {
+      ".read": "auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')",
+      ".write": false
+    },
+    "lasala-fito-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-especificos-v2-index": {
+      ".read": "auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')",
+      ".write": false
+    },
+    "lasala-especificos-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-especificos-partida-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-clima-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-clima-cuadros-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-propuestas-riego-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-especificos-partida-v2-index": {
+      ".read": "auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')",
+      ".write": false
+    },
+    "lasala-mantenimiento-v1": {
+      ".read": "auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')",
+      ".write": false
+    },
+    "lasala-control-invernadero-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-conteo-tuta-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-trabajos-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && auth.token.role == 'ADMIN'",
+      ".write": false
+    },
+    "lasala-presencia-v1": {
+      ".read": "auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')",
+      ".write": false
+    },
+    "lasala-indice-abonos-estado-v1": {
+      ".read": "auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')",
+      ".write": false
+    },
+    "lasala-indice-abonos-orden-v1": {
+      ".read": "auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')",
+      ".write": false
+    },
+    "lasala-injerto-asignacion-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-cargas-asignacion-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-sala-en-vivo-manual-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-control-items-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-control-checks-v1": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')",
+      ".write": false
+    },
+    "lasala-control-items-v2-index": {
+      ".read": "(auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && ((auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS') || auth.token.role == 'CARGADOR')",
+      ".write": false
+    },
+    "$planNode": {
+      ".read": "($planNode.matches(/^(lasala-(riego|fito|especificos)-v2-(0A|0B|1A|1B|2A|2B|3A|3B|4A|4B|7A|7B|28|29|30|8|5|10A|10B|11A|11B|12|15|16|17|18|19|20|21|22|31|32|33|34|35|36|37|40|41|42|43|44|45|51|52|53|54|55|56)|lasala-especificos-partida-v2-b[0-9]{2})$/) && (auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR'))) || ((auth != null && auth.token.appUser != null && auth.token.role != null && auth.token.viguerappEnv == 'prd' && root.child('lasala-users-v1').child(auth.token.appUser).isString() && root.child('lasala-users-v1').child(auth.token.appUser).val().matches(/^[0-9a-fA-F]{64}$/) && root.child('lasala-roles-v1').child(auth.token.appUser).val() == auth.token.role && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS' || auth.token.role == 'REGANTE' || auth.token.role == 'PEON' || auth.token.role == 'CARGADOR')) && (($planNode.matches(/^lasala-control-items-v2-(tunel|carga|ubicacion)-q[0-9]{1,5}$/) && (auth.token.role == 'ADMIN' || auth.token.role == 'TECNICO' || auth.token.role == 'TECNICO_TAREAS')) || ($planNode.matches(/^lasala-control-items-v2-carga-q[0-9]{1,5}$/) && auth.token.role == 'CARGADOR')))",
+      ".write": false
+    }
+  }
+}
