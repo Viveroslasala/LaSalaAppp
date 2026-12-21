@@ -8,9 +8,17 @@
       ".read": "auth != null && auth.token.appUser != null",
       ".write": false
     },
+    "lasala-usage-history-v1": {
+      ".read": false,
+      ".write": false
+    },
+    "lasala-usage-original-v1": {
+      ".read": false,
+      ".write": false
+    },
     "$other": {
-      ".read": "auth != null && auth.token.appUser != null",
-      ".write": "auth != null && auth.token.appUser != null && $other !== 'lasala-tareas-v1'"
+      ".read": "auth != null && auth.token.appUser != null && $other !== 'lasala-usage-history-v1' && $other !== 'lasala-usage-original-v1'",
+      ".write": "auth != null && auth.token.appUser != null && $other !== 'lasala-tareas-v1' && $other !== 'lasala-usage-history-v1' && $other !== 'lasala-usage-original-v1'"
     },
     "lasala-tareas-v1": {
       ".read": "auth != null && auth.token.appUser != null",

@@ -1491,11 +1491,53 @@ async function actualizarBadgeTareasRegante(){
 // para que la clave no crezca sin límite.
 const HISTORIAL_KEY = 'lasala-historial-v1';
 let historialData = [];
+// Cola local por usuario. El servidor confirma cada identificador antes de retirarlo.
+const USAGE_QUEUE_PREFIX='lasala-usage-pending-v1:';
+let usageFlushRunning=false;
+function usageQueue(user){
+  try{return JSON.parse(localStorage.getItem(USAGE_QUEUE_PREFIX+user)||'[]');}
+  catch(e){return [];}
+}
+function setUsageQueue(user,queue){
+  localStorage.setItem(USAGE_QUEUE_PREFIX+user,JSON.stringify(queue));
+}
+function usageId(){
+  if(crypto.randomUUID)return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function flushUsageHistory(){
+  const user=currentUser;
+  if(!user||usageFlushRunning||!navigator.onLine||!firebaseIdToken)return;
+  usageFlushRunning=true;
+  try{
+    if(!await ensureFirebaseIdTokenFresh()||currentUser!==user)return;
+    for(const entry of usageQueue(user).slice(0,20)){
+      if(currentUser!==user)return;
+      const r=await fetch('/api/usage-history',{method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+        body:JSON.stringify(entry)});
+      if(!r.ok)break;
+      setUsageQueue(user,usageQueue(user).filter(x=>x.id!==entry.id));
+    }
+  }catch(e){console.warn('No se pudo sincronizar el histórico de uso.');}
+  finally{usageFlushRunning=false;}
+}
+window.addEventListener('online',()=>void flushUsageHistory());
+setInterval(()=>void flushUsageHistory(),15000);
 async function logHistorial(accion){
   try{
     const now=new Date();
+    const id=usageId(),at=now.toISOString(),user=currentUser;
+    if(user){
+      try{
+        const q=usageQueue(user);
+        q.push({id,at,action:String(accion).slice(0,500)});
+        setUsageQueue(user,q);
+        void flushUsageHistory();
+      }catch(e){console.warn('No se pudo guardar la cola de histórico.');}
+    }
     const entrada={
-      usuario:currentUser||'—', rol:currentUserRole||'—', accion,
+      id,at,usuario:currentUser||'-', rol:currentUserRole||'-', accion,
       fecha:now.toLocaleDateString('es-ES'),
       hora:now.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'})
     };
