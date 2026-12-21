@@ -23408,11 +23408,7 @@ async function syncEspecificosPartidaV2DesdeV1(cloudV1,partidaIds){
         if(val==null || typeof val!=='string'){ avisarFalloGuardado(); return false; }
         const bucketCloud=JSON.parse(val);
         idsBucket.forEach(id=>{ bucketCloud[id]=clonarEspecificosPartida(cloudV1[id]||[]); });
-        const putRes=await appFetch(url,{
-          method:'PUT',
-          headers:{'Content-Type':'application/json','if-match':etag},
-          body:JSON.stringify(JSON.stringify(bucketCloud))
-        });
+        const putRes=await guardarNodoPlanificacionPrd(key,etag,JSON.stringify(bucketCloud));
         if(putRes.ok){
           guardado=true;
           especificosPartidaBucketIds[key]=new Set(Object.keys(bucketCloud));
@@ -23470,11 +23466,7 @@ async function syncEspecificosPartidaV2DesdeV1(cloudV1,partidaIds){
           if(!etag || val==null || typeof val!=='string') return false;
           const bucketCloud=JSON.parse(val);
           idsBucket.forEach(id=>{ bucketCloud[id]=clonarEspecificosPartida(latest[id]||[]); });
-          const putRes=await appFetch(url,{
-            method:'PUT',
-            headers:{'Content-Type':'application/json','if-match':etag},
-            body:JSON.stringify(JSON.stringify(bucketCloud))
-          });
+          const putRes=await guardarNodoPlanificacionPrd(key,etag,JSON.stringify(bucketCloud));
           if(putRes.ok){ ok=true; break; }
           if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
         }catch(e){
@@ -23506,11 +23498,7 @@ async function saveEspecificosPartidaData(){
       if(val==null || typeof val!=='string'){ avisarFalloGuardado(); return false; }
       const cloud=JSON.parse(val);
       snapshot.forEach(x=>{ cloud[x.id]=clonarEspecificosPartida(x.regs); });
-      const putRes=await appFetch(url,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(cloud))
-      });
+      const putRes=await guardarNodoPlanificacionPrd(ESPECIFICOS_PARTIDA_KEY,etag,JSON.stringify(cloud));
       if(putRes.ok){ cloudGuardado=cloud; break; }
       if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
     }catch(e){
