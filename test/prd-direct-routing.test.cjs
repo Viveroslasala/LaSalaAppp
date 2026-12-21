@@ -11,7 +11,7 @@ test('registros de riego consulta el espacio PRD',async()=>{
   const end=source.indexOf('function dayFromISO(',start);
   assert.ok(start>=0&&end>start);
   const urls=[];
-  const base='https://viguerapp-prd-test-default-rtdb.europe-west1.firebasedatabase.app';
+  const base='https://viguerapp-prd-default-rtdb.europe-west1.firebasedatabase.app';
   const context={TEST:base,encodeURIComponent,fetch:async url=>{
     urls.push(url);return {ok:true,json:async()=>null};
   }};
