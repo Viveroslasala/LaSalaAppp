@@ -1499,20 +1499,14 @@ const HISTORIAL_KEY = 'lasala-historial-v1';
 let historialData = [];
 async function logHistorial(accion){
   try{
-    const now=new Date();
-    const entrada={
-      usuario:currentUser||'—', rol:currentUserRole||'—', accion,
-      fecha:now.toLocaleDateString('es-ES'),
-      hora:now.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'})
-    };
-    const tx=await actualizarStorageJsonConEtag(HISTORIAL_KEY,[],hist=>{
-      if(!Array.isArray(hist)) hist=[];
-      hist.push(entrada);
-      if(hist.length>1000) hist=hist.slice(hist.length-1000);
-      return hist;
+    if(!await ensureFirebaseIdTokenFresh() || !firebaseIdToken) return false;
+    const response=await window.fetch('/api/admin-qc-dashboard?modo=historial-write',{
+      method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+      body:JSON.stringify({accion}), cache:'no-store'
     });
-    if(tx.ok) historialData=tx.value;
-  }catch(e){}
+    if(!response.ok){ console.warn('No se pudo registrar el historial:',response.status); return false; }
+    return true;
+  }catch(e){ console.warn('No se pudo registrar el historial'); return false; }
 }
 // Consulta de histórico unificada en el Backoffice TEST, sin duplicar la vista aquí.
 
