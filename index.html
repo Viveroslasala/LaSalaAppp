@@ -7272,50 +7272,6 @@ const CONTROL_PDFS_KEY = 'lasala-control-pdfs-v1'; // legado, solo lectura de mi
 const CONTROL_PDFS_INDICE_KEY = 'lasala-control-pdfs-indice-v1';
 function controlPdfEntryKey(tipo, dia){ return 'lasala-control-pdf-v1-'+tipo+'-'+dia; }
 
-const CONTROL_PDF_CHUNK=700000,CONTROL_PDF_MAX_CHARS=27962028;
-function controlPdfChunkKey(tipo,dia,id,i){
-  return 'lasala-control-pdf-chunk-v1-'+tipo+'-'+dia+'-'+id+'-'+i;
-}
-async function controlPdfHash(data){
-  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data));
-  return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
-}
-async function subirControlPdfPartes(tipo,dia,pdfB64){
-  const data=pdfB64.slice('data:application/pdf;base64,'.length);
-  const id=crypto.randomUUID(),count=Math.ceil(data.length/CONTROL_PDF_CHUNK);
-  const sha256=await controlPdfHash(data);
-  for(let start=0;start<count;start+=4){
-    await Promise.all(Array.from({length:Math.min(4,count-start)},async(_,offset)=>{
-      const i=start+offset,key=controlPdfChunkKey(tipo,dia,id,i);
-      const r=await appFetch(databaseUrlForStorageKey(key),{headers:{'X-Firebase-ETag':'true'},cache:'no-store'});
-      const etag=r.headers.get('ETag');
-      if(!r.ok||!etag)throw Error('No se pudo leer el estado del fragmento');
-      const saved=await guardarNodoPlanificacionPrd(key,etag,JSON.stringify({data:data.slice(i*CONTROL_PDF_CHUNK,(i+1)*CONTROL_PDF_CHUNK)}));
-      if(!saved.ok)throw Error('No se pudo guardar el fragmento');
-    }));
-  }
-  return {id,count,chars:data.length,sha256};
-}
-async function materializarControlPdf(tipo,dia,entry){
-  if(!entry?.pdfChunks)return entry;
-  const m=entry.pdfChunks;
-  if(!/^[a-f0-9-]{36}$/.test(m.id)||!Number.isInteger(m.count)||m.count<1||m.count>40||
-     !Number.isInteger(m.chars)||m.chars>CONTROL_PDF_MAX_CHARS)throw Error('PDF inválido');
-  const chunks=[];
-  for(let start=0;start<m.count;start+=4){
-    const batch=await Promise.all(Array.from({length:Math.min(4,m.count-start)},async(_,offset)=>{
-      const r=await window.storage.get(controlPdfChunkKey(tipo,dia,m.id,start+offset));
-      if(!r)throw Error('Falta un fragmento');
-      return JSON.parse(r.value).data;
-    }));
-    chunks.push(...batch);
-  }
-  const data=chunks.join('');
-  if(data.length!==m.chars||await controlPdfHash(data)!==m.sha256)throw Error('PDF incompleto');
-  return {...entry,pdfB64:'data:application/pdf;base64,'+data};
-}
-
-
 async function migrarControlPdfLegacyEntradaSiFalta(tipo,dia,valor){
   const url=`${CLOUD_DB_URL}/${encodeURIComponent(controlPdfEntryKey(tipo,dia))}.json`;
   for(let intento=1; intento<=5; intento++){
@@ -7383,7 +7339,7 @@ async function cargarControlPdfDia(seccionKey, dia){
   try{
     const r = await window.storage.get(controlPdfEntryKey(seccionKey, dia));
     if(r){
-      controlPdfsData[clave] = await materializarControlPdf(seccionKey,dia,JSON.parse(r.value));
+      controlPdfsData[clave] = JSON.parse(r.value);
       programarRepintadoControl();
     }
   }catch(e){}
@@ -7391,17 +7347,14 @@ async function cargarControlPdfDia(seccionKey, dia){
 }
 async function guardarControlPdf(tipo,dia,nombre,pdfB64){
   try{
-    if(typeof pdfB64!=='string'||!/^data:application\/pdf;base64,JVBERi0[A-Za-z0-9+/=]+$/.test(pdfB64)||
-       pdfB64.length-'data:application/pdf;base64,'.length>CONTROL_PDF_MAX_CHARS){
-      showToast('El PDF no es válido o supera 20 MB.', 'warning');return false;
+    if(typeof pdfB64!=='string'||pdfB64.length>2900000){
+      showToast('El PDF supera el tamaño admitido para este guardado.', 'warning');return false;
     }
-    const key=tipo+'|'+dia,meta={nombre,subidoPor:currentUser||'—',subidoEn:new Date().toLocaleString('es-ES')};
-    const valor=pdfB64.length<=2900000?{...meta,pdfB64}:
-      {...meta,pdfChunks:await subirControlPdfPartes(tipo,dia,pdfB64)};
+    const key=tipo+'|'+dia,valor={nombre,pdfB64,subidoPor:currentUser||'—',subidoEn:new Date().toLocaleString('es-ES')};
     if(!await window.storage.set(controlPdfEntryKey(tipo,dia),JSON.stringify(valor)))return false;
     const indice=await fusionarIndiceControlPdfs([key]);
     if(!indice)return false;
-    controlPdfsData[key]={...meta,pdfB64};controlPdfsIndice=indice;
+    controlPdfsData[key]=valor;controlPdfsIndice=indice;
     return true;
   }catch(_){avisarFalloGuardado();return false;}
 }
