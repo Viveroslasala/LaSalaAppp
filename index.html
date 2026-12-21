@@ -967,14 +967,7 @@ window.storage = {
         return (await guardarNodoPlanificacionPrd(key,etag,value)).ok;
       }catch(_){return false;}
     }
-    try{
-      await fetchConReintentos(databaseUrlForStorageKey(key), {
-        method:'PUT',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify(value)
-      });
-      return true;
-    }catch(e){ return false; }
+    return false; // PRD exige una API autorizada para cada escritura.
   }
 };
 
@@ -1029,20 +1022,13 @@ async function actualizarStorageJsonConEtag(key, valorInicial, mutador){
       if(['lasala-clima-v1','lasala-clima-cuadros-v1','lasala-mantenimiento-v1',
           'lasala-trabajos-v1','lasala-control-invernadero-v1','lasala-conteo-tuta-v1','lasala-propuestas-riego-v1',
           'lasala-presencia-v1','lasala-indice-abonos-estado-v1','lasala-indice-abonos-orden-v1',
-          'lasala-injerto-asignacion-v1','lasala-cargas-asignacion-v1','lasala-sala-en-vivo-manual-v1','lasala-checks-v1','lasala-partidas-v1','lasala-control-pdfs-indice-v1'].includes(key)){
+          'lasala-injerto-asignacion-v1','lasala-cargas-asignacion-v1','lasala-sala-en-vivo-manual-v1','lasala-checks-v1','lasala-partidas-v1','lasala-especificos-partida-v1','lasala-control-pdfs-indice-v1'].includes(key)){
         const apiRes=await guardarNodoPlanificacionPrd(key,etag,JSON.stringify(siguiente));
         if(apiRes.ok)return {ok:true,value:siguiente,result};
         if(apiRes.status===412){if(intento===5)return {ok:false,conflict:true};continue;}
         throw new Error('Clima: HTTP '+apiRes.status);
       }
-      const putRes=await appFetch(url,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(siguiente))
-      });
-      if(putRes.ok) return {ok:true,value:siguiente,result};
-      if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
-      if(intento===5) return {ok:false,conflict:true};
+      return {ok:false,error:new Error('Nodo PRD sin ruta de escritura autorizada: '+key)};
     }catch(e){
       if(intento===5) return {ok:false,error:e};
     }
