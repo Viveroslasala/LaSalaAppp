@@ -331,6 +331,20 @@ async function verifyNewLibrary(){
   else response.estado='REVISAR_COLUMNAS_O_BIBLIOTECA';
   return response;
 }
+// Cada destino se comprueba por separado. El destino activo decide la respuesta.
+async function assessPhotoDestinations({legacy,newLibrary,useNew}){
+  const [oldResult,newResult]=await Promise.all([
+    Promise.resolve().then(legacy).then(
+      ()=>({estado:'LECTURA_CONFIRMADA'}),
+      e=>({estado:'ERROR',codigo:e.code||'GRAPH_FOLDER_READ_FAILED'})),
+    Promise.resolve().then(newLibrary).catch(
+      e=>({estado:'ERROR',codigo:e.code||'GRAPH_LIBRARY_READ_FAILED'}))
+  ]);
+  const selected=useNew?newResult:oldResult;
+  return {ready:selected?.estado==='LECTURA_CONFIRMADA',
+    carpetaAnterior:oldResult,bibliotecaNueva:newResult};
+}
+
 function bodyOf(req){
   let b=req.body;
   if(typeof b==='string'){try{b=JSON.parse(b);}catch(_){throw httpError(400,'INVALID_BODY');}}
@@ -870,11 +884,24 @@ module.exports=async function handler(req,res){
     const matches=(needTunnel&&candidatesRequested)?
       await leerTunelParaPartida(ref,source,session.firebaseToken):null;
     const attrs=ref?await metadata(ref,source,session.actor,session.firebaseToken,matches):null;
-    await verifyFolder();
-    const bibliotecaNueva=diagnostic?await verifyNewLibrary():undefined;
+    if(diagnostic){
+      const destinations=await assessPhotoDestinations({
+        legacy:verifyFolder,newLibrary:verifyNewLibrary,useNew:NEW_LIBRARY_ENABLED()
+      });
+      return res.status(destinations.ready?200:503).json({
+        ok:destinations.ready,graphRead:destinations.ready?'CONFIRMED':'UNCONFIRMED',
+        carpetaAnterior:destinations.carpetaAnterior,bibliotecaNueva:destinations.bibliotecaNueva,
+        uploadEnabled:UPLOAD_ENABLED(),nuevoDestinoHabilitado:NEW_LIBRARY_ENABLED()
+      });
+    }
+    if(NEW_LIBRARY_ENABLED()){
+      const check=await verifyNewLibrary();
+      if(check.estado!=='LECTURA_CONFIRMADA')throw httpError(423,'QC_NEW_LIBRARY_NOT_READY');
+    }else{
+      await verifyFolder();
+    }
     return res.status(200).json({
       ok:true,graphRead:'CONFIRMED',
-      ...(diagnostic?{bibliotecaNueva}:{}),
       uploadEnabled:UPLOAD_ENABLED(),
       nuevoDestinoHabilitado:NEW_LIBRARY_ENABLED(),
       ...(ref?{metadata:attrs,carpetaTipo:TYPES[ref.tipo]}:{}),
