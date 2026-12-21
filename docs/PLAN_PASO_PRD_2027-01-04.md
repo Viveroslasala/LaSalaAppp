@@ -83,3 +83,39 @@ La rama TEST es `test/v1.0`.
 
 No se ha promovido ningún despliegue, modificado reglas o secretos, migrado
 información real ni activado tareas del servidor.
+
+## Cierre de revisión 21/12/2026
+
+- Se corrigió el CAS administrativo: usuarios y roles siguen en raíz, mientras
+  catálogos y opciones de riego se leen y escriben en `/prd`. Antes la función
+  compartida de escritura apuntaba a raíz para todos los nodos.
+- Nuevas pruebas de CAS con fetch simulado y de emisión de token de login con
+  RSA y OAuth simulados. El login rechaza configuración ausente o TEST.
+- Node aplicación/lib 64/64, migración sintética 73/73 y Python 6/6. Ninguna
+  prueba necesita Firebase real. El preview del nuevo SHA se comprueba en PR #11.
+- Vercel confirma el dominio asignado `la-sala-app-prd.vercel.app`. La rama
+  efectiva de producción y la asignación del dominio al SHA aprobado deben
+  confirmarse en la ventana. Variables por nombre revisadas de nuevo, sin
+  consultar valores. Siguen sin figurar las tres `GRAPH_QC_*` de credenciales
+  y `CRON_SECRET` indicadas arriba.
+
+### Revisión del importador y copias
+
+El código TEST del repositorio usa transacciones por nodo y puede borrar el
+shard anterior al cambiar la fecha. Una interrupción entre operaciones puede
+dejar índices o copias inconsistentes. La prueba en memoria cubre repetición
+y conservación de QC, pero no sustituye la revisión del importador PRD del PC.
+
+En Windows, antes de habilitar tareas, comprobar la ruta del ZIP y su versión,
+el destino `/prd` de cada lectura y escritura, la cuenta GS de solo lectura y
+el usuario de ejecución. Comprobar que la tarea esté deshabilitada y que no
+haya otra instancia activa. El instalador TEST descarga desde una rama mutable,
+sobrescribe `.bak` y registra una tarea habilitada. Evitar ejecutarlo en PRD.
+Preparar copias con fecha única, permisos restringidos y restauración probada.
+Revisar el tipo de inicio de sesión, disponibilidad sin sesión abierta, política
+de instancias simultáneas y registro de errores. Revisar además el cron de
+Vercel antes de promover, porque `vercel.json` lo declara.
+
+La aceptación final requiere reglas efectivas verificadas, pruebas por rol
+y entorno en un entorno aislado, permisos Graph y validación del importador
+local. Se mantiene el candidato sin promover hasta la ventana autorizada.

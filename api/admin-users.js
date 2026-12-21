@@ -103,10 +103,12 @@ function operationalDatabaseUrl() {
   if (String(process.env.VIGUERAPP_ENV || '').toLowerCase() !== 'prd') throw new Error('PRD no configurado');
   return DB+'/prd';
 }
-function keyUrl(key) { return DB+'/'+encodeURIComponent(key)+'.json'; }
-async function readKey(key, accessToken) {
+function keyUrl(key) {
   const base=(key===USERS_KEY||key===ROLES_KEY) ? DB : operationalDatabaseUrl();
-  const r=await fetch(base+'/'+encodeURIComponent(key)+'.json',{
+  return base+'/'+encodeURIComponent(key)+'.json';
+}
+async function readKey(key, accessToken) {
+  const r=await fetch(keyUrl(key),{
     headers:{Authorization:'Bearer '+accessToken},
     cache:'no-store',signal:AbortSignal.timeout(10000)
   });
