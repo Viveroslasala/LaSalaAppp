@@ -11,7 +11,7 @@ test('login PRD exige entorno explícito y firma claims PRD con identidad raíz'
   const hash=crypto.createHash('sha256').update(password).digest('hex');
   try{
     process.env.FIREBASE_SERVICE_ACCOUNT_JSON=JSON.stringify({
-      project_id:'viguerapp-prd-test',client_email:'test@example.invalid',
+      project_id:'viguerapp-prd',client_email:'test@example.invalid',
       private_key:privateKey.export({type:'pkcs8',format:'pem'})
     });
     const paths=[];
