@@ -37,6 +37,7 @@ def build():
         rules[node] = {".read": f"({active}) && ({permitted})", ".write": False}
     # Las hojas y tareas consultan el plan. Las escrituras pasan por la API.
     rules["lasala-riego-v2-index"] = {".read": active, ".write": False}
+    rules["lasala-riego-sync-v1"] = {".read": active, ".write": False}
     for module in ("fito", "especificos"):
         rules[f"lasala-{module}-v2-index"] = {".read": active, ".write": False}
         technical = " || ".join(f"auth.token.role == '{r}'" for r in ("ADMIN", "TECNICO", "TECNICO_TAREAS"))
