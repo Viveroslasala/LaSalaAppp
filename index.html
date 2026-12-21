@@ -6819,9 +6819,9 @@ async function guardarControlItemAtomico(id, item){
         await solicitarControlPrd({action:'delete',key:shardAnterior,id});
       if(shardNuevo) await solicitarControlPrd({action:'put',key:shardNuevo,id,item});
     }
+    if(shardAnterior!==shardNuevo && !await actualizarControlV2IndexConteos([shardAnterior,shardNuevo]))return false;
     if(item===null) controlV2ShardPorId.delete(id);
     else if(shardNuevo) controlV2ShardPorId.set(id,shardNuevo);
-    if(shardAnterior!==shardNuevo && !await actualizarControlV2IndexConteos([shardAnterior,shardNuevo]))return false;
     return true;
   }catch(e){return false;}
 }
