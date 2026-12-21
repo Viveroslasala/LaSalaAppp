@@ -17394,6 +17394,20 @@ async function loadFitoInvsData(invIds, forzar){
     return false;
   }
 }
+// Las escrituras de planes se validan en PRD y conservan el ETag de Firebase.
+async function guardarNodoPlanificacionPrd(key,etag,value){
+  if(!await ensureFirebaseIdTokenFresh() || !firebaseIdToken) return new Response(null,{status:401});
+  return window.fetch('/api/admin-qc-dashboard?modo=planificaciones-write',{
+    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+    body:JSON.stringify({key,etag,value}),cache:'no-store'
+  });
+}
+async function guardarSombraPlanificacionPrd(key,value){
+  const res=await appFetch(CLOUD_DB_URL+'/'+encodeURIComponent(key)+'.json',{headers:{'X-Firebase-ETag':'true'}});
+  const etag=res.headers.get('ETag');
+  if(!res.ok || !etag)return false;
+  return (await guardarNodoPlanificacionPrd(key,etag,value)).ok;
+}
 async function actualizarFitoV2IndexConInv(invId){
   const url = `${CLOUD_DB_URL}/${encodeURIComponent(FITO_V2_INDEX_KEY)}.json`;
   const id = String(invId);
@@ -17409,11 +17423,7 @@ async function actualizarFitoV2IndexConInv(invId){
       if(!Array.isArray(ids)){ avisarFalloGuardado(); return false; }
       if(ids.map(String).includes(id)) return true;
       ids.push(id);
-      const putRes = await appFetch(url, {
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(ids))
-      });
+      const putRes=await guardarNodoPlanificacionPrd(FITO_V2_INDEX_KEY,etag,JSON.stringify(ids));
       if(putRes.ok) return true;
       if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
     }catch(e){
@@ -17447,7 +17457,7 @@ async function syncFitoV2InvsDesdeCloud(cloud, invIds){
 
   for(let vuelta=1; vuelta<=5; vuelta++){
     for(const invId of pendientes){
-      const ok=await window.storage.set(fitoV2Key(invId), JSON.stringify(snapshots[invId]||{}));
+      const ok=await guardarSombraPlanificacionPrd(fitoV2Key(invId),JSON.stringify(snapshots[invId]||{}));
       if(!ok){ avisarFalloGuardado(); return false; }
     }
 
@@ -17531,11 +17541,7 @@ async function saveFitoPatch(extraDeletes,expectedSnapshots){
         }
       });
 
-      const putRes=await appFetch(url,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(cloud))
-      });
+      const putRes=await guardarNodoPlanificacionPrd(FITO_KEY,etag,JSON.stringify(cloud));
       if(putRes.ok){
         cloudGuardado=cloud;
         break;
@@ -23685,11 +23691,7 @@ async function actualizarEspecificosV2IndexConInv(invId){
       if(!Array.isArray(ids)){ avisarFalloGuardado(); return false; }
       if(ids.map(String).includes(id)) return true;
       ids.push(id);
-      const putRes=await appFetch(url,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(ids))
-      });
+      const putRes=await guardarNodoPlanificacionPrd(ESPECIFICOS_V2_INDEX_KEY,etag,JSON.stringify(ids));
       if(putRes.ok) return true;
       if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
     }catch(e){
@@ -23721,7 +23723,7 @@ async function syncEspecificosV2InvsDesdeCloud(cloud,invIds){
 
   for(let vuelta=1; vuelta<=5; vuelta++){
     for(const invId of pendientes){
-      const ok=await window.storage.set(especificosV2Key(invId),JSON.stringify(snapshots[invId]||{}));
+      const ok=await guardarSombraPlanificacionPrd(especificosV2Key(invId),JSON.stringify(snapshots[invId]||{}));
       if(!ok){ avisarFalloGuardado(); return false; }
     }
     const r=await window.storage.get(ESPECIFICOS_KEY);
@@ -23811,11 +23813,7 @@ async function saveEspecificosPatch(extraDeletes){
         }
       });
 
-      const putRes=await appFetch(url,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(cloud))
-      });
+      const putRes=await guardarNodoPlanificacionPrd(ESPECIFICOS_KEY,etag,JSON.stringify(cloud));
       if(putRes.ok){ cloudGuardado=cloud; break; }
       if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
     }catch(e){
