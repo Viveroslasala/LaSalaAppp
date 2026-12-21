@@ -923,21 +923,21 @@ function databaseUrlForStorageKey(key){
   const base=CLOUD_DB_URL;
   return base+'/'+encodeURIComponent(key)+'.json';
 }
-async function leerAvisosPrd(){
+async function leerAvisosPrd(push=false){
   if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)throw Error('Sesión no válida');
-  const r=await window.fetch('/api/avisos-usuario',{headers:{Authorization:'Bearer '+firebaseIdToken},cache:'no-store'});
+  const r=await window.fetch(push?'/api/push-prd':'/api/avisos-usuario',{headers:{Authorization:'Bearer '+firebaseIdToken},cache:'no-store'});
   if(!r.ok)throw Error('Avisos: HTTP '+r.status);
   return r.json();
 }
-async function actualizarAvisosPrd(mutador){
+async function actualizarAvisosPrd(mutador,push=false){
   try{
     for(let i=0;i<5;i++){
-      const {etag,value}=await leerAvisosPrd();
+      const {etag,value}=await leerAvisosPrd(push);
       const cambio=await mutador(value);
       if(cambio===undefined)return {ok:true,value,noChange:true};
       const wrapped=cambio&&typeof cambio==='object'&&Object.prototype.hasOwnProperty.call(cambio,'value');
       const siguiente=wrapped?cambio.value:cambio,result=wrapped?cambio.result:undefined;
-      const r=await window.fetch('/api/avisos-usuario',{method:'POST',
+      const r=await window.fetch(push?'/api/push-prd':'/api/avisos-usuario',{method:'POST',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
         body:JSON.stringify({etag,value:siguiente}),cache:'no-store'});
       if(r.status===412)continue;
@@ -949,8 +949,8 @@ async function actualizarAvisosPrd(mutador){
 }
 window.storage = {
   async get(key){
-    if(key==='lasala-avisos-usuario-v1'){
-      try{const r=await leerAvisosPrd();return {value:JSON.stringify(r.value)};}catch(_){return null;}
+    if(key==='lasala-avisos-usuario-v1'||key==='lasala-push-subs-v1'){
+      try{const r=await leerAvisosPrd(key==='lasala-push-subs-v1');return {value:JSON.stringify(r.value)};}catch(_){return null;}
     }
     try{
       const res = await fetchConReintentos(databaseUrlForStorageKey(key));
@@ -972,6 +972,7 @@ window.storage = {
 
 async function actualizarStorageJsonConEtag(key, valorInicial, mutador){
   if(key==='lasala-avisos-usuario-v1')return actualizarAvisosPrd(mutador);
+  if(key==='lasala-push-subs-v1')return actualizarAvisosPrd(mutador,true);
   const url=`${CLOUD_DB_URL}/${encodeURIComponent(key)}.json`;
   for(let intento=1; intento<=5; intento++){
     try{
@@ -1941,8 +1942,12 @@ async function activarNotificacionesPush(){
     if(permiso!=='granted'){ showToast('No se han activado los avisos'); return; }
     const reg=await navigator.serviceWorker.register('sw.js');
     await navigator.serviceWorker.ready;
+    const config=await fetch('/api/push-prd?tipo=config',{cache:'no-store'});
+    if(!config.ok)throw Error('Push PRD sin configurar');
+    const {publicKey}=await config.json();
+    if(!publicKey)throw Error('Push PRD sin configurar');
     let sub=await reg.pushManager.getSubscription();
-    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(publicKey)});
     const json=sub.toJSON();
     const tx=await actualizarStorageJsonConEtag(PUSH_SUBS_KEY,{},cloud=>{
       if(!cloud||typeof cloud!=='object'||Array.isArray(cloud)) cloud={};
@@ -2002,15 +2007,13 @@ async function actualizarBotonAvisosPush(){
 // Migrado de la función de Netlify (pausada por límite de uso, 2026-08-03) a
 // un Cloudflare Worker — misma lógica de envío, solo cambia el endpoint (ver
 // O:\COMUN\Vigueras\Paula\cloudflare-push\src\index.js).
-const SEND_PUSH_URL = 'https://lasala-send-push.lasala-send-push.workers.dev';
-async function enviarPushA(target, title, body){
+async function enviarPushA(target,title,body){
   try{
-    await appFetch(SEND_PUSH_URL, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({target, title, body})
-    });
-  }catch(e){}
+    if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)return;
+    await window.fetch('/api/push-prd?tipo=enviar',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+      body:JSON.stringify({target,title,body})});
+  }catch(_){}
 }
 // ── AVISOS GENÉRICOS A UN USUARIO CONCRETO ──────────────────────────────
 // Mismo patrón que HOJAS_MARCADAS_KEY/avisarHojasMarcadas, pero genérico para
