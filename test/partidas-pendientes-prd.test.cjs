@@ -14,3 +14,12 @@ test('cargador solo modifica la fecha de una partida existente',()=>{
   assert.throws(()=>validate([existing],[{...existing,fechaTecnico:'2026-02-31'}],'CARGADOR'));
   assert.throws(()=>validate([existing],[{...existing,fechaTecnico:'no-fecha'}],'CARGADOR'));
 });
+
+test('cargador registra fecha sobre ficha inicial sin alterar su contenido',()=>{
+  const seed=require('../lib/partidas-base-prd.json')[0];
+  const next={...seed,fechaTecnico:'2026-12-21'};
+  assert.deepEqual(validate([],[next],'CARGADOR'),[]);
+  assert.throws(()=>validate([],[{...next,cliente:'OTRO'}],'CARGADOR'));
+  assert.throws(()=>validate([],[{...next,fechaTecnico:'2026-02-31'}],'CARGADOR'));
+  assert.throws(()=>validate([],[{...next,num:'26INVENTADA'}],'CARGADOR'));
+});
