@@ -1111,7 +1111,7 @@ async function loadRolesFromCloud(){
   try{
     const r = await window.storage.get(ROLES_KEY);
     if(r && r.value){
-      const roles=JSON.parse(r.value);
+      const roles=typeof r.value==='string' ? JSON.parse(r.value) : r.value;
       if(roles && typeof roles==='object'){ USER_ROLES=roles; return true; }
     }
   }catch(e){}
