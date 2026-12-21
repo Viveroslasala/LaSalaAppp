@@ -12,7 +12,7 @@ test('identidad y datos se consultan en la raíz del proyecto PRD independiente'
     for(const key of ['lasala-users-v1','lasala-roles-v1','lasala-tareas-v1']){
       await helpers.readKey(key,'fake');
       const url=new URL(urls.at(-1));
-      assert.equal(url.hostname,'viguerapp-prd-test-default-rtdb.europe-west1.firebasedatabase.app');
+      assert.equal(url.hostname,'viguerapp-prd-default-rtdb.europe-west1.firebasedatabase.app');
       assert.equal(url.pathname,'/'+key+'.json');
     }
     process.env.VIGUERAPP_ENV='test';
