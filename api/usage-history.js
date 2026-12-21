@@ -111,17 +111,19 @@ module.exports=async function handler(req,res) {
     try {days=daysBetween(req.query.from,req.query.to,31);}catch(_){throw httpError(400,'INVALID_RANGE');}
     const original=req.query.source==='original';
     const root=original?ORIGINAL_ROOT:ROOT;
-    const rows=new Map(original?[]:Object.keys(accounts).map(user=>[user,{user,role:roles[user]||'',actions:0,logins:0,days:0}]));
+    const rows=new Map(original?[]:Object.keys(accounts).map(user=>[user,{user,role:roles[user]||'',actions:0,logins:0,days:0,byCategory:{}}]));
     const recent=[];
     for(let i=0;i<days.length;i+=6) {
       const data=await Promise.all(days.slice(i,i+6).map(day=>get(root+'/'+day,token)));
       for(const {value} of data) for(const bucket of Object.values(value||{})) {
         if(!bucket||!bucket.user) continue;
-        if(!rows.has(bucket.user)) rows.set(bucket.user,{user:bucket.user,role:'',actions:0,logins:0,days:0});
+        if(!rows.has(bucket.user)) rows.set(bucket.user,{user:bucket.user,role:'',actions:0,logins:0,days:0,byCategory:{}});
         const row=rows.get(bucket.user),counts=bucket.counts||{};
         const logins=Number(counts.acceso)||0;
         const actions=Object.entries(counts).reduce((sum,[k,v])=>sum+(k==='acceso'?0:Number(v)||0),0);
         row.actions+=actions;row.logins+=logins;if(actions+logins>0) row.days++;
+        for(const [k,v] of Object.entries(counts)) if(k!=='acceso')
+          row.byCategory[k]=(row.byCategory[k]||0)+(Number(v)||0);
         recent.push(...Object.values(bucket.events||{}));
       }
     }

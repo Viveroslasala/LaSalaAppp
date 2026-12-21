@@ -1516,6 +1516,15 @@ async function flushUsageHistory(){
       const r=await fetch('/api/usage-history',{method:'POST',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
         body:JSON.stringify(entry)});
+      if(r.status===400){
+        // Conserva los eventos rechazados para diagnóstico y permite enviar los siguientes.
+        const key=USAGE_QUEUE_PREFIX+'rejected:'+user;
+        const rejected=JSON.parse(localStorage.getItem(key)||'[]');
+        rejected.push(entry);localStorage.setItem(key,JSON.stringify(rejected));
+        setUsageQueue(user,usageQueue(user).filter(x=>x.id!==entry.id));
+        console.warn('Evento de histórico rechazado y conservado localmente.');
+        continue;
+      }
       if(!r.ok)break;
       setUsageQueue(user,usageQueue(user).filter(x=>x.id!==entry.id));
     }

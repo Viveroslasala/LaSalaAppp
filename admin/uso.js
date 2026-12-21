@@ -35,7 +35,10 @@
     if(!data)return;
     el('rows').replaceChildren();el('events').replaceChildren();
     const users=data.users.filter(x=>visible(x.user));
-    for(const u of users)tr('rows',[u.user,u.actions,u.logins,u.days]);
+    for(const u of users){
+      const breakdown=Object.entries(u.byCategory||{}).filter(([,n])=>n>0).map(([k,n])=>k+' '+n).join(' · ');
+      tr('rows',[u.user,u.actions,u.logins,u.days,breakdown||'—']);
+    }
     el('summary').textContent=users.length+' usuarios · '+users.filter(x=>x.actions>0).length+' con acciones · '+users.reduce((s,x)=>s+x.actions,0)+' acciones';
     const events=data.events.filter(x=>visible(x.user));
     for(const e of events)tr('events',[new Date(e.at).toLocaleString('es-ES',{timeZone:'Europe/Madrid'}),e.user,e.action]);
@@ -55,8 +58,12 @@
           to:new Date(Math.min(z,d+30*86400000)).toISOString().slice(0,10),source:el('source').value});
         const part=await request(jwt,{query:'?'+q});
         for(const u of part.users){
-          const prev=users.get(u.user)||{...u,actions:0,logins:0,days:0};
-          prev.actions+=u.actions;prev.logins+=u.logins;prev.days+=u.days;users.set(u.user,prev);
+          const prev=users.get(u.user)||{...u,actions:0,logins:0,days:0,byCategory:{}};
+          prev.actions+=u.actions;prev.logins+=u.logins;prev.days+=u.days;
+          if(!prev.byCategory)prev.byCategory={};
+          for(const [k,v] of Object.entries(u.byCategory||{}))
+            prev.byCategory[k]=(prev.byCategory[k]||0)+v;
+          users.set(u.user,prev);
         }
         events.push(...part.events);eventCount+=part.eventCount;
       }
