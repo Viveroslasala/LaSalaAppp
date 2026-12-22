@@ -6921,76 +6921,46 @@ async function loadControlSeccionSlice(tipo,q,forzar){
   return true;
 }
 async function actualizarControlV2IndexConteos(shardKeys){
-  const claves=[...new Set((shardKeys||[]).filter(Boolean))];
-  if(!claves.length) return true;
+  const keys=[...new Set((shardKeys||[]).filter(Boolean))];
+  if(!keys.length)return true;
   try{
-    const conteos={};
-    await Promise.all(claves.map(async key=>{
-      const r=await appFetch(`${CLOUD_DB_URL}/${encodeURIComponent(key)}.json?shallow=true`, {cache:'no-store'});
-      if(!r.ok) throw new Error('HTTP '+r.status);
-      const v=await r.json();
-      conteos[key]=(v && typeof v==='object') ? Object.keys(v).length : 0;
-    }));
-
-    const url=`${CLOUD_DB_URL}/${CONTROL_ITEMS_V2_INDEX_KEY}.json`;
-    for(let intento=1; intento<=4; intento++){
-      const r=await appFetch(url,{headers:{'X-Firebase-ETag':'true'},cache:'no-store'});
-      if(!r.ok) throw new Error('HTTP '+r.status);
-      const etag=r.headers.get('ETag');
-      const idx=await r.json();
-      if(!etag || !idx || typeof idx!=='object') return false;
-      if(!idx.shards) idx.shards={};
-      for(const key of claves){
-        const m=/^lasala-control-items-v2-(tunel|carga|ubicacion)-q(\d+)$/.exec(key);
-        if(!m) continue;
-        const tipo=m[1], q=parseInt(m[2],10), k=tipo+'|'+q;
-        idx.shards[k]={...(idx.shards[k]||{}),key,tipo,q,count:conteos[key]};
-      }
-      const put=await appFetch(url,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(idx)
-      });
-      if(put.ok){
-        controlV2Index=idx;
-        controlV2IndexCargadoEn=Date.now();
-        return true;
-      }
-      if(put.status!==412) return false;
-    }
-  }catch(e){}
-  return false;
+    const body=await solicitarControlTest({action:'index',keys});
+    if(!body.index)return false;
+    controlV2Index=body.index;controlV2IndexCargadoEn=Date.now();
+    return true;
+  }catch(e){return false;}
 }
 // Escritura dual durante la transición: v1 se conserva para los módulos
 // heredados y v2 se mantiene sincronizado para que Control pueda leer shards.
 // El shard anterior se recuerda al cargar cada línea; así mover de día/quincena
 // o borrar elimina también la copia v2 antigua.
+async function solicitarControlTest(payload){
+  if(!await ensureFirebaseIdTokenFresh() || !firebaseIdToken)throw Error('Sesión no válida');
+  const res=await window.fetch('/api/admin-qc-dashboard?modo=control-write',{
+    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+    body:JSON.stringify(payload),cache:'no-store'
+  });
+  if(!res.ok)throw Error('Control: HTTP '+res.status);
+  return await res.json();
+}
 async function guardarControlItemAtomico(id, item){
   const shardAnterior=controlV2ShardPorId.get(id)||null;
   const shardNuevo=item ? controlV2ShardDeItem(item) : null;
   try{
     if(item===null){
-      await fetchConReintentos(controlItemUrl(id), { method:'DELETE' });
-      if(shardAnterior) await fetchConReintentos(controlV2ItemUrl(shardAnterior,id), { method:'DELETE' });
-    } else {
-      await fetchConReintentos(controlItemUrl(id), {
-        method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(item)
-      });
-      if(shardAnterior && shardAnterior!==shardNuevo){
-        await fetchConReintentos(controlV2ItemUrl(shardAnterior,id), { method:'DELETE' });
-      }
-      if(shardNuevo){
-        await fetchConReintentos(controlV2ItemUrl(shardNuevo,id), {
-          method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(item)
-        });
-      }
+      await solicitarControlTest({action:'delete',key:CONTROL_ITEMS_KEY,id});
+      if(shardAnterior) await solicitarControlTest({action:'delete',key:shardAnterior,id});
+    }else{
+      await solicitarControlTest({action:'put',key:CONTROL_ITEMS_KEY,id,item});
+      if(shardAnterior && shardAnterior!==shardNuevo)
+        await solicitarControlTest({action:'delete',key:shardAnterior,id});
+      if(shardNuevo) await solicitarControlTest({action:'put',key:shardNuevo,id,item});
     }
-
+    if(shardAnterior!==shardNuevo && !await actualizarControlV2IndexConteos([shardAnterior,shardNuevo]))return false;
     if(item===null) controlV2ShardPorId.delete(id);
     else if(shardNuevo) controlV2ShardPorId.set(id,shardNuevo);
-    if(shardAnterior!==shardNuevo) actualizarControlV2IndexConteos([shardAnterior,shardNuevo]);
     return true;
-  }catch(e){ return false; }
+  }catch(e){return false;}
 }
 // Ids de líneas que han cambiado en memoria desde el último guardado con
 // éxito — cada punto que muta controlChecksData (toggle de check,
