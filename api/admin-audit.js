@@ -2,9 +2,9 @@
 // TEST — lectura y registro de auditoría administrativa desde servidor.
 // No expone credenciales, contraseñas, hashes ni tokens.
 const {
-  verifyFirebaseIdToken,serviceAccount,serviceAccessToken,readKey,validHash,httpError,operationalDatabaseUrl
+  verifyFirebaseIdToken,serviceAccount,serviceAccessToken,readKey,validHash,httpError
 }=require('./admin-users')._adminCatalogHelpers;
-const DB=operationalDatabaseUrl();
+const DB=require('../lib/firebase-prd').getFirebaseConfig().databaseUrl;
 const KEY='lasala-admin-audit-v1';
 const AREAS=new Set(['users','infrastructure','riego_options']);
 const ACTIONS=new Set(['create','edit','changeRole','resetPassword','deactivate','activate']);

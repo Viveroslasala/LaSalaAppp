@@ -5,11 +5,11 @@ const crypto=require('node:crypto');
 const {
   verifyFirebaseIdToken,serviceAccount,serviceAccessToken,readKey,validHash,httpError
 }=require('./admin-users')._adminCatalogHelpers;
-const DB='https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app';
-const DRIVE_ID='b!ltDlxMPStUSPKosa8hjEBT4XEdc922lLvESLlmS3tQy9OIm9vYUbQaLFfZMlWFvb';
-const NEW_DRIVE='b!ltDlxMPStUSPKosa8hjEBT4XEdc922lLvESLlmS3tQxokMa64jH2TYc0jEIElgDX';
+const DB=require('../lib/firebase-prd').getFirebaseConfig().databaseUrl;
+const {photoConfig,validatePhotoConfig,isPhotoUrl}=require('../lib/sharepoint-prd');
+const NEW_DRIVE=photoConfig().driveId;
 const PREFIX='lasala-qc-fotos-sharepoint-v1';
-const APP_ID='30160dc5-85af-4134-b865-86d1ff8fadbd';
+
 const PHOTO_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const REF_ID=/^[A-Za-z0-9_-]{1,180}$/;
 const SHA=/^[0-9a-f]{64}$/i;
@@ -50,33 +50,17 @@ async function sourceRecord(ref,token){
   return item;
 }
 function sharepointUrl(text){
-  try{
-    const url=new URL(text);
-    if(url.protocol!=='https:'||url.hostname!=='viveroslasala.sharepoint.com')return null;
-    const path=decodeURIComponent(url.pathname);
-    const old='/sites/Tecnologia/Documentos compartidos/Recursos/10 - ViguerAPP/10 - Fotos QC/';
-    const current='/sites/Tecnologia/ViguerAPP Fotos QC/';
-    if(!path.startsWith(old)&&!path.startsWith(current))return null;
-    if(url.username||url.password||url.search||url.hash)return null;
-    return url.toString();
-  }catch(e){return null}
+  return isPhotoUrl(text)?new URL(text).toString():null;
 }
 function checkedRecord(entry,key,ref){
   if(!entry||typeof entry!=='object'||Array.isArray(entry)||
      entry.schemaVersion!==1||entry.photoId!==key||!PHOTO_ID.test(key)||
      entry.registroId!==ref.id||entry.tipo!==ref.tipo||entry.dia!==ref.dia||
      !SHA.test(entry.sha256)||!GRAPH_ITEM.test(entry.sharepoint?.itemId)||
-     ![DRIVE_ID,NEW_DRIVE].includes(entry.sharepoint.driveId))
+     !NEW_DRIVE||entry.sharepoint.driveId!==NEW_DRIVE)
     throw httpError(503,'PHOTO_INDEX_INVALID');
   const url=sharepointUrl(entry.sharepoint.webUrl);
-  if(!url)throw httpError(503,'PHOTO_LINK_INVALID');
-  const pathname=decodeURIComponent(new URL(url).pathname);
-  if(entry.sharepoint.driveId===DRIVE_ID&&
-     !pathname.startsWith('/sites/Tecnologia/Documentos compartidos/Recursos/10 - ViguerAPP/10 - Fotos QC/'))
-    throw httpError(503,'PHOTO_DRIVE_URL_MISMATCH');
-  if(entry.sharepoint.driveId===NEW_DRIVE&&
-     !pathname.startsWith('/sites/Tecnologia/ViguerAPP Fotos QC/'))
-    throw httpError(503,'PHOTO_DRIVE_URL_MISMATCH');
+  if(!url||!isPhotoUrl(url))throw httpError(503,'PHOTO_LINK_INVALID');
   if(typeof entry.capturedAt!=='string'||!Number.isFinite(Date.parse(entry.capturedAt)))
     throw httpError(503,'PHOTO_DATE_INVALID');
   return {
@@ -104,7 +88,8 @@ async function graphToken(){
   const tenant=process.env.GRAPH_QC_TENANT_ID;
   const client=process.env.GRAPH_QC_CLIENT_ID;
   const secret=process.env.GRAPH_QC_CLIENT_SECRET;
-  if(!tenant||!secret||client!==APP_ID||!/^[0-9a-f-]{36}$/i.test(tenant))
+  validatePhotoConfig();
+  if(!tenant||!secret||!/^[0-9a-f-]{36}$/i.test(client)||!/^[0-9a-f-]{36}$/i.test(tenant))
     throw httpError(503,'GRAPH_NOT_CONFIGURED');
   const r=await fetch('https://login.microsoftonline.com/'+tenant+'/oauth2/v2.0/token',{
     method:'POST',

@@ -100,7 +100,7 @@
       const session=JSON.parse(localStorage.getItem(sessionKey)||'null');
       const role=localStorage.getItem(roleKey);
       if(!auth?.user||!auth.refreshToken||auth.user!==session?.user||
-         !['ADMIN','TECNICO','CARGADOR'].includes(role))throw Error('LOGIN_REQUIRED');
+         !['ADMIN','TECNICO','TECNICO_TAREAS','CARGADOR'].includes(role))throw Error('LOGIN_REQUIRED');
       if(!window.QCOfflineOperarios)throw Error('OFFLINE_NOT_SUPPORTED');
       openedFor={user:auth.user,role};
       if(!ensureSession())return;

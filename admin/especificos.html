@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script src="/api/firebase-auth?config=1"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1558a0">
 <title>ViguerAPP · Backoffice · Específicos</title>
-<link rel="icon" href="../icon-192.png?v=ls-20261029" type="image/png">
+<link rel="icon" href="../icon-192.png?v=ls-20261217" type="image/png">
 <link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./catalog.css">
 <style>
 .es-main{max-width:1250px}.es-panel{border:1px solid #d3e1f0;border-radius:12px;background:white;padding:17px;margin:13px 0}
@@ -27,14 +28,14 @@
 </head>
 <body>
 <div id="access-gate" class="access-gate" role="status" aria-live="polite"><div class="access-panel">
- <div class="brand-mark"><img src="../icon-192.png?v=ls-20261029" alt=""></div>
+ <div class="brand-mark"><img src="../icon-192.png?v=ls-20261217" alt=""></div>
  <h1 id="gate-title">Comprobando acceso</h1>
  <p id="gate-description">Verificando sesión de administrador…</p>
  <a href="./" id="gate-link" class="primary-link" hidden>Volver al Backoffice</a>
 </div></div>
 <div class="shell" id="workspace" hidden>
 <aside class="sidebar" aria-label="Menú del Backoffice">
- <div class="brand"><div class="brand-mark"><img src="../icon-192.png?v=ls-20261029" alt=""></div><div><strong>La Sala</strong><span>Backoffice</span></div></div>
+ <div class="brand"><div class="brand-mark"><img src="../icon-192.png?v=ls-20261217" alt=""></div><div><strong>La Sala</strong><span>Backoffice</span></div></div>
  <nav class="sidebar-nav" aria-label="Secciones del Backoffice">
   <div class="sidebar-label menu-label">GENERAL</div>
   <a class="nav-item" href="./"><span class="nav-symbol">◉</span> Usuarios</a>
@@ -64,7 +65,7 @@
 <header class="topbar"><div class="breadcrumbs">Backoffice <span>/</span> Específicos</div><div class="topbar-right"><span id="session-user" class="session-user">Administrador</span></div></header>
 <main class="content es-main">
 <div class="page-head"><h1>Específicos · Registros</h1></div>
-<p class="es-note">Consulta administrativa de específicos <strong>registrados por día, invernadero y calle</strong>. Las celdas con varias partidas vinculadas se muestran sin duplicarlas. No acredita ejecución ni modifica tareas, tratamientos o históricos.</p>
+<p class="es-note">Consulta administrativa de específicos <strong>registrados por día, invernadero y calle</strong>. Cada aplicación se muestra por separado; los vínculos a partidas se comparten entre aplicaciones de una misma celda. No acredita ejecución ni modifica tareas, tratamientos o históricos.</p>
 <section class="es-panel" aria-label="Filtros">
 <form class="es-filter" id="es-form">
 <label>Invernadero<select id="es-inv" required><option value="">Selecciona un invernadero…</option></select></label>
@@ -81,7 +82,7 @@
   <h2>Específicos registrados por calle</h2>
   <p id="es-count" class="es-note"></p>
   <div class="es-scroll"><table class="es-table">
-   <thead><tr><th>Fecha</th><th>Calle</th><th>Específico guardado</th><th>Caldo</th><th>Origen</th><th>Partidas vinculadas</th><th>Nº vínculos</th></tr></thead>
+   <thead><tr><th>Fecha</th><th>Calle</th><th>Específico guardado</th><th>Horario</th><th>Caldo</th><th>Origen</th><th>Partidas vinculadas</th><th>Nº vínculos</th></tr></thead>
    <tbody id="es-body"></tbody>
   </table></div>
  </div>

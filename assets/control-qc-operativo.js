@@ -3,12 +3,14 @@
 (function(){
   const API='/api/admin-qc-mediciones';
   const AUTH='lasala-firebase-auth-v1';
-  const API_KEY='AIzaSyDdDdMg6M1jVIssvGYKsdRA-mRug31Yt_g';
+  const API_KEY=window.VIGUERAPP_FIREBASE.webApiKey;
   const CATS_TUNEL=[
     ['color','Color',[['ok','OK'],['verde','Verde'],['amarillo','Amarillo'],['verdeClaro','Verde claro']]],
     ['tamano','Tamaño',[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
     ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['fisiopatias','Fisiopatías',[['ok','OK'],['oedema','Oedema']]],
+    ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
     ['flores','Flores',[['ok','No'],['si','Sí']]],
     ['raices','Raíces',[['ok','OK'],['pocaRaiz','Poca raíz'],['raizVieja','Raíz vieja']]],
     ['raicesInjerto','Raíces en punto de injerto',[['si','Sí'],['no','No']]]
@@ -18,6 +20,7 @@
     ['tamano','Tamaño',[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
     ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
     ['flores','Flores',[['ok','No'],['si','Sí']]],
     ['raices','Raíces',[['ok','OK'],['pocaRaiz','Poca raíz'],['raizVieja','Raíz vieja']]]
   ];
@@ -26,6 +29,7 @@
     ['tamano','Tamaño',[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
     ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
     ['flores','Flores',[['ok','No'],['si','Sí']]],
     ['raices','Raíces',[['ok','OK'],['pocaRaiz','Poca raíz'],['raizVieja','Raíz vieja']]]
   ];
@@ -35,7 +39,8 @@
     ['grosor','Grosor',[['ok','OK'],['fino','Fino'],['grueso','Grueso']]],
     ['firmeza','Firmeza',[['ok','OK'],['duro','Duro'],['tierno','Tierno']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
-    ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]]
+    ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
   ];
   const CATS_PREINJERTO_PATRON=[
     ['grosor','Grosor',[['ok','OK'],['fino','Fino'],['grueso','Grueso']]],
@@ -43,6 +48,7 @@
     ['segado','Segado',[['segado','Segado'],['noSegado','No segado']]],
     ['plagas','Plagas',[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]],
     ['enfermedades','Enfermedades',[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]],
+    ['quemadurasHojas','Quemaduras hojas',[['no','No'],['si','Sí']]],
     ['raices','Raíces',[['ok','OK'],['pocaRaiz','Poca raíz'],['raizVieja','Raíz vieja']]]
   ];
   const CAT_FIRMEZA=['firmeza','Firmeza',[['ok','OK'],['duro','Duro'],['tierno','Tierno']]];
@@ -51,9 +57,12 @@
   [...CATS_TUNEL,...CATS_CARGA_BASE,...CATS_CARGA_NORMAL,CAT_FIRMEZA].forEach(cat=>cat[2].push(['noEvaluada','No evaluada']));
   const HEALTH_KEYS=['enfermedad1','enfermedad2','enfermedad3','enfermedad4'];
   const isDisease=k=>HEALTH_KEYS.includes(k);
-  const isMultiCategory=cat=>['sanidad','plagas','enfermedades'].includes(cat);
+   const validQcPercent=n=>Number.isInteger(n)&&n>=0&&n<=100&&(n===0||n===1||n===5||n%10===0);
+   const QC_PERCENT_STEPS=[0,1,5,...Array.from({length:10},(_,i)=>(i+1)*10)];
+   const floorQcPercent=value=>QC_PERCENT_STEPS.reduce((best,n)=>n<=value?n:best,0);
+  const isMultiCategory=cat=>['sanidad','plagas','enfermedades','fisiopatias','quemadurasHojas'].includes(cat);
   const isPercentOption=(cat,key)=>key!=='noEvaluada'&&
-    (cat==='sanidad'?isDisease(key):['plagas','enfermedades'].includes(cat)&&key!=='ok');
+    (cat==='sanidad'?isDisease(key):cat==='quemadurasHojas'?key==='si':['plagas','enfermedades','fisiopatias'].includes(cat)&&key!=='ok');
   const percentProperty=cat=>cat==='sanidad'?'porcentajesEnfermedades':'porcentajesIncidencias';
   const selectedOf=wrap=>Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked')).map(b=>b.value);
   const sumHealth=wrap=>Array.from(wrap.querySelectorAll('.qco-disease-select')).reduce((n,p)=>
@@ -66,39 +75,32 @@
       cat==='segado'?picked.includes('noSegado'):
       picked.some(k=>k!=='ok'&&k!=='noEvaluada');
   });
-  // Cada bloque evaluado pesa igual. Carga incorpora Firmeza desde el corte de producción;
-  // Sanidad participa una sola vez, aunque haya varias enfermedades.
-  function roundBlocksToTens(invalidBlocks,totalBlocks){
-    if(!totalBlocks)return 0;
-    const tenths=invalidBlocks*10;
-    const lower=Math.floor(tenths/totalBlocks);
-    const remainder=tenths%totalBlocks;
-    // Redondeo a decenas: los empates exactos (5) bajan; solo >5 sube.
-    return (lower+(remainder*2>totalBlocks?1:0))*10;
-  }
+  // Todos los bloques computables pesan igual. Segado y raíces en punto de
+  // injerto quedan fuera; Plagas, Enfermedades y Quemaduras son bloques independientes.
   function suggestedGlobal(){
     if(!active)return 0;
-    let invalidBlocks=0,activeCount=0;
-    for(const [cat] of CATS){
+    const computable=CATS.filter(([cat])=>cat!=='segado'&&cat!=='raicesInjerto');
+    let invalidPercent=0;
+    for(const [cat] of computable){
       const wrap=active.querySelector('[data-qco-cat="'+cat+'"]');
       const picked=selectedOf(wrap);
-      if(cat==='raicesInjerto'&&!picked.length)continue;
-      activeCount++;
-      // Plagas y enfermedades pesan como un bloque cada una, aunque se marquen varias opciones.
-      if(isMultiCategory(cat)&&picked.some(k=>isPercentOption(cat,k)))invalidBlocks++;
-      else if(cat==='raicesInjerto'&&picked.includes('si'))invalidBlocks++;
-      else if(cat==='flores'&&picked.includes('si'))invalidBlocks++;
-      else if(!['sanidad','plagas','enfermedades','raicesInjerto','flores'].includes(cat)&&
-        (cat==='segado'?picked.includes('noSegado'):picked.some(k=>k!=='ok'&&k!=='noEvaluada')))invalidBlocks++;
+      if(isMultiCategory(cat)){
+        // La suma de incidencias representa el porcentaje inválido de este bloque.
+        invalidPercent+=sumHealth(wrap);
+      }else if(cat==='flores'?picked.includes('si'):
+        picked.some(k=>k!=='ok'&&k!=='noEvaluada')){
+        invalidPercent+=100;
+      }
     }
-    return roundBlocksToTens(invalidBlocks,activeCount);
+    return computable.length?Math.floor(invalidPercent/computable.length):0;
   }
+
   // El usuario puede cambiar el total calculado; no se recalcula al restaurar
   // ni al guardar, solo al editar algún estado o porcentaje de enfermedad.
   function syncGlobal(recalculate=false){
     if(!active)return;
     const selector=active.querySelector('.qco-global-percent');
-    if(recalculate)selector.value=String(suggestedGlobal());
+    if(recalculate)selector.value=String(floorQcPercent(suggestedGlobal()));
     if(!hasProblems()){
       selector.value='0';selector.disabled=true;
     }else selector.disabled=loading||writing;
@@ -113,7 +115,7 @@
   }
   function changeDiseasePercent(picker){
     const previous=Number(picker.dataset.previous||10);
-    if(sumHealth(active)>100){
+    if(sumHealth(picker.closest('.qco-cat'))>100){
       picker.value=String(previous);
       const category=picker.closest('.qco-cat')?.querySelector('legend')?.textContent||'Incidencias';
       report(category+': la suma de porcentajes no puede superar el 100 %.','error');
@@ -385,11 +387,12 @@
     const wrap=box.closest('.qco-cat'),cat=wrap.dataset.qcoCat;
     if(box.checked){
       if(isMultiCategory(cat)){
-        if(box.value==='ok'){
+        const goodOption=cat==='quemadurasHojas'?'no':'ok';
+        if(box.value===goodOption){
           wrap.querySelectorAll('input[type="checkbox"]').forEach(other=>{if(other!==box)other.checked=false;});
           for(const selector of wrap.querySelectorAll('.qco-disease-select'))selector.value='0';
         }else if(isPercentOption(cat,box.value)){
-          const other=wrap.querySelector('input[value="ok"]');if(other)other.checked=false;
+          const other=wrap.querySelector('input[value="'+goodOption+'"]');if(other)other.checked=false;
           const picker=box.closest('.qco-health-row').querySelector('.qco-disease-select');
           picker.value='10';
           if(sumHealth(wrap)>100){
@@ -424,19 +427,23 @@
     const total=saved?strCount(saved.bandejasInspeccionadas):strCount(rec?.numBandejas);
     active.querySelector('.qco-total input').value=total===null?'':String(total);
     active.querySelector('.qco-total-value').textContent=total===null?'No disponible':total.toLocaleString('es-ES');
-    const savedV5=[5,6,7,8,9,10].includes(saved?.schemaVersion);
+    const savedV5=[5,6,7,8,9,10,11].includes(saved?.schemaVersion);
     const aggregate=active.querySelector('.qco-global-percent');
      for(const [cat] of CATS){
       const wrap=active.querySelector('[data-qco-cat="'+cat+'"]');
       const old=saved?.mediciones?.[cat];
       let chosen=saved?.categorias?.[cat]?.opciones;
       let issue='';
+      if(record?.tipo==='tunel'&&cat==='enfermedades'&&Array.isArray(chosen)&&chosen.includes('oedema')){
+        chosen=chosen.filter(k=>k!=='oedema');
+        if(!chosen.length)chosen=['ok'];
+      }
       if(!Array.isArray(chosen)){
-        if(cat==='raicesInjerto')chosen=[];
+        if(cat==='raicesInjerto'||cat==='fisiopatias')chosen=[];
         else{
           const legacy=old?Object.keys(old).filter(k=>Number(old[k])>0):[];
           chosen=legacy.length?legacy:
-            (record?.tipo==='preinjerto_patron'&&cat==='segado'?['segado']:['ok']);
+            (cat==='quemadurasHojas'?['no']:record?.tipo==='preinjerto_patron'&&cat==='segado'?['segado']:['ok']);
         }
       }
       chosen=normalizeOptions(cat,chosen);
@@ -452,7 +459,7 @@
         const defectKeys=chosen.filter(k=>isPercentOption(cat,k));
         if(chosen.includes('enferma')&&cat==='sanidad'){
           issue='Sanidad histórica «Enferma» sin diagnóstico. Selecciona la enfermedad real.';chosen=[];
-        }else if(chosen.includes('ok')&&defectKeys.length){
+        }else if((chosen.includes('ok')||cat==='quemadurasHojas'&&chosen.includes('no'))&&defectKeys.length){
           issue=(CATS.find(([key])=>key===cat)?.[1]||cat)+': OK e incidencias no son compatibles.';chosen=[];
         }
       }else if(chosen.length>1){
@@ -471,19 +478,27 @@
         for(const key of categoryOptions.map(([key])=>key).filter(k=>isPercentOption(cat,k))){
           const picker=wrap.querySelector('.qco-health-row[data-option="'+key+'"] .qco-disease-select');
           const n=Number(details[key]);
-          picker.value=incidents.includes(key)&&Number.isInteger(n)&&n>=10?String(n):'0';
+          picker.value=incidents.includes(key)&&validQcPercent(n)&&n>0?String(n):'0';
           picker.dataset.previous=picker.value==='0'?'10':picker.value;
         }
         if(incidents.length&&(!savedV5||!saved?.categorias?.[cat]?.[property]))
           wrap.dataset.legacyUnresolved='1';
       }
      }
+    const oldOedema=saved?.categorias?.enfermedades;
+    if(record?.tipo==='tunel'&&oldOedema?.opciones?.includes('oedema')){
+      const wrap=active.querySelector('[data-qco-cat="fisiopatias"]');
+      const pct=oldOedema.porcentajesIncidencias?.oedema;
+      if(wrap)wrap.append(node('small','Oedema histórico en Enfermedades'+(Number.isInteger(pct)?' ('+pct+' %)':'')+'. Sin marcar en el nuevo bloque.'));
+    }
     const global=saved?.porcentajeInvalidasGlobal;
-    aggregate.value=savedV5&&Number.isInteger(global)?String(global):'0';
+    aggregate.value=String(floorQcPercent(savedV5&&Number.isInteger(global)?global:0));
     savedMeasurement=saved;lastTotal=total;loading=false;
     restorePercentControls();
-    // Históricos no poseen un global unificado: proponer el nuevo cálculo sin avisos.
-    if(!savedV5)syncGlobal(true);
+    // Conservar el global histórico hasta que se edite la evaluación.
+    if(record?.tipo==='tunel'&&savedV5&&Number.isInteger(global)){
+      aggregate.value=String(floorQcPercent(global));aggregate.disabled=!hasProblems();
+    }else syncGlobal(true);
     initialSnapshot=JSON.stringify(snapshot());
     original=saved?initialSnapshot:'';
     updateIndicatorVisibility();report('','');
@@ -533,7 +548,7 @@
       cat==='raicesInjerto'?k==='si':cat==='flores'?k==='si':
       isMultiCategory(cat)?isPercentOption(cat,k):
       cat==='segado'?k==='noSegado':k!=='ok'&&k!=='noEvaluada'));
-    if(!Number.isInteger(global)||global<0||global>100||global%10!==0||
+    if(!validQcPercent(global)||
        !hasIssue&&global!==0)
       errors.push('Porcentaje global incorrecto.');
      for(const [cat,name,opts] of CATS){
@@ -541,14 +556,14 @@
       const wrap=active.querySelector('[data-qco-cat="'+cat+'"]');
       const allowed=new Set(opts.map(([key])=>key));
       if(wrap.dataset.legacyUnresolved==='1')errors.push(name+': revisa las opciones anteriores.');
-      if((!a.length&&cat!=='raicesInjerto')||new Set(a).size!==a.length||a.some(k=>!allowed.has(k)))
+      if((!a.length&&cat!=='raicesInjerto'&&cat!=='fisiopatias')||new Set(a).size!==a.length||a.some(k=>!allowed.has(k)))
         errors.push(name+': selecciona una opción válida.');
       if(isMultiCategory(cat)){
         const incidences=a.filter(k=>isPercentOption(cat,k));
         const details=v.categorias[cat][percentProperty(cat)];
-        if(a.includes('ok')&&a.length!==1)errors.push(name+': OK no puede combinarse con incidencias.');
+        if((a.includes('ok')&&a.length!==1)||(cat==='quemadurasHojas'&&a.includes('no')&&a.length!==1))errors.push(name+': No/OK no puede combinarse con incidencias.');
         if(Object.keys(details).length!==incidences.length||
-           incidences.some(k=>!Number.isInteger(details[k])||details[k]<10||details[k]>100||details[k]%10!==0))
+           incidences.some(k=>!validQcPercent(details[k])||details[k]===0))
           errors.push(name+': comprueba el porcentaje de cada incidencia.');
         if(incidences.reduce((n,k)=>n+details[k],0)>100)errors.push(name+': la suma de incidencias supera el 100 %.');
       }else if(a.length!==1&&!(cat==='raicesInjerto'&&a.length===0))
@@ -572,7 +587,7 @@
       if(!saved)return {state:'absent'};
       if(!Number.isInteger(saved.version)||saved.version<=previousVersion)
         return {state:'different'};
-      const expectedSchema=['preinjerto_patron','preinjerto_variedad'].includes(ref.tipo)?9:10;
+      const expectedSchema=ref.tipo==='tunel'?11:['preinjerto_patron','preinjerto_variedad'].includes(ref.tipo)?9:10;
       const same=saved.schemaVersion===expectedSchema&&
         saved.porcentajeInvalidasGlobal===expected.porcentajeInvalidasGlobal&&
         Object.keys(expected.categorias).every(cat=>JSON.stringify(saved.categorias?.[cat])===JSON.stringify(expected.categorias[cat]));
@@ -587,10 +602,10 @@
       aviso.id='qco-guardado-ok';
       aviso.setAttribute('role','status');
       aviso.setAttribute('aria-live','polite');
-      aviso.style.cssText='position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:100002;max-width:calc(100vw - 24px);min-width:min(300px,calc(100vw - 24px));background:#1558a0;color:#fff;border:1px solid #9ec1e5;border-radius:9px;padding:13px 16px;box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:14px;font-weight:800;text-align:center;pointer-events:none';
+      aviso.style.cssText='position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:100002;max-width:calc(100vw - 24px);min-width:min(300px,calc(100vw - 24px));background:#3e7751;color:#fff;border:1px solid #bad5ba;border-radius:9px;padding:13px 16px;box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:14px;font-weight:800;text-align:center;pointer-events:none';
       document.body.appendChild(aviso);
     }
-    aviso.textContent='✓ Porcentajes QC guardados';
+    aviso.textContent='✓ QC realizado · guardado confirmado';
     clearTimeout(aviso._qcoTimeout);
     aviso._qcoTimeout=setTimeout(()=>aviso.remove(),4500);
   }
@@ -621,7 +636,7 @@
         method:'POST',headers:{Authorization:'Bearer '+jwt,'Content-Type':'application/json'},
         body:JSON.stringify({
           id:record.id,tipo:record.tipo,dia:record.dia,partida:record.partida,
-          schemaVersion:['preinjerto_patron','preinjerto_variedad'].includes(record.tipo)?9:10,version,
+          schemaVersion:record.tipo==='tunel'?11:['preinjerto_patron','preinjerto_variedad'].includes(record.tipo)?9:10,version,
           categorias:checked.categorias,porcentajeInvalidasGlobal:checked.porcentajeInvalidasGlobal
         }),cache:'no-store'
       });
@@ -638,7 +653,7 @@
       const data=await r.json();
       if(!data.ok||!Number.isInteger(data.version))throw Error('INVALID_RESPONSE');
       version=data.version;original=JSON.stringify(snapshot());initialSnapshot=original;
-      savedMeasurement={schemaVersion:['preinjerto_patron','preinjerto_variedad'].includes(record.tipo)?9:10,version,
+      savedMeasurement={schemaVersion:record.tipo==='tunel'?11:['preinjerto_patron','preinjerto_variedad'].includes(record.tipo)?9:10,version,
         categorias:checked.categorias,porcentajeInvalidasGlobal:checked.porcentajeInvalidasGlobal};
       confirmed=true;
     }catch(err){
@@ -674,6 +689,16 @@
         if(confirmed){
           // Permanecer en la inspección con los datos y versión confirmados.
           savedForList=refAtSave;
+          // El lector y el buscador abren esta misma ficha. La lista puede no
+          // estar montada debajo del formulario (p. ej. si se abrió desde el
+          // resumen), así que reflejar aquí el estado confirmado también.
+          const recordSummary=active.querySelector('.qco-record-summary');
+          if(recordSummary&&!recordSummary.querySelector('.qc-card-medido')){
+            const badge=node('span','✓ QC realizado','qc-card-medido');
+            badge.setAttribute('role','status');
+            badge.setAttribute('aria-label','Control de calidad guardado');
+            recordSummary.append(badge);
+          }
           restorePercentControls();
           embedAmounts();
           renderIndicators(false);
@@ -778,9 +803,10 @@
       carga_injerto:'Carga Injerto'
     };
     const summary=node('section',null,'qco-record-summary');
-    summary.style.cssText='margin:0 0 12px;padding:10px 11px;border:1px solid #d7e4f1;border-radius:10px;background:#f7faff;color:#294968';
+    summary.id='qco-record-summary-'+rec.id;
+    summary.style.cssText='margin:0 0 12px;padding:10px 11px;border:1px solid #dfebde;border-radius:10px;background:#f7faff;color:#306444';
     const top=node('div',null);
-    top.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px;color:#526b85';
+    top.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px;color:#4d895e';
     top.append(node('strong',labels[rec.tipo]||'Control de Calidad'));
     let date='';
     try{date=typeof riegoDiaLabelCorto==='function'?riegoDiaLabelCorto(rec.dia):'';}catch(_){}
@@ -804,7 +830,8 @@
     const exit=node('button','×','qco-close');exit.type='button';exit.title='Cerrar';exit.addEventListener('click',()=>close());
     head.append(heading,exit);dialog.append(head);
     const body=node('div',null,'qco-body'),form=node('form');form.noValidate=true;form.addEventListener('submit',save);
-    body.append(buildRecordHeader(rec));
+    // La tarjeta visible ya identifica el QC; reservar la cabecera completa para apertura flotante.
+    if(!controlButton())body.append(buildRecordHeader(rec));
     const total=node('div',null,'qco-total');
     total.hidden=true; // Campo técnico de compatibilidad v5; no es una medición de QC.
     total.append(node('span','Bandejas de la partida: '),node('strong','—','qco-total-value'));
@@ -824,7 +851,7 @@
           row.append(labelEl);
           const picker=node('select',null,'qco-disease-select');
           picker.setAttribute('aria-label',label+' · porcentaje');
-          for(let n=0;n<=100;n+=10){const o=node('option',n+' %');o.value=String(n);picker.append(o);}
+          for(const n of [0,1,5,...Array.from({length:10},(_,i)=>(i+1)*10)]){const o=node('option',n+' %');o.value=String(n);picker.append(o);}
           picker.value='0';picker.disabled=true;picker.dataset.previous='10';
           picker.addEventListener('change',()=>changeDiseasePercent(picker));
           row.append(picker);
@@ -839,7 +866,7 @@
     const summary=node('div',null,'qco-global-row');
     const percent=node('select',null,'qco-global-percent');percent.disabled=true;
     percent.setAttribute('aria-label','Porcentaje global de inválidas de la evaluación completa');
-    for(let n=0;n<=100;n+=10){const op=node('option',n+' %');op.value=String(n);percent.append(op);}
+    for(const n of [0,1,5,...Array.from({length:10},(_,i)=>(i+1)*10)]){const op=node('option',n+' %');op.value=String(n);percent.append(op);}
     percent.addEventListener('change',()=>{report('','');updateIndicatorVisibility();});
     summary.append(node('span','Inválidas · Total evaluación'),percent);
     globalRow.append(summary);
@@ -995,6 +1022,19 @@
       if(!data.ok||data.sourcePartida!==rec.partida)throw Error('CONFLICT');
       if(sequence!==thisSequence||active!==modal)return;
       populate(data.record,rec);
+      // Una medición ya guardada también debe rehidratar el indicador de la
+      // lista al volver a abrir la ficha; no depende de que se guarde otra vez.
+      if(Number.isInteger(data.record?.version)&&data.record.version>0){
+        savedForList={...rec};
+        try{
+          if(typeof legacyApi?.onMeasurementSaved==='function')
+            legacyApi.onMeasurementSaved({...rec});
+          else if(typeof window.marcarControlQCMedido==='function')
+            window.marcarControlQCMedido({...rec});
+        }catch(error){
+          console.error('No se pudo restaurar el indicador QC desde la medición guardada',error);
+        }
+      }
       // Guardar se activa exclusivamente cuando se modifican las cantidades.
       // Mostrar el comienzo de la medición en móvil sin abrir el teclado.
       if(window.matchMedia?.('(max-width: 560px)').matches)

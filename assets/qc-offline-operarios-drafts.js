@@ -23,7 +23,7 @@
  }
  const el=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=String(value);return node};
  const key=r=>JSON.stringify([owner,role,r.tipo,r.id]);
- const allowed=tipo=>(role==='ADMIN'||role==='TECNICO'||role==='CARGADOR'&&tipo==='carga')&&
+ const allowed=tipo=>(role==='ADMIN'||['TECNICO','TECNICO_TAREAS','TECNICO_TAREAS'].includes(role)||role==='CARGADOR'&&tipo==='carga')&&
   (tipo==='tunel'||tipo==='carga');
  const refValid=r=>r&&/^[A-Za-z0-9_-]{1,180}$/.test(r.id)&&
   /^[A-Za-z0-9._-]{1,100}$/.test(r.partida)&&Number.isInteger(r.dia)&&r.dia>=15&&r.dia<=4000&&
@@ -197,16 +197,16 @@
     active=null;return;
   }
   editor=el('section');
-  editor.style.cssText='position:fixed;inset:0;overflow:auto;z-index:100100;background:#f0f4f8;color:#17324e;padding:18px 14px 45px';
+  editor.style.cssText='position:fixed;inset:0;overflow:auto;z-index:100100;background:#ecf3ea;color:#234e34;padding:18px 14px 45px';
   editor.setAttribute('role','dialog');editor.setAttribute('aria-label','Borrador local de cantidades');
   const frame=el('div');frame.style.cssText='max-width:650px;margin:auto';
   const title=el('h2','Borrador local · '+(ref.tipo==='tunel'?'Túnel':'Carga')+' · '+ref.partida);
-  title.style.cssText='font-size:20px;color:#1558a0';
+  title.style.cssText='font-size:20px;color:#3e7751';
   const hint=el('p','No se enviará al servidor. Solo disponible en este dispositivo.');
   const form=el('form');form.noValidate=true;
   const total=el('div','');
   total.hidden=true; // El valor se conserva para compatibilidad con el esquema v5.
-  total.style.cssText='display:flex;gap:8px;align-items:center;color:#1558a0;font-weight:800;margin:12px 0';
+  total.style.cssText='display:flex;gap:8px;align-items:center;color:#3e7751;font-weight:800;margin:12px 0';
   const sourceTotal=quantity(Number(ref.bandejas))&&/^\d+$/.test(String(ref.bandejas||'').trim())?Number(ref.bandejas):null;
   const initialTotal=draft?.bandejasInspeccionadas||sourceTotal;
   const visibleTotal=el('strong',initialTotal?initialTotal.toLocaleString('es-ES'):'No disponible');
@@ -222,8 +222,8 @@
   };
    for(const [cat,name,opts] of CATS){
    const field=el('fieldset');field.dataset.qcCat=cat;
-   field.style.cssText='border:1px solid #cad9e7;border-radius:9px;padding:11px;margin:10px 0;background:#fff';
-   const legend=el('legend',name);legend.style.cssText='font-size:14px;font-weight:800;color:#1558a0';
+   field.style.cssText='border:1px solid #d4e4d3;border-radius:9px;padding:11px;margin:10px 0;background:#fff';
+   const legend=el('legend',name);legend.style.cssText='font-size:14px;font-weight:800;color:#3e7751';
    field.append(legend);
    const choices=el('div');choices.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:6px';
    let selected=findSelected(cat);
@@ -244,17 +244,17 @@
    for(const [opt,desc] of [...opts.filter(x=>x[0]==='ok'),...opts.filter(x=>x[0]!=='ok'&&x[0]!=='noEvaluada')]){
     const disease=cat==='sanidad'&&HEALTH.includes(opt);
     const row=el(disease?'div':'label');
-    row.style.cssText='box-sizing:border-box;display:flex;width:100%;align-items:center;gap:9px;min-height:43px;border:1px solid #cadcec;border-radius:8px;padding:7px 11px;background:#f6f9fd;color:#294968;font-size:13px;font-weight:750';
+    row.style.cssText='box-sizing:border-box;display:flex;width:100%;align-items:center;gap:9px;min-height:43px;border:1px solid #d6e6d5;border-radius:8px;padding:7px 11px;background:#f6f9fd;color:#306444;font-size:13px;font-weight:750';
     row.dataset.qcRow=opt;
     const labelEl=disease?el('label'):row;
     labelEl.style.cssText='display:flex;flex:1;min-width:0;align-items:center;gap:9px;cursor:pointer';
     const box=el('input');box.type='checkbox';box.value=opt;box.checked=selected.includes(opt);
-    box.style.cssText='width:19px;height:19px;accent-color:#1558a0;flex:none';
+    box.style.cssText='width:19px;height:19px;accent-color:#3e7751;flex:none';
     labelEl.append(box,el('span',desc));
     if(disease){
      row.append(labelEl);
      const picker=el('select');picker.dataset.qcDisease=opt;
-     picker.style.cssText='box-sizing:border-box;width:106px;min-height:43px;margin-left:auto;padding:6px 7px;border:1px solid #adc8e5;border-radius:7px;background:#fff;color:#1558a0;font-size:15px;font-weight:800;flex:none';
+     picker.style.cssText='box-sizing:border-box;width:106px;min-height:43px;margin-left:auto;padding:6px 7px;border:1px solid #c3dbc3;border-radius:7px;background:#fff;color:#3e7751;font-size:15px;font-weight:800;flex:none';
      picker.setAttribute('aria-label',desc+' · porcentaje');
      for(let n=0;n<=100;n+=10){const option=el('option',n+' %');option.value=String(n);picker.append(option);}
      const prior=draft?.categorias?.sanidad?.porcentajesEnfermedades?.[opt];
@@ -276,9 +276,9 @@
     const paint=()=>{
     for(const row of choices.children){
      const checked=!!row.querySelector('input[type=checkbox]')?.checked;
-     row.style.background=checked?'#e2f0ff':'#f6f9fd';
-     row.style.borderColor=checked?'#2874b8':'#cadcec';
-     row.style.color=checked?'#104f88':'#294968';
+     row.style.background=checked?'#eaf1e8':'#f6f9fd';
+     row.style.borderColor=checked?'#518d61':'#d6e6d5';
+     row.style.color=checked?'#326747':'#306444';
     }
    };
    for(const box of choices.querySelectorAll('input[type=checkbox]')){
@@ -307,14 +307,14 @@
    paint();form.append(field);
   }
   const percentSection=el('section');
-  percentSection.style.cssText='border:1px solid #a7c8eb;border-radius:10px;padding:15px 13px;margin:16px 0 10px;background:#edf5ff';
+  percentSection.style.cssText='border:1px solid #c3dbc3;border-radius:10px;padding:15px 13px;margin:16px 0 10px;background:#eef4ec';
   const titlePercent=el('strong','Porcentaje global de inválidas');
-  titlePercent.style.cssText='font-size:15px;font-weight:800;color:#1558a0';
+  titlePercent.style.cssText='font-size:15px;font-weight:800;color:#3e7751';
   const line=el('label');
-  line.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:10px;font-size:13px;color:#245886;font-weight:700';
+  line.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:10px;font-size:13px;color:#39714d;font-weight:700';
   line.append(el('span','Total evaluación'));
   const global=el('select');global.name='globalPct';
-  global.style.cssText='width:120px;min-height:46px;margin-left:auto;padding:8px 10px;border:1px solid #8db6de;border-radius:8px;background:#fff;color:#1558a0;font-size:17px;font-weight:800';
+  global.style.cssText='width:120px;min-height:46px;margin-left:auto;padding:8px 10px;border:1px solid #accbac;border-radius:8px;background:#fff;color:#3e7751;font-size:17px;font-weight:800';
   for(let n=0;n<=100;n+=10){const option=el('option',n+' %');option.value=String(n);global.append(option);}
   global.value=current?String(draft.porcentajeInvalidasGlobal):'0';
   const feedback=el('p');feedback.setAttribute('role','alert');feedback.style.cssText='color:#a32c27;font-size:12px';
@@ -354,7 +354,7 @@
   const actions=el('div');actions.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin-top:16px';
   const cancel=el('button','Volver');cancel.type='button';
   const save=el('button','Guardar en dispositivo');save.type='submit';
-  for(const b of [cancel,save])b.style.cssText='background:#1558a0;color:#fff;font-weight:700;border:0;border-radius:8px;padding:12px';
+  for(const b of [cancel,save])b.style.cssText='background:#3e7751;color:#fff;font-weight:700;border:0;border-radius:8px;padding:12px';
   cancel.style.background='#697e93';
   cancel.addEventListener('click',close);
   form.addEventListener('submit',async event=>{
@@ -391,7 +391,7 @@
   startValue=JSON.stringify(input(form));
  }
  async function init(user,userRole){
-  if(typeof user!=='string'||!user||!['ADMIN','TECNICO','CARGADOR'].includes(userRole))
+  if(typeof user!=='string'||!user||!['ADMIN','TECNICO','TECNICO_TAREAS','CARGADOR'].includes(userRole))
    throw Error('LOGIN_REQUIRED');
   owner=user;role=userRole;
   const all=await operation('readonly',s=>s.getAll());
@@ -417,7 +417,7 @@
    throw Error('La sesión ha cambiado. Conéctate y vuelve a iniciar sesión.');
   let token;
   try{
-   const refresh=await fetch('https://securetoken.googleapis.com/v1/token?key=AIzaSyDdDdMg6M1jVIssvGYKsdRA-mRug31Yt_g',{
+   const refresh=await fetch(("https://securetoken.googleapis.com/v1/token?key="+window.VIGUERAPP_FIREBASE.webApiKey+""),{
     method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
     body:new URLSearchParams({grant_type:'refresh_token',refresh_token:auth.refreshToken}).toString(),
     cache:'no-store',signal:AbortSignal.timeout(12000)
@@ -700,9 +700,9 @@
   const draft=drafts.get(key(ref));
   const button=el('button',draft?.status==='ENVIO_INCIERTO'?'Revisar envío':'Enviar QC');
   button.type='button';
-  button.style.cssText='background:#1558a0;border:0;border-radius:7px;color:#fff;padding:8px 10px;font-weight:700';
+  button.style.cssText='background:#3e7751;border:0;border-radius:7px;color:#fff;padding:8px 10px;font-weight:700';
   const status=el('span');status.setAttribute('role','status');
-  status.style.cssText='font-size:12px;color:#33516b';
+  status.style.cssText='font-size:12px;color:#346b49';
   button.addEventListener('click',()=>{void syncDraft(ref,label,button,status)});
   const box=el('div');box.dataset.qcSync='1';
   box.style.cssText='display:flex;flex-direction:column;gap:4px;align-items:flex-start';
@@ -711,9 +711,9 @@
  }
  function makeCheckButton(ref){
   const btn=el('button','Comprobar servidor');
-  btn.type='button';btn.style.cssText='background:#e5eef8;border:1px solid #9fb6d2;border-radius:7px;color:#1558a0;padding:8px 10px;font-weight:700';
+  btn.type='button';btn.style.cssText='background:#e8f0e6;border:1px solid #afceb0;border-radius:7px;color:#3e7751;padding:8px 10px;font-weight:700';
   const status=el('span');status.setAttribute('role','status');
-  status.style.cssText='font-size:12px;color:#33516b';
+  status.style.cssText='font-size:12px;color:#346b49';
   btn.addEventListener('click',async()=>{
    if(btn.disabled)return;
    btn.disabled=true;status.textContent='Consultando estado en servidor…';
@@ -742,11 +742,11 @@
    .sort((a,b)=>b.at-a.at);
   if(!pending.length){parent.hidden=true;return 0;}
   const title=el('h2','Borradores de cantidades guardados');
-  title.style.cssText='font-size:17px;margin:12px 0;color:#17324e';
+  title.style.cssText='font-size:17px;margin:12px 0;color:#234e34';
   const note=el('p','La copia de estas inspecciones no está disponible. '+
    'Tus cantidades siguen guardadas aquí. Para enviarlas hay que tener Internet; '+
    'se comprobarán la partida y las cantidades del servidor antes de guardar.');
-  note.style.cssText='font-size:13px;color:#33516b;margin:4px 0 12px';
+  note.style.cssText='font-size:13px;color:#346b49;margin:4px 0 12px';
   parent.append(title,note);
   for(const d of pending){
    const card=el('div');card.className='item';
@@ -772,7 +772,7 @@
    'Borrador guardado en dispositivo · pendiente de sincronizar'):'');
   label.style.cssText='font-size:12px;font-weight:700;color:#8c5400';
   const button=el('button',saved?'Editar borrador':'Anotar cantidades');
-  button.type='button';button.style.cssText='background:#1558a0;border:0;border-radius:7px;color:white;padding:8px 10px;font-weight:700';
+  button.type='button';button.style.cssText='background:#3e7751;border:0;border-radius:7px;color:white;padding:8px 10px;font-weight:700';
   button.addEventListener('click',()=>{void open(ref,button,label)});
   footer.append(label,button);
   if(saved)footer.append(makeCheckButton(ref));

@@ -5,25 +5,25 @@
   const TYPES={
     preinjerto_variedad:{
       key:'preinjerto_variedad',label:'QC Preinjerto Variedad',icon:'ti-seeding',
-      color:'linear-gradient(135deg,#2e7d32,#66bb6a)',
+      color:'linear-gradient(135deg,#39724e,#78a87f)',
       categories:[
-        {key:'color',label:'Color',icon:'ti-palette',gradient:'linear-gradient(135deg,#7b5cf0,#5c8df0)',tint:'#efeafd',options:[['ok','OK'],['verde','Verde'],['amarillo','Amarillo'],['verdeClaro','Verde claro']]},
-        {key:'tamano',label:'Tamaño',icon:'ti-ruler-2',gradient:'linear-gradient(135deg,#5c8df0,#3fc6b0)',tint:'#e8f2fd',options:[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]},
-        {key:'grosor',label:'Grosor',icon:'ti-arrows-horizontal',gradient:'linear-gradient(135deg,#00838f,#4dd0e1)',tint:'#e0f7fa',options:[['ok','OK'],['fino','Fino'],['grueso','Grueso']]},
+        {key:'color',label:'Color',icon:'ti-palette',gradient:'linear-gradient(135deg,#326847,#619b6b)',tint:'#efeafd',options:[['ok','OK'],['verde','Verde'],['amarillo','Amarillo'],['verdeClaro','Verde claro']]},
+        {key:'tamano',label:'Tamaño',icon:'ti-ruler-2',gradient:'linear-gradient(135deg,#47845a,#83af89)',tint:'#ebf2e9',options:[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]},
+        {key:'grosor',label:'Grosor',icon:'ti-arrows-horizontal',gradient:'linear-gradient(135deg,#2f6343,#80ad87)',tint:'#e7f0e5',options:[['ok','OK'],['fino','Fino'],['grueso','Grueso']]},
         {key:'firmeza',label:'Firmeza',icon:'ti-hand-finger',gradient:'linear-gradient(135deg,#6a1b9a,#ab47bc)',tint:'#f3e5f5',options:[['ok','OK'],['duro','Duro'],['tierno','Tierno']]},
-        {key:'plagas',label:'Plagas',icon:'ti-bug',gradient:'linear-gradient(135deg,#f5a35c,#f0715c)',tint:'#fdece5',options:[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]},
-        {key:'enfermedades',label:'Enfermedades',icon:'ti-virus',gradient:'linear-gradient(135deg,#ad1457,#ec407a)',tint:'#fce4ec',options:[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]}
+        {key:'plagas',label:'Plagas',icon:'ti-bug',gradient:'linear-gradient(135deg,#3b7050,#619b6b)',tint:'#fdece5',options:[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]},
+        {key:'enfermedades',label:'Enfermedades',icon:'ti-virus',gradient:'linear-gradient(135deg,#326847,#619b6b)',tint:'#fce4ec',options:[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]}
       ]
     },
     preinjerto_patron:{
       key:'preinjerto_patron',label:'QC Preinjerto Patrón',icon:'ti-plant-2',
-      color:'linear-gradient(135deg,#558b2f,#aed581)',
+      color:'linear-gradient(135deg,#407a53,#9dc1a0)',
       categories:[
-        {key:'grosor',label:'Grosor',icon:'ti-arrows-horizontal',gradient:'linear-gradient(135deg,#00838f,#4dd0e1)',tint:'#e0f7fa',options:[['ok','OK'],['fino','Fino'],['grueso','Grueso']]},
+        {key:'grosor',label:'Grosor',icon:'ti-arrows-horizontal',gradient:'linear-gradient(135deg,#2f6343,#80ad87)',tint:'#e7f0e5',options:[['ok','OK'],['fino','Fino'],['grueso','Grueso']]},
         {key:'firmeza',label:'Firmeza',icon:'ti-hand-finger',gradient:'linear-gradient(135deg,#6a1b9a,#ab47bc)',tint:'#f3e5f5',options:[['ok','OK'],['duro','Duro'],['tierno','Tierno']]},
         {key:'segado',label:'Segado',icon:'ti-scissors',gradient:'linear-gradient(135deg,#d84315,#ff8a65)',tint:'#fbe9e7',options:[['segado','Segado'],['noSegado','No segado']]},
-        {key:'plagas',label:'Plagas',icon:'ti-bug',gradient:'linear-gradient(135deg,#f5a35c,#f0715c)',tint:'#fdece5',options:[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]},
-        {key:'enfermedades',label:'Enfermedades',icon:'ti-virus',gradient:'linear-gradient(135deg,#ad1457,#ec407a)',tint:'#fce4ec',options:[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]},
+        {key:'plagas',label:'Plagas',icon:'ti-bug',gradient:'linear-gradient(135deg,#3b7050,#619b6b)',tint:'#fdece5',options:[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]},
+        {key:'enfermedades',label:'Enfermedades',icon:'ti-virus',gradient:'linear-gradient(135deg,#326847,#619b6b)',tint:'#fce4ec',options:[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]},
         {key:'raices',label:'Raíces',icon:'ti-plant-2',gradient:'linear-gradient(135deg,#c47f00,#e0a530)',tint:'#fbf1e0',options:[['ok','OK'],['pocaRaiz','Poca raíz'],['raizVieja','Raíz vieja']]}
       ]
     }
@@ -33,7 +33,9 @@
   const oldSelect=window.seleccionarSeccionControl;
   const oldPeriod=window.cambiarControlQuincena;
   const oldCard=window.renderControlCardHTML;
+  const oldCompactCard=window.renderControlCardCompactHTML;
   const oldRenderSection=window.renderControlSeccionHTML;
+  const oldRenderControlContent=window.renderControlContent;
   const oldToolbar=window.renderControlFiltroYAltaHTML;
   const oldFilterLines=window.controlLineasFiltradasInv;
   const oldQuantifiable=window.puedeCuantificarControl;
@@ -102,14 +104,14 @@
   // demanda para no ralentizar la apertura normal de Control de Calidad.
   window.renderControlResumenHTML=function(){
     const html=oldSummary?oldSummary():'<div></div>';
-    if(!['ADMIN','TECNICO'].includes(currentUserRole))return html;
+    if(!['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole))return html;
     setTimeout(refreshPendingBadge,100);
     const action='<button type="button" data-pending-preinjerto-button onclick="abrirPendientesPreinjerto()" aria-haspopup="dialog" '+
-      'style="position:relative;display:flex;grid-column:1 / -1;width:100%;align-items:center;justify-content:space-between;gap:12px;margin-top:0;padding:12px 14px;border:1px solid #b8d1ee;border-radius:12px;background:#f2f7fd;color:#1558a0;text-align:left;cursor:pointer">'+
+      'style="position:relative;display:flex;grid-column:1 / -1;width:100%;align-items:center;justify-content:space-between;gap:12px;margin-top:0;padding:12px 14px;border:1px solid #cee1cd;border-radius:12px;background:#f2f7fd;color:#3e7751;text-align:left;cursor:pointer">'+
       '<span style="display:flex;align-items:center;gap:10px;min-width:0">'+
       '<i class="ti ti-clock-hour-4" aria-hidden="true" style="font-size:20px;flex-shrink:0"></i>'+
       '<span><strong style="display:block;font-size:13px">Pendientes de Preinjerto</strong>'+
-      '<span style="display:block;margin-top:2px;font-size:11px;color:#526b85">Patrón y Variedad · últimos 30 días</span></span></span>'+
+      '<span style="display:block;margin-top:2px;font-size:11px;color:#4d895e">Patrón y Variedad · últimos 30 días</span></span></span>'+
       '<span style="display:flex;align-items:center;gap:9px;flex-shrink:0">'+
       '<span class="qc-preinjerto-pending-dot" role="img" aria-label="Hay pendientes de Preinjerto" title="Hay pendientes de Preinjerto" '+
       'style="position:absolute;top:6px;right:6px;z-index:1;display:'+(pendingBadgeKnown&&pendingTotal()>0?'inline-block':'none')+';width:10px;height:10px;border-radius:50%;background:#dc2626;box-shadow:0 0 0 2px #f2f7fd"></span>'+
@@ -167,12 +169,12 @@
       const place=[location.inv,location.calles!=='—'?'Calle '+location.calles:'Calle pendiente']
         .filter(value=>value&&value!=='—').join(' · ');
       return '<button type="button" data-record-id="'+escPending(record.id)+'" '+
-        'style="display:block;width:100%;margin:0 0 8px;padding:11px 12px;border:1px solid #d5e1ef;border-radius:10px;background:#fff;color:#24405e;text-align:left;cursor:pointer">'+
+        'style="display:block;width:100%;margin:0 0 8px;padding:11px 12px;border:1px solid #ddeadc;border-radius:10px;background:#fff;color:#2b5c3f;text-align:left;cursor:pointer">'+
         '<span style="display:flex;align-items:center;justify-content:space-between;gap:8px">'+
-        '<strong style="font-size:14px;color:#1558a0">'+escPending(record.partida||'Sin partida')+'</strong>'+
+        '<strong style="font-size:14px;color:#3e7751">'+escPending(record.partida||'Sin partida')+'</strong>'+
         '<span style="font-size:11px;color:#60758b;white-space:nowrap">Siembra '+date+'</span></span>'+
-        (customer?'<span style="display:block;margin-top:3px;font-size:12px;color:#526b85">'+escPending(customer)+'</span>':'')+
-        '<span style="display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12px;color:'+(hasLocation?'#355a42':'#8a5a16')+'">'+
+        (customer?'<span style="display:block;margin-top:3px;font-size:12px;color:#4d895e">'+escPending(customer)+'</span>':'')+
+        '<span style="display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12px;color:'+(hasLocation?'#2f6343':'#8a5a16')+'">'+
         '<i class="ti '+(hasLocation?'ti-map-pin':'ti-map-pin-off')+'" aria-hidden="true"></i>'+escPending(place)+'</span>'+
         '</button>';
     }).join('');
@@ -199,8 +201,8 @@
     pendingOverlay.querySelectorAll('[data-pending-tab]').forEach(button=>{
       const active=button.dataset.pendingTab===type;
       button.setAttribute('aria-selected',active?'true':'false');
-      button.style.background=active?'#1558a0':'#f1f5fa';
-      button.style.color=active?'#fff':'#34577f';
+      button.style.background=active?'#3e7751':'#eef4eb';
+      button.style.color=active?'#fff':'#3d7651';
       const count=button.querySelector('[data-role="tab-count"]');
       if(count)count.textContent=String(pendingRows[type]?.length||0);
     });
@@ -284,16 +286,16 @@
     pendingOverlay=document.createElement('div');
     pendingOverlay.id='qc-preinjerto-pendientes-overlay';
     pendingOverlay.setAttribute('role','presentation');
-    pendingOverlay.style.cssText='position:fixed;inset:0;z-index:100500;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(13,31,51,.56);box-sizing:border-box';
+    pendingOverlay.style.cssText='position:fixed;inset:0;z-index:100500;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(27,63,42,.56);box-sizing:border-box';
     pendingOverlay.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="qc-preinjerto-pendientes-title" '+
       'style="display:flex;flex-direction:column;width:min(100%,560px);max-height:92vh;overflow:hidden;background:#fff;border-radius:16px;box-shadow:0 18px 55px rgba(0,0,0,.25);font-family:inherit">'+
-      '<header style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border-bottom:1px solid #d9e4f1">'+
-      '<div><h2 id="qc-preinjerto-pendientes-title" style="margin:0;color:#1558a0;font-size:18px">Pendientes de Preinjerto</h2>'+
+      '<header style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border-bottom:1px solid #e0ecdf">'+
+      '<div><h2 id="qc-preinjerto-pendientes-title" style="margin:0;color:#3e7751;font-size:18px">Pendientes de Preinjerto</h2>'+
       '<div style="margin-top:3px;color:#60758b;font-size:12px">Inspecciones anteriores sin completar · 30 días</div></div>'+
-      '<button type="button" data-action="close" aria-label="Cerrar pendientes" style="width:38px;height:38px;border:0;border-radius:9px;background:#edf3fa;color:#1558a0;font-size:23px;cursor:pointer">×</button></header>'+
-      '<div role="tablist" aria-label="Tipo de Preinjerto" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 14px 8px;padding:4px;border-radius:10px;background:#f1f5fa">'+
-      '<button type="button" role="tab" data-pending-tab="preinjerto_patron" aria-selected="true" style="display:flex;justify-content:center;align-items:center;gap:7px;min-height:40px;border:0;border-radius:8px;background:#1558a0;color:#fff;font-weight:700;cursor:pointer">Patrón <span data-role="tab-count">…</span></button>'+
-      '<button type="button" role="tab" data-pending-tab="preinjerto_variedad" aria-selected="false" style="display:flex;justify-content:center;align-items:center;gap:7px;min-height:40px;border:0;border-radius:8px;background:#f1f5fa;color:#34577f;font-weight:700;cursor:pointer">Variedad <span data-role="tab-count">…</span></button></div>'+
+      '<button type="button" data-action="close" aria-label="Cerrar pendientes" style="width:38px;height:38px;border:0;border-radius:9px;background:#ecf3ea;color:#3e7751;font-size:23px;cursor:pointer">×</button></header>'+
+      '<div role="tablist" aria-label="Tipo de Preinjerto" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 14px 8px;padding:4px;border-radius:10px;background:#eef4eb">'+
+      '<button type="button" role="tab" data-pending-tab="preinjerto_patron" aria-selected="true" style="display:flex;justify-content:center;align-items:center;gap:7px;min-height:40px;border:0;border-radius:8px;background:#3e7751;color:#fff;font-weight:700;cursor:pointer">Patrón <span data-role="tab-count">…</span></button>'+
+      '<button type="button" role="tab" data-pending-tab="preinjerto_variedad" aria-selected="false" style="display:flex;justify-content:center;align-items:center;gap:7px;min-height:40px;border:0;border-radius:8px;background:#eef4eb;color:#3d7651;font-weight:700;cursor:pointer">Variedad <span data-role="tab-count">…</span></button></div>'+
       '<div data-role="pending-status" aria-live="polite" style="padding:0 16px 7px;color:#60758b;font-size:11px">Actualizando ubicación y pendientes…</div>'+
       '<div data-role="pending-list" style="flex:1;min-height:100px;overflow:auto;padding:0 14px 14px"><div style="padding:24px;text-align:center;color:#60758b;font-size:13px">Cargando partidas…</div></div></section>';
     document.body.appendChild(pendingOverlay);
@@ -345,6 +347,29 @@
     return oldShard?oldShard(item):null;
   };
 
+  async function cargarEstadosPreinjertoDelSlice(type,force=false){
+    if(!['preinjerto_patron','preinjerto_variedad'].includes(type))return true;
+    const groups=new Map();
+    controlChecksData.filter(record=>record.tipo===type&&Number.isInteger(record.dia))
+      .forEach(record=>{
+        if(!groups.has(record.dia))groups.set(record.dia,[]);
+        groups.get(record.dia).push(record);
+      });
+    const results=await Promise.all([...groups.entries()].map(([day,records])=>
+      window.cargarEstadosQCDia(type,day,records,force)
+    ));
+    return results.every(result=>result===true);
+  }
+
+  if(typeof oldRenderControlContent==='function'){
+    window.renderControlContent=function(overlay){
+      const result=oldRenderControlContent(overlay);
+      if(keySet.has(controlSeccion))
+        Promise.resolve().then(()=>cargarEstadosPreinjertoDelSlice(controlSeccion)).catch(()=>{});
+      return result;
+    };
+  }
+
   window.seleccionarSeccionControl=async function(section){
     if(!keySet.has(section))return oldSelect(section);
     if(currentUserRole==='CARGADOR'||section===controlSeccion)return;
@@ -355,6 +380,7 @@
       controlSeccion=section;
       controlQuincenaOffset=offset;
       controlDiaSel=riegoDiaDeHoy();
+      await cargarEstadosPreinjertoDelSlice(section,true);
       renderControlContent(document.getElementById('control-overlay'));
     });
   };
@@ -368,13 +394,14 @@
       if(!loaded){avisarFalloCarga();return;}
       controlQuincenaOffset=next;
       controlDiaSel=riegoQuincenaDias(next)[0];
+      await cargarEstadosPreinjertoDelSlice(controlSeccion,true);
       renderControlContent(document.getElementById('control-overlay'));
     });
   };
 
   window.puedeCuantificarControl=function(record){
     if(record&&['preinjerto_patron','preinjerto_variedad'].includes(record.tipo))
-      return ['ADMIN','TECNICO'].includes(currentUserRole);
+      return ['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole);
     if(record&&keySet.has(record.tipo))return false;
     return oldQuantifiable?oldQuantifiable(record):false;
   };
@@ -389,6 +416,20 @@
     return '<div class="qc-preinjerto-toolbar" aria-label="Partidas de preinjerto por fecha de entrega"></div>'+
       '<div id="nuevo-control-form-wrap"></div>';
   };
+
+  if(typeof oldCompactCard==='function'){
+    window.renderControlCardCompactHTML=function(record,section){
+      const html=oldCompactCard(record,section);
+      if(!record||!keySet.has(record.tipo)||!record.fFechaQC)return html;
+      const esc=value=>String(value).replace(/[&<>"']/g,char=>({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[char]));
+      const date='<div class="qc-preinjerto-operational-date" style="margin:0 0 8px;padding:7px 9px;border-radius:8px;background:#eff4ec;color:#306444;font-size:12px"><strong>Fecha QC (entrega − 1):</strong> '+esc(record.fFechaQC)+'</div>';
+      return html.includes('<div class="qc-card-main">')
+        ?html.replace('<div class="qc-card-main">','<div class="qc-card-main">'+date)
+        :html;
+    };
+  }
 
   window.renderControlCardHTML=function(record,section){
     if(record&&['preinjerto_patron','preinjerto_variedad'].includes(record.tipo))return window.renderControlCardCompactHTML(record,section);
@@ -463,64 +504,96 @@
     return oldApply(id,categoryKey,optionKey,value);
   };
 
-  window.cargarEstadosQCDia=async function(type,day,records){
-    if(!['preinjerto_patron','preinjerto_variedad'].includes(type)){
-      if(keySet.has(type))return;
+  window.cargarEstadosQCDia=async function(type,day,records,force=false){
+    if(!keySet.has(type)){
+      if(force){
+        const statusKey=claveEstadosQC(type,day);
+        const known=controlQCEstados.get(statusKey);
+        if(known)known.signature='force-refresh|'+Date.now();
+        controlQCEstadosUltimoError.delete(statusKey);
+      }
       return oldLoadStatuses(type,day,records);
     }
-    if(!records?.length||!['ADMIN','TECNICO'].includes(currentUserRole))return false;
+    if(!records?.length||!['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole))return false;
     const key=claveEstadosQC(type,day);
     const unique=new Map();
+    let identityConflict=false;
     records.forEach(record=>{
       if(/^[A-Za-z0-9_-]{1,180}$/.test(String(record.id))&&
-         /^[A-Za-z0-9._-]{1,100}$/.test(String(record.partida||'')))unique.set(record.id,record);
+         /^[A-Za-z0-9._-]{1,100}$/.test(String(record.partida||''))){
+        const previous=unique.get(record.id);
+        if(previous&&previous.partida!==record.partida)identityConflict=true;
+        else unique.set(record.id,record);
+      }
     });
     const refs=Array.from(unique.values());
-    if(!refs.length||refs.length!==records.length)return false;
+    if(!refs.length||identityConflict)return false;
     const signature=refs.map(record=>record.id+':'+record.partida).sort().join('|');
-    const previous=controlQCEstados.get(key);
-    if(previous?.signature===signature&&Date.now()-previous.at<120000)return true;
+    if(force){
+      const known=controlQCEstados.get(key);
+      if(known)known.signature='force-refresh|'+Date.now();
+      controlQCEstadosUltimoError.delete(key);
+    }
     if(controlQCEstadosCargando.has(key)){
       for(let attempt=0;attempt<300&&controlQCEstadosCargando.has(key);attempt++)
         await new Promise(resolve=>setTimeout(resolve,100));
-      const finished=controlQCEstados.get(key);
-      if(finished?.signature===signature)return true;
       if(controlQCEstadosCargando.has(key))return false;
     }
-    controlQCEstadosCargando.add(key);
-    const user=currentUser;
-    try{
-      if(!(await ensureFirebaseIdTokenFresh())||!firebaseIdToken)throw Error('LOGIN_REQUIRED');
-      const states=Object.create(null);
-      for(let i=0;i<refs.length;i+=60){
-        const response=await fetch('/api/admin-qc-mediciones',{
-          method:'POST',
-          headers:{Authorization:'Bearer '+firebaseIdToken,'Content-Type':'application/json'},
-          body:JSON.stringify({modo:'estados',tipo, dia,registros:refs.slice(i,i+60).map(({id,partida})=>({id,partida}))}),
-          cache:'no-store'
-        });
-        if(!response.ok)throw Error('QC_STATUS_HTTP_'+response.status);
-        const data=await response.json();
-        if(!data.ok||data.tipo!==type||data.dia!==day||!data.estados)throw Error('QC_STATUS_INVALID');
-        Object.entries(data.estados).forEach(([id,value])=>{states[id]=value===true;});
-      }
-      if(user!==currentUser)return false;
-      const partidas=Object.create(null);
-      refs.forEach(record=>{partidas[record.id]=record.partida;});
-      controlQCEstados.set(key,{signature,estados:states,partidas,at:Date.now()});
-      controlQCEstadosUltimoError.delete(key);
-      pendingStatusFailures.delete(key);
-      const overlay=document.getElementById('control-overlay');
-      if(overlay&&overlay.style.display==='flex'&&controlSeccion===type&&controlQCDiaVisible(day)&&
-         !document.querySelector('#qco-inline'))window.renderControlContent(overlay);
-      return true;
-    }catch(error){
-      pendingStatusFailures.set(key,String(error?.message||'QC_STATUS_UNAVAILABLE'));
-      controlQCEstadosUltimoError.set(key,Date.now());
-      return false;
-    }finally{
-      controlQCEstadosCargando.delete(key);
-    }
+    // Preinjerto usa el mismo lector y el mismo mapeo de estados que el resto
+    // de QC. El cargador anterior tenía una segunda implementación de Firebase.
+    await oldLoadStatuses(type,day,refs);
+    const loaded=controlQCEstados.get(key);
+    const complete=loaded?.signature===signature&&refs.every(record=>
+      Object.prototype.hasOwnProperty.call(loaded.estados||{},record.id));
+    if(!complete)return false;
+    pendingStatusFailures.delete(key);
+    refs.forEach(record=>pendingUnverifiedRecordIds.delete(record.id));
+    return true;
   };
+
+  // El guardado confirma la inspección en el servidor; volver a leer ese estado
+  // evita depender de la marca temporal en memoria para dejar el indicador.
+  window.marcarControlQCMedido=function(ref){
+    const result=oldMarkMeasured?oldMarkMeasured(ref):undefined;
+    if(ref&&['tunel','carga','carga_injerto','preinjerto_patron','preinjerto_variedad'].includes(ref.tipo)){
+      Promise.resolve(window.cargarEstadosQCDia(ref.tipo,ref.dia,[ref],true)).catch(()=>{});
+    }
+    return result;
+  };
+
+  // La PWA puede volver desde segundo plano conservando el mapa de estados en
+  // memoria. Revalidar QC de la sección visible al regresar al primer plano.
+  let statusRefreshTimer=null;
+  function refreshVisibleQCStatuses(){
+    if(!currentUser||!currentUserRole)return;
+    const overlay=document.getElementById('control-overlay');
+    const type=controlSeccion;
+    if(!overlay||overlay.style.display!=='flex'||
+       !['tunel','carga','carga_injerto','preinjerto_patron','preinjerto_variedad'].includes(type))return;
+    const visibleDays=new Set(controlQCDiasIncluidos());
+    const groups=new Map();
+    controlChecksData.filter(record=>record.tipo===type&&visibleDays.has(record.dia))
+      .forEach(record=>{
+        if(!groups.has(record.dia))groups.set(record.dia,[]);
+        groups.get(record.dia).push(record);
+      });
+    Promise.all([...groups.entries()].map(([day,records])=>
+      window.cargarEstadosQCDia(type,day,records,true)
+    )).then(results=>{
+      if(results.some(result=>result===true)&&overlay.style.display==='flex'&&controlSeccion===type)
+        window.renderControlContent(overlay);
+    }).catch(()=>{});
+  }
+  function scheduleVisibleQCStatusRefresh(){
+    if(statusRefreshTimer!==null)clearTimeout(statusRefreshTimer);
+    statusRefreshTimer=setTimeout(()=>{
+      statusRefreshTimer=null;
+      refreshVisibleQCStatuses();
+    },500);
+  }
+  window.addEventListener('pageshow',scheduleVisibleQCStatusRefresh);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)scheduleVisibleQCStatusRefresh();
+  });
 })();
 

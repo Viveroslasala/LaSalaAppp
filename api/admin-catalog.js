@@ -9,7 +9,7 @@ const {
 }=require('./admin-users')._adminCatalogHelpers;
 
 const KEY='lasala-config-infra-v1';
-const TEST_DB='https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app';
+const TEST_DB=require('../lib/firebase-prd').getFirebaseConfig().databaseUrl;
 const GS_FEED_KEY='lasala-gs-partes-v1';
 const GS_CARGA_FEED_KEY='lasala-gs-carga-v1';
 const ROLES_KEY='lasala-roles-v1',USERS_KEY='lasala-users-v1';
@@ -225,9 +225,9 @@ module.exports=async function handler(req,res){
     const gsTunnelRead=req.method==='GET'&&req.query?.view==='gs-tunel';
     const role=roles[actor];
     const authorized=gsCargaRead
-      ? ['ADMIN','TECNICO','CARGADOR'].includes(role)
+      ? ['ADMIN','TECNICO','TECNICO_TAREAS','CARGADOR'].includes(role)
       : gsTunnelRead
-        ? ['ADMIN','TECNICO'].includes(role)
+        ? ['ADMIN','TECNICO','TECNICO_TAREAS'].includes(role)
         : role==='ADMIN';
     if(!authorized||!validHash(accounts[actor]))
       throw httpError(403,'FORBIDDEN');

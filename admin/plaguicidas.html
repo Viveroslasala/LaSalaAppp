@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script src="/api/firebase-auth?config=1"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1558a0">
 <title>ViguerAPP · Backoffice · Plaguicidas</title>
-<link rel="icon" href="../icon-192.png?v=ls-20261029" type="image/png">
+<link rel="icon" href="../icon-192.png?v=ls-20261217" type="image/png">
 <link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./catalog.css">
 <style>
 .pg-main{max-width:1250px}.pg-panel{border:1px solid #d3e1f0;border-radius:12px;background:white;padding:17px;margin:13px 0}
@@ -27,14 +28,14 @@
 </head>
 <body>
 <div id="access-gate" class="access-gate" role="status" aria-live="polite"><div class="access-panel">
- <div class="brand-mark"><img src="../icon-192.png?v=ls-20261029" alt=""></div>
+ <div class="brand-mark"><img src="../icon-192.png?v=ls-20261217" alt=""></div>
  <h1 id="gate-title">Comprobando acceso</h1>
  <p id="gate-description">Verificando sesión de administrador…</p>
  <a href="./" id="gate-link" class="primary-link" hidden>Volver al Backoffice</a>
 </div></div>
 <div class="shell" id="workspace" hidden>
 <aside class="sidebar" aria-label="Menú del Backoffice">
- <div class="brand"><div class="brand-mark"><img src="../icon-192.png?v=ls-20261029" alt=""></div><div><strong>La Sala</strong><span>Backoffice</span></div></div>
+ <div class="brand"><div class="brand-mark"><img src="../icon-192.png?v=ls-20261217" alt=""></div><div><strong>La Sala</strong><span>Backoffice</span></div></div>
  <nav class="sidebar-nav" aria-label="Secciones del Backoffice">
   <div class="sidebar-label menu-label">GENERAL</div>
   <a class="nav-item" href="./"><span class="nav-symbol">◉</span> Usuarios</a>
@@ -81,7 +82,7 @@
   <h2>Registros por calle</h2>
   <p id="pg-count" class="pg-note"></p>
   <div class="pg-scroll"><table class="pg-table">
-   <thead><tr><th>Fecha</th><th>Calle</th><th>Tratamiento registrado</th><th>Método</th><th>Caldo</th><th>Serie / jornada</th><th>Estado declarado</th></tr></thead>
+   <thead><tr><th>Fecha</th><th>Calle</th><th>Tratamiento registrado</th><th>Horario</th><th>Método</th><th>Caldo</th><th>Serie / jornada</th><th>Estado declarado</th></tr></thead>
    <tbody id="pg-body"></tbody>
   </table></div>
  </div>

@@ -1,23 +1,24 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script src="/api/firebase-auth?config=1"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#1558a0">
   <title>ViguerAPP · Control de calidad</title>
-  <link rel="icon" type="image/png" href="../icon-192.png?v=ls-20261029">
+  <link rel="icon" type="image/png" href="../icon-192.png?v=ls-20261217">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./catalog.css">
   <link rel="stylesheet" href="./control.css">
   <script src="./qc-photo-queue.js" defer></script>
   <script src="./qc-offline-snapshot.js" defer></script>
-  <script src="./control.js?v=20261117-flores-ok-si" defer></script>
+  <script src="./control.js?v=20261130-qc-trace-v2" defer></script>
 </head>
 <body class="qc-backoffice">
   <div id="access-gate" class="access-gate" role="status" aria-live="polite">
     <div class="access-panel">
-      <div class="brand-mark"><img src="../icon-192.png?v=ls-20261029" alt=""></div>
+      <div class="brand-mark"><img src="../icon-192.png?v=ls-20261217" alt=""></div>
       <h1 id="gate-title">Comprobando acceso</h1>
       <p id="gate-description">Verificando tu sesión de administrador…</p>
       <a id="gate-link" href="../" class="primary-link" hidden>Volver a ViguerAPP</a>
@@ -25,7 +26,7 @@
   </div>
   <div id="workspace" class="shell" hidden>
     <aside class="sidebar" aria-label="Navegación del Backoffice">
-      <div class="brand"><div class="brand-mark"><img src="../icon-192.png?v=ls-20261029" alt=""></div><div><strong>La Sala</strong><span>Backoffice</span></div></div>
+      <div class="brand"><div class="brand-mark"><img src="../icon-192.png?v=ls-20261217" alt=""></div><div><strong>La Sala</strong><span>Backoffice</span></div></div>
       <div class="sidebar-label">GENERAL</div>
       <nav class="sidebar-nav" aria-label="Secciones del Backoffice">
   <div class="sidebar-label menu-label">GENERAL</div>
@@ -76,12 +77,14 @@
         <div id="qc-feedback" class="operation-feedback" role="status" aria-live="polite" hidden></div>
         <form id="qc-form" class="qc-filters">
           <div><label for="qc-type">Tipo de control</label>
-            <select id="qc-type"><option value="todos">Todos</option><option value="tunel">QC Túnel</option><option value="carga">QC Carga normal</option></select></div>
+            <select id="qc-type"><option value="todos">Todos</option><option value="tunel">QC Túnel</option><option value="carga">QC Carga normal</option><option value="carga_injerto">QC Carga injerto</option><option value="preinjerto_patron">QC Preinjerto patrón</option><option value="preinjerto_variedad">QC Preinjerto variedad</option></select></div>
           <div><label for="qc-from">Desde</label><input id="qc-from" type="date" min="2026-06-15" required></div>
           <div><label for="qc-to">Hasta</label><input id="qc-to" type="date" min="2026-06-15" required></div>
           <div><label for="qc-state">Estado</label>
             <select id="qc-state"><option value="todos">Todos</option><option value="completados">Completados</option><option value="pendientes">Pendientes</option></select></div>
-          <div><label for="qc-search">Partida / cliente / variedad / invernadero</label>
+          <div><label for="qc-author-filter">Usuario registrado</label>
+            <select id="qc-author-filter"><option value="todos">Todos</option><option value="equipo">Vigueras, Doyo o Gines</option><option value="otros">Otros usuarios</option><option value="sin-traza">Sin trazabilidad anterior</option></select></div>
+          <div><label for="qc-search">Partida / cliente / variedad / invernadero / usuario</label>
             <input id="qc-search" type="search" placeholder="Buscar entre los registros cargados"></div>
           <button id="qc-query" type="submit" class="button primary">Consultar</button>
         </form>
@@ -97,8 +100,8 @@
           </div>
           <div class="table-scroll">
             <table class="catalog-table qc-table">
-              <thead><tr><th>Fecha / Tipo</th><th>Partida</th><th>Cliente / Variedad</th><th>Invernadero</th><th>Estado</th><th class="actions-col">Acciones</th></tr></thead>
-              <tbody id="qc-body"><tr><td colspan="6" class="empty-cell">Sin consulta todavía.</td></tr></tbody>
+              <thead><tr><th>Fecha / Tipo</th><th>Partida</th><th>Cliente / Variedad</th><th>Invernadero</th><th>Estado</th><th>Usuario registrado</th><th class="actions-col">Acciones</th></tr></thead>
+              <tbody id="qc-body"><tr><td colspan="7" class="empty-cell">Sin consulta todavía.</td></tr></tbody>
             </table>
           </div>
           <div class="table-footer"><span id="qc-count">—</span><button id="qc-more" type="button" class="button ghost" hidden>Mostrar más</button></div>

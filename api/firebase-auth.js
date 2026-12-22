@@ -1,12 +1,11 @@
 const crypto = require('node:crypto');
 
-const EXPECTED_PROJECT = 'la-sala-app-test';
-const DATABASE_URL = 'https://la-sala-app-test-default-rtdb.europe-west1.firebasedatabase.app';
+const {projectId:EXPECTED_PROJECT,databaseUrl:DATABASE_URL}=require('../lib/firebase-prd').getFirebaseConfig();
 const USERS_KEY = 'lasala-users-v1';
 const ROLES_KEY = 'lasala-roles-v1';
 // Nunca emitir un Firebase Custom Token sin un rol operativo vigente.
 // Las reglas RTDB actuales del repositorio utilizan auth.token.appUser.
-const VALID_ROLES = new Set(['ADMIN','TECNICO','REGANTE','PEON','CARGADOR']);
+const VALID_ROLES = new Set(['ADMIN','TECNICO','TECNICO_TAREAS','REGANTE','PEON','CARGADOR']);
 const TOKEN_AUD = 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit';
 const OAUTH_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const OAUTH_SCOPE = 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email';
@@ -94,7 +93,16 @@ function uidForUser(user) {
   return 'lasala-' + crypto.createHash('sha256').update(user, 'utf8').digest('hex').slice(0, 40);
 }
 
-function createFirebaseCustomToken(sa, user, role) {
+function getViguerappEnvironment() {
+  // Este candidato solo emite tokens cuando PRD está configurado explícitamente.
+  const environment = String(process.env.VIGUERAPP_ENV || '').trim().toLowerCase();
+  if (environment !== 'prd') {
+    throw new Error('VIGUERAPP_ENV debe ser prd');
+  }
+  return environment;
+}
+
+function createFirebaseCustomToken(sa, user, role, environment) {
   const now = Math.floor(Date.now() / 1000);
   return signJwt(sa, {
     iss: sa.client_email,
@@ -105,12 +113,15 @@ function createFirebaseCustomToken(sa, user, role) {
     uid: uidForUser(user),
     claims: {
       appUser: user,
-      role
+      role,
+      viguerappEnv: environment
     }
   });
 }
 
 module.exports = async function handler(req, res) {
+  if(req.method==='GET'&&req.query?.config==='1')
+    return require('../lib/firebase-public-config')(req,res);
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
@@ -176,7 +187,7 @@ module.exports = async function handler(req, res) {
     }
 
     return res.status(200).json({
-      customToken: createFirebaseCustomToken(sa, user, role),
+      customToken: createFirebaseCustomToken(sa, user, role, getViguerappEnvironment()),
       user,
       role
     });
