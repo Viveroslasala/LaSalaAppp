@@ -1624,30 +1624,23 @@ window.addEventListener('online',()=>void flushUsageHistory());
 setInterval(()=>void flushUsageHistory(),15000);
 async function logHistorial(accion){
   try{
-    const now=new Date();
-    const id=usageId(),at=now.toISOString(),user=currentUser;
-    if(user){
+    if(currentUser){
       try{
-        const q=usageQueue(user);
-        q.push({id,at,action:String(accion).slice(0,500)});
-        setUsageQueue(user,q);
-        void flushUsageHistory();
+        const q=usageQueue(currentUser);
+        q.push({id:usageId(),at:new Date().toISOString(),action:String(accion).slice(0,500)});
+        setUsageQueue(currentUser,q);void flushUsageHistory();
       }catch(e){console.warn('No se pudo guardar la cola de histórico.');}
     }
-    const entrada={
-      id,at,usuario:currentUser||'-', rol:currentUserRole||'-', accion,
-      fecha:now.toLocaleDateString('es-ES'),
-      hora:now.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'})
-    };
-    const tx=await actualizarStorageJsonConEtag(HISTORIAL_KEY,[],hist=>{
-      if(!Array.isArray(hist)) hist=[];
-      hist.push(entrada);
-      if(hist.length>1000) hist=hist.slice(hist.length-1000);
-      return hist;
+    if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)return false;
+    const r=await fetch('/api/admin-qc-dashboard?modo=historial-write',{
+      method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+      body:JSON.stringify({accion}),cache:'no-store'
     });
-    if(tx.ok) historialData=tx.value;
-  }catch(e){}
+    if(!r.ok){console.warn('No se pudo registrar el historial:',r.status);return false;}
+    return true;
+  }catch(e){console.warn('No se pudo registrar el historial.');return false;}
 }
+
 // Consulta de histórico unificada en el Backoffice TEST, sin duplicar la vista aquí.
 
 // ════════════════════════════════════════════════════════════════
