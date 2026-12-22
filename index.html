@@ -6525,11 +6525,18 @@ async function cargarIndiceFotosPartida(){
 //    de una misma ventana de 400ms en UN solo repintado, no uno por foto.
 const controlFotosShardEnCurso = {};
 async function fetchFotoPartidaPorId(id){
-  if(controlFotosData[id]) return controlFotosData[id];
+  if(controlFotosData[id]){
+    await prepararEntradaLegacyPrd(controlFotosData[id]);
+    return controlFotosData[id];
+  }
   const indice = await cargarIndiceFotosPartida();
   const shardConocido = indice[id];
   if(!shardConocido) return null;
-  if(controlFotosShardEnCurso[shardConocido]) return (await controlFotosShardEnCurso[shardConocido])?.[id] ?? null;
+  if(controlFotosShardEnCurso[shardConocido]){
+    const entry=(await controlFotosShardEnCurso[shardConocido])?.[id] ?? null;
+    await prepararEntradaLegacyPrd(entry);
+    return entry;
+  }
   const promesa = (async ()=>{
     try{
       const r = await window.storage.get(shardConocido);
@@ -6542,7 +6549,11 @@ async function fetchFotoPartidaPorId(id){
     return null;
   })();
   controlFotosShardEnCurso[shardConocido] = promesa;
-  try{ return (await promesa)?.[id] ?? null; }
+  try{
+    const entry=(await promesa)?.[id] ?? null;
+    await prepararEntradaLegacyPrd(entry);
+    return entry;
+  }
   finally{ delete controlFotosShardEnCurso[shardConocido]; }
 }
 let controlContentRepintadoPendiente = null;
@@ -6560,12 +6571,14 @@ function programarRepintadoControl(){
 // solicitar mientras sigue en marcha.
 const controlFotosIdsPedidas = new Set();
 function cargarFotoControlSiFalta(id){
-  if(controlFotosData[id] || !controlFotosIndiceIdShard || !controlFotosIndiceIdShard[id] || controlFotosIdsPedidas.has(id)) return;
+  if(!controlFotosIndiceIdShard || !controlFotosIndiceIdShard[id] || controlFotosIdsPedidas.has(id)) return;
+  const entry=controlFotosData[id];
+  if(entry && (fotoSrcCompleta(entry) || !esFotoLegacyPrd(typeof entry==='string'?entry:entry?.f))) return;
   controlFotosIdsPedidas.add(id);
   fetchFotoPartidaPorId(id).then(f=>{
     controlFotosIdsPedidas.delete(id);
     if(f) programarRepintadoControl();
-  });
+  }).catch(()=>{controlFotosIdsPedidas.delete(id);});
 }
 async function guardarIndiceFotosPartida(mapaIdShard){
   const url=`${CLOUD_DB_URL}/${encodeURIComponent(CONTROL_FOTOS_INDICE_KEY)}.json`;
@@ -9353,7 +9366,7 @@ async function listarFotosInspeccionQC(id){
   await qcPhotoReady();
   const ref=qcPhotoRef(id),result=[];
   // Foto histórica: lectura antigua compatible, sin cambio de formato.
-  if(!controlFotosData[id])await fetchFotoPartidaPorId(id);
+  await fetchFotoPartidaPorId(id);
   const historical=controlFotosData[id];
   if(historical){
     const full=fotoSrcCompleta(historical),tiny=fotoSrcMiniatura(historical);
@@ -9383,19 +9396,13 @@ async function listarFotosInspeccionQC(id){
       showToast('Galería SharePoint no disponible. Se muestran las fotos locales.');
     }
   }
-  // Compatibilidad: los bytes experimentales QC multifoto subidos previamente
-  // a Firebase TEST quedan visibles como solo lectura, pendientes de migración.
+  // Fotos historicas PRD, accesibles mediante la API autenticada.
   try{
-    const url=CLOUD_DB_URL+'/lasala-qc-multifotos-v1/'+ref.tipo+'/'+encodeURIComponent(ref.id)+'.json';
-    const r=await appFetch(url,{cache:'no-store'});
-    if(r.ok){
-      const old=await r.json();
-      Object.entries(old?.fotos||{}).forEach(([key,value])=>{
-        if(value?.f)result.push({id:'experimental/'+key,f:value.f,
-          t:value.t||value.f,readonly:true,legacy:true,
-          estado:'Foto TEST antigua pendiente de migración'});
-      });
-    }
+    const fotos=await leerFotosQcLegacyPrd(ref);
+    Object.entries(fotos).forEach(([key,value])=>{
+      const f=fotoSrcCompleta(value),t=fotoSrcMiniatura(value);
+      if(f)result.push({id:'experimental/'+key,f,t:t||f,readonly:true,legacy:true});
+    });
   }catch(_){}
   return result;
 }
@@ -10151,13 +10158,43 @@ function comprimirImagenParaControl(file){
 // plano (la foto completa, sin miniatura aparte); las nuevas son
 // {f,t}. Estos dos helpers dan igual el resultado correcto en ambos casos.
 const fotosPartidaPrdCache=new Map();
+const fotosLegacyEnCurso=new Map();
+function esFotoLegacyPrd(value){
+  return typeof value==='string' && /^prd-legacy-photo:[a-f0-9]{64}$/.test(value);
+}
+async function prepararFotoLegacyPrd(value){
+  if(!esFotoLegacyPrd(value)||fotosPartidaPrdCache.has(value))return;
+  if(fotosLegacyEnCurso.has(value))return fotosLegacyEnCurso.get(value);
+  const task=(async()=>{
+    if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)throw Error('Sesion no valida');
+    const r=await window.fetch('/api/fotos-legacy?hash='+value.slice(17),{
+      headers:{Authorization:'Bearer '+firebaseIdToken},cache:'no-store'});
+    if(!r.ok)throw Error('Foto historica: HTTP '+r.status);
+    fotosPartidaPrdCache.set(value,URL.createObjectURL(await r.blob()));
+  })();
+  fotosLegacyEnCurso.set(value,task);
+  try{await task;}finally{fotosLegacyEnCurso.delete(value);}
+}
+async function prepararEntradaLegacyPrd(entry){
+  const values=typeof entry==='string'?[entry]:[entry?.f,entry?.t];
+  await Promise.all([...new Set(values.filter(esFotoLegacyPrd))].map(prepararFotoLegacyPrd));
+}
+async function leerFotosQcLegacyPrd(ref){
+  if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)throw Error('Sesion no valida');
+  const r=await window.fetch('/api/fotos-legacy?tipo='+encodeURIComponent(ref.tipo)+
+    '&registro='+encodeURIComponent(ref.id),{headers:{Authorization:'Bearer '+firebaseIdToken},cache:'no-store'});
+  if(!r.ok)throw Error('Fotos historicas: HTTP '+r.status);
+  const {fotos}=await r.json();
+  await Promise.all(Object.values(fotos||{}).map(prepararEntradaLegacyPrd));
+  return fotos||{};
+}
 function fotoSrcCompleta(entry){
   const value=entry&&typeof entry==='object'?entry.f:entry;
-  return typeof value==='string'&&value.startsWith('prd-photo:')?(fotosPartidaPrdCache.get(value)||''):value;
+  return typeof value==='string'&&(value.startsWith('prd-photo:')||esFotoLegacyPrd(value))?(fotosPartidaPrdCache.get(value)||''):value;
 }
 function fotoSrcMiniatura(entry){
   const value=entry&&typeof entry==='object'?(entry.t||entry.f):entry;
-  return typeof value==='string'&&value.startsWith('prd-photo:')?(fotosPartidaPrdCache.get(value)||''):value;
+  return typeof value==='string'&&(value.startsWith('prd-photo:')||esFotoLegacyPrd(value))?(fotosPartidaPrdCache.get(value)||''):value;
 }
 async function prepararFotoPartidaPrd(value){
   if(typeof value!=='string'||!/^prd-photo:[0-9a-f-]{36}$/i.test(value)||fotosPartidaPrdCache.has(value))return;
