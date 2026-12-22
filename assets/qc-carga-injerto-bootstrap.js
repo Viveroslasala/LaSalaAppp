@@ -27,7 +27,7 @@
   if(!Array.isArray(CONTROL_SECCIONES)||!CONTROL_SECCIONES.some(s=>s.key===TYPE)){
     const index=CONTROL_SECCIONES.findIndex(s=>s.key==='carga');
     const section={key:TYPE,label:'QC Carga Injerto',icon:'ti-seedling',
-      color:'linear-gradient(135deg,#7b5cf0,#3fa864)',conCheck:true};
+      color:'linear-gradient(135deg,#7b5cf0,#559063)',conCheck:true};
     CONTROL_SECCIONES.splice(index<0?CONTROL_SECCIONES.length:index+1,0,section);
   }
 
@@ -126,7 +126,7 @@
     const total=controlV2TotalTipo(TYPE);
     const count=total==null?controlChecksData.filter(item=>item.tipo===TYPE).length:total;
     const card=document.createElement('div');
-    card.style.cssText='cursor:pointer;background:linear-gradient(120deg,#2b6fae,#3c80c2 55%,#5b9bd5);color:#fff;border:1px solid transparent;border-radius:14px;padding:.65rem .9rem;box-shadow:0 6px 18px rgba(0,0,0,.12)';
+    card.style.cssText='cursor:pointer;background:linear-gradient(120deg,#326847,#39734d 55%,#3e7751);color:#fff;border:1px solid transparent;border-radius:14px;padding:.65rem .9rem;box-shadow:0 6px 18px rgba(0,0,0,.12)';
     card.innerHTML='<div style="display:flex;align-items:center;gap:8px;min-height:28px"><i class="ti ti-seedling" style="font-size:19px;opacity:.9;flex-shrink:0"></i><div style="font-size:13px;font-weight:700;line-height:1.25">QC Carga Injerto</div></div><div style="font-size:11px;opacity:.9;margin-top:3px;line-height:1.25"><strong style="font-size:16px">'+count+'</strong> '+(count===1?'línea registrada':'líneas registradas')+'</div>';
     card.addEventListener('click',()=>window.seleccionarSeccionControl(TYPE));
     const holder=document.createElement('div');

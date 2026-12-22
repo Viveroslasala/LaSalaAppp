@@ -5,25 +5,25 @@
   const TYPES={
     preinjerto_variedad:{
       key:'preinjerto_variedad',label:'QC Preinjerto Variedad',icon:'ti-seeding',
-      color:'linear-gradient(135deg,#2e7d32,#66bb6a)',
+      color:'linear-gradient(135deg,#39724e,#78a87f)',
       categories:[
-        {key:'color',label:'Color',icon:'ti-palette',gradient:'linear-gradient(135deg,#7b5cf0,#5c8df0)',tint:'#efeafd',options:[['ok','OK'],['verde','Verde'],['amarillo','Amarillo'],['verdeClaro','Verde claro']]},
-        {key:'tamano',label:'Tamaño',icon:'ti-ruler-2',gradient:'linear-gradient(135deg,#5c8df0,#3fc6b0)',tint:'#e8f2fd',options:[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]},
-        {key:'grosor',label:'Grosor',icon:'ti-arrows-horizontal',gradient:'linear-gradient(135deg,#00838f,#4dd0e1)',tint:'#e0f7fa',options:[['ok','OK'],['fino','Fino'],['grueso','Grueso']]},
+        {key:'color',label:'Color',icon:'ti-palette',gradient:'linear-gradient(135deg,#326847,#619b6b)',tint:'#efeafd',options:[['ok','OK'],['verde','Verde'],['amarillo','Amarillo'],['verdeClaro','Verde claro']]},
+        {key:'tamano',label:'Tamaño',icon:'ti-ruler-2',gradient:'linear-gradient(135deg,#47845a,#83af89)',tint:'#ebf2e9',options:[['ok','OK'],['grande','Grande'],['pequeno','Pequeño']]},
+        {key:'grosor',label:'Grosor',icon:'ti-arrows-horizontal',gradient:'linear-gradient(135deg,#2f6343,#80ad87)',tint:'#e7f0e5',options:[['ok','OK'],['fino','Fino'],['grueso','Grueso']]},
         {key:'firmeza',label:'Firmeza',icon:'ti-hand-finger',gradient:'linear-gradient(135deg,#6a1b9a,#ab47bc)',tint:'#f3e5f5',options:[['ok','OK'],['duro','Duro'],['tierno','Tierno']]},
-        {key:'plagas',label:'Plagas',icon:'ti-bug',gradient:'linear-gradient(135deg,#f5a35c,#f0715c)',tint:'#fdece5',options:[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]},
-        {key:'enfermedades',label:'Enfermedades',icon:'ti-virus',gradient:'linear-gradient(135deg,#ad1457,#ec407a)',tint:'#fce4ec',options:[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]}
+        {key:'plagas',label:'Plagas',icon:'ti-bug',gradient:'linear-gradient(135deg,#3b7050,#619b6b)',tint:'#fdece5',options:[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]},
+        {key:'enfermedades',label:'Enfermedades',icon:'ti-virus',gradient:'linear-gradient(135deg,#326847,#619b6b)',tint:'#fce4ec',options:[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]}
       ]
     },
     preinjerto_patron:{
       key:'preinjerto_patron',label:'QC Preinjerto Patrón',icon:'ti-plant-2',
-      color:'linear-gradient(135deg,#558b2f,#aed581)',
+      color:'linear-gradient(135deg,#407a53,#9dc1a0)',
       categories:[
-        {key:'grosor',label:'Grosor',icon:'ti-arrows-horizontal',gradient:'linear-gradient(135deg,#00838f,#4dd0e1)',tint:'#e0f7fa',options:[['ok','OK'],['fino','Fino'],['grueso','Grueso']]},
+        {key:'grosor',label:'Grosor',icon:'ti-arrows-horizontal',gradient:'linear-gradient(135deg,#2f6343,#80ad87)',tint:'#e7f0e5',options:[['ok','OK'],['fino','Fino'],['grueso','Grueso']]},
         {key:'firmeza',label:'Firmeza',icon:'ti-hand-finger',gradient:'linear-gradient(135deg,#6a1b9a,#ab47bc)',tint:'#f3e5f5',options:[['ok','OK'],['duro','Duro'],['tierno','Tierno']]},
         {key:'segado',label:'Segado',icon:'ti-scissors',gradient:'linear-gradient(135deg,#d84315,#ff8a65)',tint:'#fbe9e7',options:[['segado','Segado'],['noSegado','No segado']]},
-        {key:'plagas',label:'Plagas',icon:'ti-bug',gradient:'linear-gradient(135deg,#f5a35c,#f0715c)',tint:'#fdece5',options:[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]},
-        {key:'enfermedades',label:'Enfermedades',icon:'ti-virus',gradient:'linear-gradient(135deg,#ad1457,#ec407a)',tint:'#fce4ec',options:[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]},
+        {key:'plagas',label:'Plagas',icon:'ti-bug',gradient:'linear-gradient(135deg,#3b7050,#619b6b)',tint:'#fdece5',options:[['ok','OK'],['tuta','Tuta'],['minador','Minador'],['pulgon','Pulgón'],['oruga','Oruga'],['trips','Trips']]},
+        {key:'enfermedades',label:'Enfermedades',icon:'ti-virus',gradient:'linear-gradient(135deg,#326847,#619b6b)',tint:'#fce4ec',options:[['ok','OK'],['alternaria','Alternaria'],['mildiu','Mildiu'],['oidio','Oídio'],['botrytis','Botrytis'],['didymella','Didymella']]},
         {key:'raices',label:'Raíces',icon:'ti-plant-2',gradient:'linear-gradient(135deg,#c47f00,#e0a530)',tint:'#fbf1e0',options:[['ok','OK'],['pocaRaiz','Poca raíz'],['raizVieja','Raíz vieja']]}
       ]
     }
@@ -105,11 +105,11 @@
     if(!['ADMIN','TECNICO'].includes(currentUserRole))return html;
     setTimeout(refreshPendingBadge,100);
     const action='<button type="button" data-pending-preinjerto-button onclick="abrirPendientesPreinjerto()" aria-haspopup="dialog" '+
-      'style="position:relative;display:flex;grid-column:1 / -1;width:100%;align-items:center;justify-content:space-between;gap:12px;margin-top:0;padding:12px 14px;border:1px solid #b8d1ee;border-radius:12px;background:#f2f7fd;color:#1558a0;text-align:left;cursor:pointer">'+
+      'style="position:relative;display:flex;grid-column:1 / -1;width:100%;align-items:center;justify-content:space-between;gap:12px;margin-top:0;padding:12px 14px;border:1px solid #cee1cd;border-radius:12px;background:#f2f7fd;color:#3e7751;text-align:left;cursor:pointer">'+
       '<span style="display:flex;align-items:center;gap:10px;min-width:0">'+
       '<i class="ti ti-clock-hour-4" aria-hidden="true" style="font-size:20px;flex-shrink:0"></i>'+
       '<span><strong style="display:block;font-size:13px">Pendientes de Preinjerto</strong>'+
-      '<span style="display:block;margin-top:2px;font-size:11px;color:#526b85">Patrón y Variedad · últimos 30 días</span></span></span>'+
+      '<span style="display:block;margin-top:2px;font-size:11px;color:#4d895e">Patrón y Variedad · últimos 30 días</span></span></span>'+
       '<span style="display:flex;align-items:center;gap:9px;flex-shrink:0">'+
       '<span class="qc-preinjerto-pending-dot" role="img" aria-label="Hay pendientes de Preinjerto" title="Hay pendientes de Preinjerto" '+
       'style="position:absolute;top:6px;right:6px;z-index:1;display:'+(pendingBadgeKnown&&pendingTotal()>0?'inline-block':'none')+';width:10px;height:10px;border-radius:50%;background:#dc2626;box-shadow:0 0 0 2px #f2f7fd"></span>'+
@@ -167,12 +167,12 @@
       const place=[location.inv,location.calles!=='—'?'Calle '+location.calles:'Calle pendiente']
         .filter(value=>value&&value!=='—').join(' · ');
       return '<button type="button" data-record-id="'+escPending(record.id)+'" '+
-        'style="display:block;width:100%;margin:0 0 8px;padding:11px 12px;border:1px solid #d5e1ef;border-radius:10px;background:#fff;color:#24405e;text-align:left;cursor:pointer">'+
+        'style="display:block;width:100%;margin:0 0 8px;padding:11px 12px;border:1px solid #ddeadc;border-radius:10px;background:#fff;color:#2b5c3f;text-align:left;cursor:pointer">'+
         '<span style="display:flex;align-items:center;justify-content:space-between;gap:8px">'+
-        '<strong style="font-size:14px;color:#1558a0">'+escPending(record.partida||'Sin partida')+'</strong>'+
+        '<strong style="font-size:14px;color:#3e7751">'+escPending(record.partida||'Sin partida')+'</strong>'+
         '<span style="font-size:11px;color:#60758b;white-space:nowrap">Siembra '+date+'</span></span>'+
-        (customer?'<span style="display:block;margin-top:3px;font-size:12px;color:#526b85">'+escPending(customer)+'</span>':'')+
-        '<span style="display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12px;color:'+(hasLocation?'#355a42':'#8a5a16')+'">'+
+        (customer?'<span style="display:block;margin-top:3px;font-size:12px;color:#4d895e">'+escPending(customer)+'</span>':'')+
+        '<span style="display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12px;color:'+(hasLocation?'#2f6343':'#8a5a16')+'">'+
         '<i class="ti '+(hasLocation?'ti-map-pin':'ti-map-pin-off')+'" aria-hidden="true"></i>'+escPending(place)+'</span>'+
         '</button>';
     }).join('');
@@ -199,8 +199,8 @@
     pendingOverlay.querySelectorAll('[data-pending-tab]').forEach(button=>{
       const active=button.dataset.pendingTab===type;
       button.setAttribute('aria-selected',active?'true':'false');
-      button.style.background=active?'#1558a0':'#f1f5fa';
-      button.style.color=active?'#fff':'#34577f';
+      button.style.background=active?'#3e7751':'#eef4eb';
+      button.style.color=active?'#fff':'#3d7651';
       const count=button.querySelector('[data-role="tab-count"]');
       if(count)count.textContent=String(pendingRows[type]?.length||0);
     });
@@ -284,16 +284,16 @@
     pendingOverlay=document.createElement('div');
     pendingOverlay.id='qc-preinjerto-pendientes-overlay';
     pendingOverlay.setAttribute('role','presentation');
-    pendingOverlay.style.cssText='position:fixed;inset:0;z-index:100500;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(13,31,51,.56);box-sizing:border-box';
+    pendingOverlay.style.cssText='position:fixed;inset:0;z-index:100500;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(27,63,42,.56);box-sizing:border-box';
     pendingOverlay.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="qc-preinjerto-pendientes-title" '+
       'style="display:flex;flex-direction:column;width:min(100%,560px);max-height:92vh;overflow:hidden;background:#fff;border-radius:16px;box-shadow:0 18px 55px rgba(0,0,0,.25);font-family:inherit">'+
-      '<header style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border-bottom:1px solid #d9e4f1">'+
-      '<div><h2 id="qc-preinjerto-pendientes-title" style="margin:0;color:#1558a0;font-size:18px">Pendientes de Preinjerto</h2>'+
+      '<header style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border-bottom:1px solid #e0ecdf">'+
+      '<div><h2 id="qc-preinjerto-pendientes-title" style="margin:0;color:#3e7751;font-size:18px">Pendientes de Preinjerto</h2>'+
       '<div style="margin-top:3px;color:#60758b;font-size:12px">Inspecciones anteriores sin completar · 30 días</div></div>'+
-      '<button type="button" data-action="close" aria-label="Cerrar pendientes" style="width:38px;height:38px;border:0;border-radius:9px;background:#edf3fa;color:#1558a0;font-size:23px;cursor:pointer">×</button></header>'+
-      '<div role="tablist" aria-label="Tipo de Preinjerto" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 14px 8px;padding:4px;border-radius:10px;background:#f1f5fa">'+
-      '<button type="button" role="tab" data-pending-tab="preinjerto_patron" aria-selected="true" style="display:flex;justify-content:center;align-items:center;gap:7px;min-height:40px;border:0;border-radius:8px;background:#1558a0;color:#fff;font-weight:700;cursor:pointer">Patrón <span data-role="tab-count">…</span></button>'+
-      '<button type="button" role="tab" data-pending-tab="preinjerto_variedad" aria-selected="false" style="display:flex;justify-content:center;align-items:center;gap:7px;min-height:40px;border:0;border-radius:8px;background:#f1f5fa;color:#34577f;font-weight:700;cursor:pointer">Variedad <span data-role="tab-count">…</span></button></div>'+
+      '<button type="button" data-action="close" aria-label="Cerrar pendientes" style="width:38px;height:38px;border:0;border-radius:9px;background:#ecf3ea;color:#3e7751;font-size:23px;cursor:pointer">×</button></header>'+
+      '<div role="tablist" aria-label="Tipo de Preinjerto" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 14px 8px;padding:4px;border-radius:10px;background:#eef4eb">'+
+      '<button type="button" role="tab" data-pending-tab="preinjerto_patron" aria-selected="true" style="display:flex;justify-content:center;align-items:center;gap:7px;min-height:40px;border:0;border-radius:8px;background:#3e7751;color:#fff;font-weight:700;cursor:pointer">Patrón <span data-role="tab-count">…</span></button>'+
+      '<button type="button" role="tab" data-pending-tab="preinjerto_variedad" aria-selected="false" style="display:flex;justify-content:center;align-items:center;gap:7px;min-height:40px;border:0;border-radius:8px;background:#eef4eb;color:#3d7651;font-weight:700;cursor:pointer">Variedad <span data-role="tab-count">…</span></button></div>'+
       '<div data-role="pending-status" aria-live="polite" style="padding:0 16px 7px;color:#60758b;font-size:11px">Actualizando ubicación y pendientes…</div>'+
       '<div data-role="pending-list" style="flex:1;min-height:100px;overflow:auto;padding:0 14px 14px"><div style="padding:24px;text-align:center;color:#60758b;font-size:13px">Cargando partidas…</div></div></section>';
     document.body.appendChild(pendingOverlay);

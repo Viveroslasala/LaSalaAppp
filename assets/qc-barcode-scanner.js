@@ -68,21 +68,21 @@
     if (overlay) return;
     overlay = document.createElement('div');
     overlay.id = 'app-r-qc-barcode-overlay';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:100500;background:rgba(13,25,16,.72);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:100500;background:rgba(23,53,36,.72);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box';
     overlay.innerHTML =
       '<section role="dialog" aria-modal="true" aria-labelledby="app-r-qc-barcode-title" style="width:min(100%,520px);max-height:94vh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 18px 60px rgba(0,0,0,.28);font-family:inherit;box-sizing:border-box">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">' +
-          '<div><h2 id="app-r-qc-barcode-title" style="margin:0;font-size:19px;color:#20352a">Escanear tablilla</h2>' +
+          '<div><h2 id="app-r-qc-barcode-title" style="margin:0;font-size:19px;color:#1f462f">Escanear tablilla</h2>' +
           '<div style="font-size:12px;color:#65736a;margin-top:3px">Lee el código de barras Code 39 de la partida.</div></div>' +
-          '<button type="button" data-action="close" aria-label="Cerrar" style="border:0;background:#edf2ee;border-radius:9px;width:38px;height:38px;font-size:22px;cursor:pointer;color:#263b2c">×</button>' +
+          '<button type="button" data-action="close" aria-label="Cerrar" style="border:0;background:#edf2ee;border-radius:9px;width:38px;height:38px;font-size:22px;cursor:pointer;color:#224c33">×</button>' +
         '</div>' +
         '<div style="position:relative;background:#101510;border-radius:12px;overflow:hidden;min-height:180px;display:flex;align-items:center;justify-content:center">' +
           '<video data-role="video" playsinline muted style="display:none;width:100%;max-height:42vh;object-fit:cover"></video>' +
-          '<div data-role="camera-placeholder" style="padding:24px;text-align:center;color:#e8f0e9;font-size:13px">Activa la cámara y enfoca el código de barras.</div>' +
-          '<div aria-hidden="true" style="position:absolute;left:8%;right:8%;top:50%;height:2px;background:#75d28a;box-shadow:0 0 8px #75d28a"></div>' +
+          '<div data-role="camera-placeholder" style="padding:24px;text-align:center;color:#e6efe5;font-size:13px">Activa la cámara y enfoca el código de barras.</div>' +
+          '<div aria-hidden="true" style="position:absolute;left:8%;right:8%;top:50%;height:2px;background:#92ba96;box-shadow:0 0 8px #92ba96"></div>' +
         '</div>' +
         '<div style="display:flex;gap:8px;margin-top:11px">' +
-          '<button type="button" data-action="start" disabled style="flex:1;border:0;border-radius:9px;padding:11px 13px;background:#1769aa;color:#fff;font-size:14px;font-weight:700;cursor:pointer">Comprobando lector…</button>' +
+          '<button type="button" data-action="start" disabled style="flex:1;border:0;border-radius:9px;padding:11px 13px;background:#427e56;color:#fff;font-size:14px;font-weight:700;cursor:pointer">Comprobando lector…</button>' +
         '</div>' +
         '<p data-role="status" aria-live="polite" style="min-height:18px;margin:10px 0 12px;font-size:12px;color:#405344">Comprobando si este navegador puede leer Code 39…</p>' +
         '<div data-role="results" style="margin-top:10px"></div>' +
@@ -283,13 +283,13 @@
     var heading = document.createElement('div');
     heading.textContent = 'La partida ' + code + ' aparece en ' + matches.length +
       ' registros QC. Elige la línea que quieres inspeccionar:';
-    heading.style.cssText = 'font-size:13px;font-weight:700;color:#263b2c;margin:12px 0 7px';
+    heading.style.cssText = 'font-size:13px;font-weight:700;color:#224c33;margin:12px 0 7px';
     resultsNode.appendChild(heading);
 
     matches.forEach(function (record) {
       var button = document.createElement('button');
       button.type = 'button';
-      button.style.cssText = 'display:flex;width:100%;flex-direction:column;align-items:stretch;gap:5px;text-align:left;margin:7px 0;padding:12px;border:1px solid #d5dfd5;border-radius:10px;background:#fff;color:#263b2c;cursor:pointer';
+      button.style.cssText = 'display:flex;width:100%;flex-direction:column;align-items:stretch;gap:5px;text-align:left;margin:7px 0;padding:12px;border:1px solid #d5dfd5;border-radius:10px;background:#fff;color:#224c33;cursor:pointer';
       var top = document.createElement('span');
       top.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px';
       var title = document.createElement('strong');
@@ -341,7 +341,7 @@
           '<form onsubmit="event.preventDefault();window.AppRQCBarcode.search(this.querySelector(\'input\').value)" style="margin-bottom:12px">' +
             '<div style="display:flex;gap:7px">' +
               '<input id="app-r-qc-search-input" type="search" inputmode="text" autocomplete="off" placeholder="Escribe el código de partida" aria-label="Código de partida" style="min-width:0;flex:1;border:1px solid #b7c3b8;border-radius:9px;padding:10px 12px;font-size:16px;box-sizing:border-box">' +
-              '<button type="submit" aria-label="Buscar partida" title="Buscar partida" style="display:flex;align-items:center;justify-content:center;width:46px;min-width:46px;border:0;border-radius:9px;background:#1769aa;color:#fff;cursor:pointer">' +
+              '<button type="submit" aria-label="Buscar partida" title="Buscar partida" style="display:flex;align-items:center;justify-content:center;width:46px;min-width:46px;border:0;border-radius:9px;background:#427e56;color:#fff;cursor:pointer">' +
                 '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.7"></circle><path d="m16 16 4.3 4.3"></path></svg>' +
               '</button>' +
             '</div>' +
@@ -349,8 +349,8 @@
           '<div data-role="status" aria-live="polite" style="margin:0;font-size:12px;color:#405344"></div>' +
           '<div data-role="results" style="margin:0"></div>' +
           '<button type="button" onclick="window.AppRQCBarcode.open()" aria-label="Escanear código de barras de una tablilla" ' +
-            'style="display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:74px;border:2px solid #317eb7;border-bottom:3px solid #317eb7;border-radius:11px;padding:11px 14px;background:#eaf3e9;color:#315d49;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 4px rgba(35,95,135,.14);font-size:14px;font-weight:800;cursor:pointer">' +
-            '<span aria-hidden="true" style="font-size:19px;color:#3979a7">▥</span><span>Escanear tablilla</span></button>' +
+            'style="display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:74px;border:2px solid #559163;border-bottom:3px solid #559163;border-radius:11px;padding:11px 14px;background:#e8f0e6;color:#2f6243;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 4px rgba(57,113,77,.14);font-size:14px;font-weight:800;cursor:pointer">' +
+            '<span aria-hidden="true" style="font-size:19px;color:#518d61">▥</span><span>Escanear tablilla</span></button>' +
         '</div>';
       return action + original;
     };

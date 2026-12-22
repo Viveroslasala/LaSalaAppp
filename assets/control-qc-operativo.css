@@ -1,39 +1,39 @@
 /* Captura QC cuantitativa en frontend; sin alterar las tarjetas ni los checks originales. */
-.qco-overlay{position:fixed;inset:0;z-index:2147483640;background:rgba(17,34,58,.65);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:clamp(10px,3vw,25px)}
-.qco-dialog{background:#fff;color:#24445f;border-radius:14px;width:min(100%,740px);max-height:none;box-shadow:0 15px 55px rgba(0,0,0,.3);margin:auto;overflow:hidden}
-.qco-header{position:sticky;top:0;z-index:2;background:#edf5ff;border-bottom:1px solid #cbddec;padding:14px 17px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.qco-title{font-size:18px;font-weight:800;color:#1558a0}
-.qco-close{border:1px solid #bed2e8;background:white;color:#1558a0;font-size:20px;font-weight:bold;border-radius:8px;width:37px;height:37px;cursor:pointer;flex:none}
-.qco-body{padding:18px}.qco-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:#4e6780;margin:8px 0 12px}
-.qco-chip{background:#edf5ff;border-radius:7px;padding:6px 8px}
-.qco-total{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;font-weight:800;color:#1558a0;padding:12px 0}
-.qco-total input{width:145px;max-width:100%;border:1.5px solid #9fbedf;border-radius:7px;font-size:16px;padding:9px}
-.qco-cat{border:1px solid #d7e4f1;border-radius:10px;padding:12px;margin:10px 0;min-width:0}
-.qco-cat legend{padding:0 5px;font-size:14px;font-weight:800;color:#1558a0}
+.qco-overlay{position:fixed;inset:0;z-index:2147483640;background:rgba(29,67,45,.65);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:clamp(10px,3vw,25px)}
+.qco-dialog{background:#fff;color:#2c5d3f;border-radius:14px;width:min(100%,740px);max-height:none;box-shadow:0 15px 55px rgba(0,0,0,.3);margin:auto;overflow:hidden}
+.qco-header{position:sticky;top:0;z-index:2;background:#eef4ec;border-bottom:1px solid #d7e6d6;padding:14px 17px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.qco-title{font-size:18px;font-weight:800;color:#3e7751}
+.qco-close{border:1px solid #cee1cd;background:white;color:#3e7751;font-size:20px;font-weight:bold;border-radius:8px;width:37px;height:37px;cursor:pointer;flex:none}
+.qco-body{padding:18px}.qco-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:#48855b;margin:8px 0 12px}
+.qco-chip{background:#eef4ec;border-radius:7px;padding:6px 8px}
+.qco-total{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;font-weight:800;color:#3e7751;padding:12px 0}
+.qco-total input{width:145px;max-width:100%;border:1.5px solid #b7d3b7;border-radius:7px;font-size:16px;padding:9px}
+.qco-cat{border:1px solid #dfebde;border-radius:10px;padding:12px;margin:10px 0;min-width:0}
+.qco-cat legend{padding:0 5px;font-size:14px;font-weight:800;color:#3e7751}
 .qco-option{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,128px);gap:9px;align-items:center;padding:7px;background:#f7faff;border-radius:7px;margin:5px 0}
-.qco-option label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650;cursor:pointer;color:#294968}
-.qco-option input[type=checkbox]{width:17px;height:17px;accent-color:#1558a0;flex:none}
-.qco-option input[type=number]{width:100%;min-width:0;border:1px solid #b9cde2;border-radius:7px;padding:8px;font-size:14px;color:#164d7d}
-.qco-option input[disabled]{background:#e9eef4;color:#77899d}
-.qco-feedback{border-radius:8px;background:#eff6ff;color:#204d78;font-size:12px;line-height:1.5;padding:11px 13px;margin:12px 0}
-.qco-feedback.error{background:#fff0f0;color:#9b2929}.qco-feedback.success{background:#e6f7eb;color:#22663f}
-.qco-indicators{border:1px solid #d7e4f0;border-radius:9px;margin:12px 0;background:#fff}
-.qco-indicators>summary{cursor:pointer;padding:11px 12px;color:#1558a0;font-size:13px;font-weight:800;list-style-position:inside}
-.qco-indicators[open]>summary{border-bottom:1px solid #e3edf6}
+.qco-option label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650;cursor:pointer;color:#306444}
+.qco-option input[type=checkbox]{width:17px;height:17px;accent-color:#3e7751;flex:none}
+.qco-option input[type=number]{width:100%;min-width:0;border:1px solid #c9dec8;border-radius:7px;padding:8px;font-size:14px;color:#306545}
+.qco-option input[disabled]{background:#e8f0e6;color:#77899d}
+.qco-feedback{border-radius:8px;background:#eff4ec;color:#326747;font-size:12px;line-height:1.5;padding:11px 13px;margin:12px 0}
+.qco-feedback.error{background:#fff0f0;color:#9b2929}.qco-feedback.success{background:#e8f0e6;color:#2d5f41}
+.qco-indicators{border:1px solid #dfebde;border-radius:9px;margin:12px 0;background:#fff}
+.qco-indicators>summary{cursor:pointer;padding:11px 12px;color:#3e7751;font-size:13px;font-weight:800;list-style-position:inside}
+.qco-indicators[open]>summary{border-bottom:1px solid #e6efe5}
 .qco-indicator-list{max-height:280px;overflow:auto}
-.qco-indicator-row{display:grid;grid-template-columns:minmax(115px,1.5fr) minmax(75px,1fr) minmax(105px,1fr);gap:9px;align-items:center;padding:9px 12px;font-size:12px;color:#294e6f;border-bottom:1px solid #edf1f6}
+.qco-indicator-row{display:grid;grid-template-columns:minmax(115px,1.5fr) minmax(75px,1fr) minmax(105px,1fr);gap:9px;align-items:center;padding:9px 12px;font-size:12px;color:#326747;border-bottom:1px solid #eaf2e8}
 .qco-indicator-row:last-child{border-bottom:none}
 .qco-indicator-row>span:nth-child(2),.qco-indicator-row>span:nth-child(3){font-variant-numeric:tabular-nums}
 .qco-indicator-head{font-weight:750;color:#5b7084;background:#f7fafd}
 .qco-indicator-value.warning{color:#995c00;font-weight:800}
 .qco-indicator-value.critical{color:#af2525;font-weight:800}
 .qco-footer{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding-top:13px}
-.qco-save{background:#1558a0;color:white;font-weight:800;border:0;border-radius:8px;padding:11px 17px;cursor:pointer}
-.qco-secondary{background:#f4f7fb;color:#325879;border:1px solid #cbdcec;border-radius:8px;padding:11px 17px;cursor:pointer;font-weight:700}
+.qco-save{background:#3e7751;color:white;font-weight:800;border:0;border-radius:8px;padding:11px 17px;cursor:pointer}
+.qco-secondary{background:#f4f7fb;color:#39724e;border:1px solid #d7e6d6;border-radius:8px;padding:11px 17px;cursor:pointer;font-weight:700}
 @media(max-width:560px){.qco-overlay{padding:0}.qco-dialog{border-radius:0;min-height:100dvh;width:100%}.qco-body{padding:12px}.qco-header{padding:10px 12px}.qco-option{grid-template-columns:minmax(0,1fr) 105px;gap:6px}}
 
 /* Editor cuantitativo integrado en la propia ficha de Túnel y Carga. */
-.qco-inline{width:100%;min-width:0;margin:10px 0;border:1px solid #a8c4e8;border-radius:11px;background:#fff;box-shadow:0 2px 10px rgba(21,88,160,.09)}
+.qco-inline{width:100%;min-width:0;margin:10px 0;border:1px solid #c2dac1;border-radius:11px;background:#fff;box-shadow:0 2px 10px rgba(62,119,81,.09)}
 .qco-inline .qco-dialog{width:100%;max-height:none;margin:0;border-radius:11px;box-shadow:none}
 .qco-inline .qco-header{position:relative;padding:10px 12px}
 .qco-inline .qco-title{font-size:14px}
@@ -41,11 +41,11 @@
 .qco-inline .qco-meta{display:none}
 .qco-inline .qco-cat{padding:8px 10px;margin:7px 0}
 .qco-inline .qco-option{grid-template-columns:minmax(0,1fr) minmax(85px,120px);padding:5px 8px}
-.qco-inline .qco-option label{font-size:12px;font-weight:650;color:#294968}
+.qco-inline .qco-option label{font-size:12px;font-weight:650;color:#306444}
 /* Resaltar siempre la opción favorable OK, nunca checks históricos como Grande o No. */
-.qco-inline .qco-option[data-option="ok"]{background:#e8f2ff}
+.qco-inline .qco-option[data-option="ok"]{background:#ecf3ea}
 .qco-inline .qco-footer{position:relative}
-.qco-inline.qco-floating{position:fixed;inset:0;z-index:2147483640;overflow-y:auto;background:rgba(17,34,58,.65);display:flex;justify-content:center;align-items:flex-start;padding:16px;margin:0;border:0;border-radius:0;box-shadow:none}
+.qco-inline.qco-floating{position:fixed;inset:0;z-index:2147483640;overflow-y:auto;background:rgba(29,67,45,.65);display:flex;justify-content:center;align-items:flex-start;padding:16px;margin:0;border:0;border-radius:0;box-shadow:none}
 .qco-inline.qco-floating .qco-dialog{width:min(100%,740px);margin:auto;border-radius:12px;box-shadow:0 15px 55px rgba(0,0,0,.3)}
 @media(max-width:560px){
   .qco-inline .qco-dialog{min-height:0;border-radius:10px}
@@ -58,36 +58,36 @@
 /* Cantidades y checks en una sola fila, sin categorías duplicadas. */
 .qco-inline.qco-merged .qco-cat{display:none}
 .qco-live-slot{display:inline-flex;align-items:center;margin-right:5px}
-.qco-live-control{display:inline-flex;align-items:center;gap:5px;color:#1558a0;font-size:11px;font-weight:650;white-space:nowrap}
-.qco-live-control input{width:66px;min-width:0;padding:6px 5px;border:1.5px solid #9fbedf;border-radius:6px;color:#164d7d;font-size:13px;font-weight:700;background:#fff;font-variant-numeric:tabular-nums}
-.qco-live-control input:disabled{background:#e9eef4;color:#77899d}
-.qco-live-control:has(span){padding:4px 7px;background:#edf5ff;border-radius:7px}
+.qco-live-control{display:inline-flex;align-items:center;gap:5px;color:#3e7751;font-size:11px;font-weight:650;white-space:nowrap}
+.qco-live-control input{width:66px;min-width:0;padding:6px 5px;border:1.5px solid #b7d3b7;border-radius:6px;color:#306545;font-size:13px;font-weight:700;background:#fff;font-variant-numeric:tabular-nums}
+.qco-live-control input:disabled{background:#e8f0e6;color:#77899d}
+.qco-live-control:has(span){padding:4px 7px;background:#eef4ec;border-radius:7px}
 @media(max-width:560px){
   .qco-live-slot{margin-right:3px}
   .qco-live-control input{width:56px;padding:6px 4px;font-size:12px}
   .qco-inline.qco-merged .qco-body{padding:9px 12px}
 }
 
-.qco-live-indicator{font-size:10px;font-weight:700;color:#58718b;font-variant-numeric:tabular-nums}
+.qco-live-indicator{font-size:10px;font-weight:700;color:#538e62;font-variant-numeric:tabular-nums}
 .qco-live-indicator.warning{color:#995c00}
 .qco-live-indicator.critical{color:#af2525}
 
 /* Cuadre compacto y provisional: informa durante la captura, no altera el check. */
-.qco-balance,.qco-live-balance{margin-left:9px;font-size:11px;font-weight:750;color:#1558a0;font-variant-numeric:tabular-nums}
+.qco-balance,.qco-live-balance{margin-left:9px;font-size:11px;font-weight:750;color:#3e7751;font-variant-numeric:tabular-nums}
 .qco-balance.is-warning,.qco-live-balance.is-warning{color:#a45d00}
 .qco-balance[hidden],.qco-live-balance[hidden]{display:none}
 
 /* Entrada única por partida al editor cuantitativo, sin botón duplicado. */
-.qco-partida-title{font-size:19px;font-weight:900;color:#1558a0;margin-top:3px;letter-spacing:.02em}
+.qco-partida-title{font-size:19px;font-weight:900;color:#3e7751;margin-top:3px;letter-spacing:.02em}
 .qco-partida-link{display:block;max-width:100%;text-align:left;font:inherit;font-size:19px;font-weight:900;
   line-height:1.22;letter-spacing:.02em;background:none;border:0;padding:0;cursor:pointer;
-  color:#1558a0;text-decoration:underline;text-decoration-color:#aac8e7;text-underline-offset:3px;
+  color:#3e7751;text-decoration:underline;text-decoration-color:#c3dac2;text-underline-offset:3px;
   overflow-wrap:anywhere}
-.qco-partida-link:hover,.qco-partida-link:focus-visible{color:#0e3c71;text-decoration-color:currentColor}
+.qco-partida-link:hover,.qco-partida-link:focus-visible{color:#2a5b3e;text-decoration-color:currentColor}
 
 /* Captura compacta para uso en móvil, sin ocultar datos ni cambiar validaciones. */
 .qco-choices{display:grid;gap:5px}
-.qco-inline .qco-total input:disabled,.qco-inline .qco-option input:disabled{background:#eef2f6;color:#77899d}
+.qco-inline .qco-total input:disabled,.qco-inline .qco-option input:disabled{background:#ebf2e9;color:#77899d}
 @media(max-width:560px){
   .qco-inline{margin:8px 0;border-radius:9px}
   .qco-inline .qco-header{padding:8px 11px}
@@ -107,7 +107,7 @@
   .qco-inline .qco-option[data-option=noEvaluada] label{min-height:0}
   .qco-inline .qco-footer{position:sticky;bottom:0;z-index:1;justify-content:stretch;
     flex-wrap:nowrap;gap:8px;padding:9px 0 calc(9px + env(safe-area-inset-bottom));
-    background:#fff;border-top:1px solid #dbe7f2}
+    background:#fff;border-top:1px solid #e2ece1}
   .qco-inline .qco-save,.qco-inline .qco-secondary{min-height:45px;padding:8px 10px}
   .qco-inline .qco-save{flex:1}
   .qco-inline .qco-feedback{margin:8px 0;padding:9px 11px}
@@ -117,20 +117,20 @@
 
 /* Una sola edición visible: observaciones y foto siguen en Control histórico. */
 [data-qc-legacy-extras].qco-original-hidden{display:none!important}
-.qco-inline .qco-legacy-extras{border-top:1px solid #dce8f4;padding-top:10px;margin-top:13px}
-.qco-inline .qco-extras-heading{font-size:13px;font-weight:800;color:#1558a0;margin-bottom:8px}
+.qco-inline .qco-legacy-extras{border-top:1px solid #e3ede2;padding-top:10px;margin-top:13px}
+.qco-inline .qco-extras-heading{font-size:13px;font-weight:800;color:#3e7751;margin-bottom:8px}
 .qco-inline .qco-extras-content{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
 .qco-inline .qco-notes{display:flex;flex-direction:column;gap:5px;min-width:0}
-.qco-inline .qco-notes span{font-size:11px;font-weight:750;color:#4b6277}
+.qco-inline .qco-notes span{font-size:11px;font-weight:750;color:#437f56}
 .qco-inline .qco-notes input{box-sizing:border-box;width:100%;min-height:43px;padding:9px 10px;
-  border:1px solid #c0d4e9;border-radius:8px;font-size:14px;color:#24445f}
+  border:1px solid #d0e2cf;border-radius:8px;font-size:14px;color:#2c5d3f}
 .qco-inline .qco-photo-area{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .qco-inline .qco-photo-area img{display:block;max-width:72px;max-height:64px;
-  object-fit:contain;border:1px solid #c1d5e9;border-radius:7px;cursor:pointer}
+  object-fit:contain;border:1px solid #d0e2cf;border-radius:7px;cursor:pointer}
 .qco-inline .qco-photo-area img[hidden]{display:none}
 .qco-inline .qco-photo-action{position:relative;display:inline-flex;align-items:center;justify-content:center;
-  min-height:43px;padding:8px 13px;box-sizing:border-box;color:#1558a0;
-  background:#edf5ff;border:1px solid #a7c5e7;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer}
+  min-height:43px;padding:8px 13px;box-sizing:border-box;color:#3e7751;
+  background:#eef4ec;border:1px solid #c1d9c0;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer}
 .qco-inline .qco-photo-action input{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}
 @media(max-width:560px){
   .qco-inline .qco-extras-content{grid-template-columns:minmax(0,1fr)}
@@ -139,15 +139,15 @@
 }
 
 /* QC porcentual: selección táctil y porcentaje único al pie de cada apartado. */
-.qco-inline .qco-cat{padding:11px 12px;margin:8px 0;border:1px solid #c5d9ed}
-.qco-inline .qco-cat legend{font-size:14px;color:#1558a0}
+.qco-inline .qco-cat{padding:11px 12px;margin:8px 0;border:1px solid #d4e5d3}
+.qco-inline .qco-cat legend{font-size:14px;color:#3e7751}
 .qco-inline .qco-choices{display:flex;flex-wrap:wrap;gap:7px}
-.qco-inline .qco-option{display:inline-flex;grid-template-columns:none;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;margin:0;padding:9px 12px;min-height:42px;border:1px solid #cbdef0;border-radius:8px;background:#f5f9ff;cursor:pointer}
-.qco-inline .qco-option[data-option="ok"]{background:#e8f2ff}
-.qco-inline .qco-option input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#1558a0}
-.qco-inline .qco-percent-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #d6e5f5;margin-top:10px;padding-top:10px;font-size:13px;font-weight:800;color:#1558a0}
-.qco-inline .qco-percent{min-width:110px;min-height:43px;padding:8px 12px;font-size:16px;color:#1558a0;border:1px solid #a8c7e9;border-radius:8px;background:#fff;font-weight:800;cursor:pointer}
-.qco-inline .qco-percent:disabled{opacity:1;color:#456581;background:#edf3fa;cursor:default}
+.qco-inline .qco-option{display:inline-flex;grid-template-columns:none;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;margin:0;padding:9px 12px;min-height:42px;border:1px solid #d9e7d8;border-radius:8px;background:#f5f9ff;cursor:pointer}
+.qco-inline .qco-option[data-option="ok"]{background:#ecf3ea}
+.qco-inline .qco-option input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#3e7751}
+.qco-inline .qco-percent-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #e1ece0;margin-top:10px;padding-top:10px;font-size:13px;font-weight:800;color:#3e7751}
+.qco-inline .qco-percent{min-width:110px;min-height:43px;padding:8px 12px;font-size:16px;color:#3e7751;border:1px solid #c3dac2;border-radius:8px;background:#fff;font-weight:800;cursor:pointer}
+.qco-inline .qco-percent:disabled{opacity:1;color:#458158;background:#ecf3ea;cursor:default}
 .qco-inline .qco-total{padding:9px 3px;font-size:13px}
 .qco-inline .qco-total-value{font-variant-numeric:tabular-nums}
 @media(max-width:560px){.qco-inline .qco-choices{display:flex;gap:7px}.qco-inline .qco-option{display:inline-flex;flex-direction:row;align-items:center;justify-content:flex-start;min-height:45px;padding:9px 11px}.qco-inline .qco-option[data-option=noEvaluada]{display:inline-flex;grid-column:auto}.qco-inline .qco-percent{min-width:120px;min-height:46px}}
@@ -159,17 +159,17 @@
 .qco-inline .qco-option[data-option=noEvaluada]{
   box-sizing:border-box;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
   width:100%;min-height:42px;margin:0;padding:8px 12px;gap:11px;
-  border:1px solid #cadcec;border-radius:8px;
-  background:#f6f9fd;color:#294968;font-size:13px;font-weight:750;cursor:pointer;
+  border:1px solid #d6e6d5;border-radius:8px;
+  background:#f6f9fd;color:#306444;font-size:13px;font-weight:750;cursor:pointer;
 }
 .qco-inline .qco-option input[type=checkbox]{
-  width:19px;height:19px;margin:0;accent-color:#1558a0;flex:none
+  width:19px;height:19px;margin:0;accent-color:#3e7751;flex:none
 }
 .qco-inline .qco-option:has(input:checked){
-  border-color:#2874b8;background:#e2f0ff;color:#104f88;
-  box-shadow:inset 3px 0 0 #2874b8
+  border-color:#518d61;background:#eaf1e8;color:#326747;
+  box-shadow:inset 3px 0 0 #518d61
 }
-.qco-inline .qco-option:focus-within{outline:2px solid #7bade0;outline-offset:1px}
+.qco-inline .qco-option:focus-within{outline:2px solid #a1c4a3;outline-offset:1px}
 .qco-inline .qco-option[data-option=noEvaluada]{font-weight:600;color:#617a91}
 .qco-inline .qco-percent-row{margin-top:9px;padding:11px 3px 1px}
 @media(max-width:560px){
@@ -182,7 +182,7 @@
 /* 0.75 — Porcentaje global por categoría, una opción salvo enfermedades de Sanidad. */
 .qco-inline .qco-percent-row{display:flex;align-items:center;justify-content:space-between}
 .qco-inline .qco-percent{width:115px;min-width:110px;max-width:135px;margin-left:auto}
-.qco-inline .qco-percent:disabled{opacity:1;background:#edf3fa;color:#55728d}
+.qco-inline .qco-percent:disabled{opacity:1;background:#ecf3ea;color:#528e61}
 .qco-inline .qco-health-legacy,
 .qco-inline .qco-choice-legacy{color:#94651c;font-size:12px;line-height:1.45;margin:9px 0 3px}
 .qco-inline .qco-health-legacy[hidden],
@@ -197,18 +197,18 @@
 .qco-inline .qco-health-choice{display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer;font-size:13px;font-weight:750}
 .qco-inline .qco-health-choice span{min-width:0;line-height:1.25}
 .qco-inline .qco-disease-select{box-sizing:border-box;width:112px;min-width:112px;min-height:43px;
-  margin-left:auto;padding:7px 9px;border:1px solid #a3c5e6;border-radius:8px;
-  background:#fff;color:#1558a0;font-size:16px;font-weight:750;text-align:right}
-.qco-inline .qco-disease-select:disabled{background:#edf3fa;color:#7089a0}
+  margin-left:auto;padding:7px 9px;border:1px solid #bed7bd;border-radius:8px;
+  background:#fff;color:#3e7751;font-size:16px;font-weight:750;text-align:right}
+.qco-inline .qco-disease-select:disabled{background:#ecf3ea;color:#6ca275}
 .qco-inline .qco-global-result{margin:17px 0 12px;padding:16px 13px;
-  border:1px solid #a2c4e7;border-radius:11px;background:#edf5ff}
-.qco-inline .qco-global-heading{font-size:15px;color:#1558a0;font-weight:800}
+  border:1px solid #bed7bd;border-radius:11px;background:#eef4ec}
+.qco-inline .qco-global-heading{font-size:15px;color:#3e7751;font-weight:800}
 .qco-inline .qco-global-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
-.qco-inline .qco-global-row span{font-weight:700;font-size:13px;color:#245886}
+.qco-inline .qco-global-row span{font-weight:700;font-size:13px;color:#39714d}
 .qco-inline .qco-global-percent{box-sizing:border-box;width:122px;min-width:116px;min-height:47px;
-  padding:8px 10px;border:1px solid #8cb6de;border-radius:8px;
-  color:#1558a0;background:#fff;font-size:17px;font-weight:800}
-.qco-inline .qco-global-percent:disabled{color:#69829b;background:#e2ebf4}
+  padding:8px 10px;border:1px solid #abcbac;border-radius:8px;
+  color:#3e7751;background:#fff;font-size:17px;font-weight:800}
+.qco-inline .qco-global-percent:disabled{color:#69829b;background:#e5efe4}
 .qco-inline .qco-global-review{margin:8px 0 0;font-size:12px;line-height:1.45;color:#94651c}
 .qco-inline .qco-global-review[hidden]{display:none}
 @media(max-width:560px){
@@ -222,15 +222,15 @@
 /* QC 0.111 — miniaturas independientes por inspección Túnel/Carga. */
 .qco-inline .qco-photo-area{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
 .qco-inline .qco-photo-gallery{box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;width:100%;min-width:0}
-.qco-inline .qco-photo-tile{position:relative;min-width:0;aspect-ratio:1;border:1px solid #c4d7ea;border-radius:9px;overflow:hidden;background:#edf5ff}
+.qco-inline .qco-photo-tile{position:relative;min-width:0;aspect-ratio:1;border:1px solid #d2e3d1;border-radius:9px;overflow:hidden;background:#eef4ec}
 .qco-inline .qco-photo-open{display:block;width:100%;height:100%;border:0;padding:0;background:transparent;cursor:zoom-in}
 .qco-inline .qco-photo-tile .qco-photo-open img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border:0;border-radius:0}
 .qco-inline .qco-photo-delete{position:absolute;right:4px;top:4px;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid #991b1b;border-radius:7px;background:#c62828;color:#fff;font-size:17px;cursor:pointer}
 .qco-inline .qco-photo-delete:disabled{opacity:.55;cursor:wait}
-.qco-inline .qco-photo-open:focus-visible,.qco-inline .qco-photo-delete:focus-visible{outline:3px solid #5f9dd7;outline-offset:-3px}
+.qco-inline .qco-photo-open:focus-visible,.qco-inline .qco-photo-delete:focus-visible{outline:3px solid #86b18c;outline-offset:-3px}
 .qco-inline .qco-photo-empty{font-size:12px;color:#647b90;grid-column:1/-1}
 .qco-inline .qco-photo-error{font-size:12px;color:#a12525;grid-column:1/-1}
-.qco-inline .qco-photo-top{padding:12px;border:1px solid #c5d9ed;border-radius:10px;background:#f8fbff;margin:10px 0}
+.qco-inline .qco-photo-top{padding:12px;border:1px solid #d4e5d3;border-radius:10px;background:#f8fbff;margin:10px 0}
 @media(max-width:560px){
   .qco-inline .qco-photo-gallery{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
   .qco-inline .qco-photo-top{padding:10px}
@@ -239,39 +239,39 @@
 
 /* QC 0.111 SharePoint — diferenciar evidencia confirmada y pendiente local. */
 .qco-inline .qco-photo-sync{display:inline-flex;align-items:center;justify-content:center;
-  min-height:43px;padding:9px 13px;border:1px solid #a7c5e7;border-radius:8px;
-  background:#1558a0;color:white;font-size:12px;font-weight:800;cursor:pointer}
+  min-height:43px;padding:9px 13px;border:1px solid #c1d9c0;border-radius:8px;
+  background:#3e7751;color:white;font-size:12px;font-weight:800;cursor:pointer}
 .qco-inline .qco-photo-sync[hidden]{display:none}
 .qco-inline .qco-photo-sync:disabled{opacity:.5;cursor:default}
 .qco-inline .qco-photo-source{position:absolute;bottom:0;left:0;right:0;
-  background:rgba(13,42,73,.83);color:#fff;font-size:10px;font-weight:700;
+  background:rgba(31,71,48,.83);color:#fff;font-size:10px;font-weight:700;
   text-align:center;padding:4px 2px;pointer-events:none}
 .qco-inline .qco-photo-tile>.qco-photo-error{display:block;padding:11px 6px;
   font-size:11px;line-height:1.2;overflow-wrap:anywhere}
-.qco-inline .qco-photo-sync:focus-visible{outline:3px solid #6ca6df;outline-offset:2px}
+.qco-inline .qco-photo-sync:focus-visible{outline:3px solid #95bc99;outline-offset:2px}
 
 
 /* QC 0.112 — cámara real + selección multifoto, acciones explícitas en móvil/PC. */
 .qco-inline .qco-photo-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 .qco-inline button.qco-photo-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  min-height:44px;padding:9px 14px;background:#1558a0;color:#fff;border:1px solid #1558a0;
+  min-height:44px;padding:9px 14px;background:#3e7751;color:#fff;border:1px solid #3e7751;
   border-radius:8px;font-size:13px;font-weight:800;cursor:pointer}
-.qco-inline button.qco-photo-action:nth-of-type(2){background:#edf5ff;color:#1558a0;border-color:#a7c5e7}
+.qco-inline button.qco-photo-action:nth-of-type(2){background:#eef4ec;color:#3e7751;border-color:#c1d9c0}
 .qco-inline button.qco-photo-action:disabled{opacity:.5;cursor:wait}
 .qco-inline button.qco-photo-action i{font-size:19px}
 .qco-inline .qco-photo-input{position:absolute!important;width:1px!important;height:1px!important;
   opacity:0!important;overflow:hidden!important;pointer-events:none!important}
 .qco-camera-overlay{position:fixed;inset:0;z-index:2147483645;display:flex;align-items:center;
-  justify-content:center;background:rgba(6,19,35,.92);padding:12px;box-sizing:border-box}
+  justify-content:center;background:rgba(23,54,36,.92);padding:12px;box-sizing:border-box}
 .qco-camera-dialog{box-sizing:border-box;width:min(100%,760px);max-height:96vh;display:flex;
-  flex-direction:column;gap:13px;border-radius:12px;padding:14px;background:#fff;color:#173d6b}
-.qco-camera-dialog h3{margin:0;font-size:17px;color:#1558a0}
-.qco-camera-dialog video{display:block;width:100%;max-height:70vh;background:#051422;
+  flex-direction:column;gap:13px;border-radius:12px;padding:14px;background:#fff;color:#2b5c3f}
+.qco-camera-dialog h3{margin:0;font-size:17px;color:#3e7751}
+.qco-camera-dialog video{display:block;width:100%;max-height:70vh;background:#173524;
   object-fit:contain;border-radius:9px}
 .qco-camera-controls{display:flex;gap:10px;justify-content:flex-end}
 .qco-camera-controls button{min-height:44px;padding:10px 15px;border-radius:8px;
-  border:1px solid #b7cce2;background:#f4f9ff;color:#1558a0;font-weight:800;cursor:pointer}
-.qco-camera-controls .qco-camera-capture{background:#1558a0;color:#fff;border-color:#1558a0}
+  border:1px solid #c8ddc7;background:#f4f9ff;color:#3e7751;font-weight:800;cursor:pointer}
+.qco-camera-controls .qco-camera-capture{background:#3e7751;color:#fff;border-color:#3e7751}
 .qco-camera-controls button:disabled{opacity:.5;cursor:wait}
 @media(max-width:560px){
  .qco-inline .qco-photo-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
