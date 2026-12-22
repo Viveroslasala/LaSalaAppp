@@ -1030,6 +1030,12 @@ async function actualizarStorageJsonConEtag(key, valorInicial, mutador){
       if(cambio===undefined) return {ok:true,value:actual,noChange:true,result:undefined};
       const tieneValue=cambio && typeof cambio==='object' && !Array.isArray(cambio) && Object.prototype.hasOwnProperty.call(cambio,'value');
       const siguiente=tieneValue ? cambio.value : cambio;
+      if(key===ESPECIFICOS_PARTIDA_KEY){
+        const response=await guardarNodoPlanificacionTest(key,etag,JSON.stringify(siguiente));
+        if(response.ok)return {ok:true,value:siguiente,result:tieneValue?cambio.result:undefined};
+        if(response.status===412)continue;
+        return {ok:false,error:new Error('Específicos: HTTP '+response.status)};
+      }
       const result=tieneValue ? cambio.result : undefined;
       if(key===TAREAS_KEY){
         await ensureFirebaseIdTokenFresh();
@@ -17496,6 +17502,19 @@ async function loadFitoInvsData(invIds, forzar){
     return false;
   }
 }
+async function guardarNodoPlanificacionTest(key,etag,value){
+  if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)return new Response(null,{status:401});
+  return window.fetch('/api/admin-qc-dashboard?modo=planificaciones-write',{
+    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+    body:JSON.stringify({key,etag,value}),cache:'no-store'
+  });
+}
+async function guardarSombraPlanificacionTest(key,value){
+  const res=await appFetch(CLOUD_DB_URL+'/'+encodeURIComponent(key)+'.json',{headers:{'X-Firebase-ETag':'true'}});
+  const etag=res.headers.get('ETag');
+  if(!res.ok||!etag)return false;
+  return (await guardarNodoPlanificacionTest(key,etag,value)).ok;
+}
 async function actualizarFitoV2IndexConInv(invId){
   const url = `${CLOUD_DB_URL}/${encodeURIComponent(FITO_V2_INDEX_KEY)}.json`;
   const id = String(invId);
@@ -17511,11 +17530,7 @@ async function actualizarFitoV2IndexConInv(invId){
       if(!Array.isArray(ids)){ avisarFalloGuardado(); return false; }
       if(ids.map(String).includes(id)) return true;
       ids.push(id);
-      const putRes = await appFetch(url, {
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(ids))
-      });
+      const putRes=await guardarNodoPlanificacionTest(FITO_V2_INDEX_KEY,etag,JSON.stringify(ids));
       if(putRes.ok) return true;
       if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
     }catch(e){
@@ -17549,7 +17564,7 @@ async function syncFitoV2InvsDesdeCloud(cloud, invIds){
 
   for(let vuelta=1; vuelta<=5; vuelta++){
     for(const invId of pendientes){
-      const ok=await window.storage.set(fitoV2Key(invId), JSON.stringify(snapshots[invId]||{}));
+      const ok=await guardarSombraPlanificacionTest(fitoV2Key(invId),JSON.stringify(snapshots[invId]||{}));
       if(!ok){ avisarFalloGuardado(); return false; }
     }
 
@@ -17633,11 +17648,7 @@ async function saveFitoPatch(extraDeletes,expectedSnapshots){
         }
       });
 
-      const putRes=await appFetch(url,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(cloud))
-      });
+      const putRes=await guardarNodoPlanificacionTest(FITO_KEY,etag,JSON.stringify(cloud));
       if(putRes.ok){
         cloudGuardado=cloud;
         break;
@@ -23496,11 +23507,7 @@ async function syncEspecificosPartidaV2DesdeV1(cloudV1,partidaIds){
         if(val==null || typeof val!=='string'){ avisarFalloGuardado(); return false; }
         const bucketCloud=JSON.parse(val);
         idsBucket.forEach(id=>{ bucketCloud[id]=clonarEspecificosPartida(cloudV1[id]||[]); });
-        const putRes=await appFetch(url,{
-          method:'PUT',
-          headers:{'Content-Type':'application/json','if-match':etag},
-          body:JSON.stringify(JSON.stringify(bucketCloud))
-        });
+        const putRes=await guardarNodoPlanificacionTest(key,etag,JSON.stringify(bucketCloud));
         if(putRes.ok){
           guardado=true;
           especificosPartidaBucketIds[key]=new Set(Object.keys(bucketCloud));
@@ -23558,11 +23565,7 @@ async function syncEspecificosPartidaV2DesdeV1(cloudV1,partidaIds){
           if(!etag || val==null || typeof val!=='string') return false;
           const bucketCloud=JSON.parse(val);
           idsBucket.forEach(id=>{ bucketCloud[id]=clonarEspecificosPartida(latest[id]||[]); });
-          const putRes=await appFetch(url,{
-            method:'PUT',
-            headers:{'Content-Type':'application/json','if-match':etag},
-            body:JSON.stringify(JSON.stringify(bucketCloud))
-          });
+          const putRes=await guardarNodoPlanificacionTest(key,etag,JSON.stringify(bucketCloud));
           if(putRes.ok){ ok=true; break; }
           if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
         }catch(e){
@@ -23594,11 +23597,7 @@ async function saveEspecificosPartidaData(){
       if(val==null || typeof val!=='string'){ avisarFalloGuardado(); return false; }
       const cloud=JSON.parse(val);
       snapshot.forEach(x=>{ cloud[x.id]=clonarEspecificosPartida(x.regs); });
-      const putRes=await appFetch(url,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(cloud))
-      });
+      const putRes=await guardarNodoPlanificacionTest(ESPECIFICOS_PARTIDA_KEY,etag,JSON.stringify(cloud));
       if(putRes.ok){ cloudGuardado=cloud; break; }
       if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
     }catch(e){
@@ -23779,11 +23778,7 @@ async function actualizarEspecificosV2IndexConInv(invId){
       if(!Array.isArray(ids)){ avisarFalloGuardado(); return false; }
       if(ids.map(String).includes(id)) return true;
       ids.push(id);
-      const putRes=await appFetch(url,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(ids))
-      });
+      const putRes=await guardarNodoPlanificacionTest(ESPECIFICOS_V2_INDEX_KEY,etag,JSON.stringify(ids));
       if(putRes.ok) return true;
       if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
     }catch(e){
@@ -23815,7 +23810,7 @@ async function syncEspecificosV2InvsDesdeCloud(cloud,invIds){
 
   for(let vuelta=1; vuelta<=5; vuelta++){
     for(const invId of pendientes){
-      const ok=await window.storage.set(especificosV2Key(invId),JSON.stringify(snapshots[invId]||{}));
+      const ok=await guardarSombraPlanificacionTest(especificosV2Key(invId),JSON.stringify(snapshots[invId]||{}));
       if(!ok){ avisarFalloGuardado(); return false; }
     }
     const r=await window.storage.get(ESPECIFICOS_KEY);
@@ -23905,11 +23900,7 @@ async function saveEspecificosPatch(extraDeletes){
         }
       });
 
-      const putRes=await appFetch(url,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(cloud))
-      });
+      const putRes=await guardarNodoPlanificacionTest(ESPECIFICOS_KEY,etag,JSON.stringify(cloud));
       if(putRes.ok){ cloudGuardado=cloud; break; }
       if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
     }catch(e){
