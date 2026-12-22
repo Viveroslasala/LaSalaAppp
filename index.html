@@ -957,8 +957,37 @@ async function actualizarAvisosTest(mutador){
     return {ok:false,conflict:true};
   }catch(error){return {ok:false,error};}
 }
+// TEST: los avisos se leen y modifican mediante la API autenticada del entorno TEST.
+async function leerPushTest(){
+  await ensureFirebaseIdTokenFresh();
+  if(!firebaseIdToken)throw Error('Sesión no válida');
+  const r=await window.fetch('/api/push-test',{headers:{Authorization:'Bearer '+firebaseIdToken},cache:'no-store'});
+  if(!r.ok)throw Error('Avisos: HTTP '+r.status);
+  return r.json();
+}
+async function actualizarPushTest(mutador){
+  try{
+    for(let i=0;i<5;i++){
+      const {etag,value}=await leerPushTest();
+      const cambio=await mutador(value);
+      if(cambio===undefined)return {ok:true,value,noChange:true};
+      const wrapped=cambio&&typeof cambio==='object'&&Object.prototype.hasOwnProperty.call(cambio,'value');
+      const siguiente=wrapped?cambio.value:cambio,result=wrapped?cambio.result:undefined;
+      const r=await window.fetch('/api/push-test',{method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+        body:JSON.stringify({etag,value:siguiente}),cache:'no-store'});
+      if(r.status===412)continue;
+      if(!r.ok)throw Error('Avisos: HTTP '+r.status);
+      return {ok:true,value:siguiente,result};
+    }
+    return {ok:false,conflict:true};
+  }catch(error){return {ok:false,error};}
+}
 window.storage = {
   async get(key){
+    if(key==='lasala-push-subs-v1'){
+      try{const r=await leerPushTest();return {value:JSON.stringify(r.value)};}catch(_){return null;}
+    }
     if(key==='lasala-avisos-usuario-v1'){
       try{const r=await leerAvisosTest();return {value:JSON.stringify(r.value)};}catch(_){return null;}
     }
@@ -982,6 +1011,7 @@ window.storage = {
 
 async function actualizarStorageJsonConEtag(key, valorInicial, mutador){
   if(key==='lasala-avisos-usuario-v1')return actualizarAvisosTest(mutador);
+  if(key==='lasala-push-subs-v1')return actualizarPushTest(mutador);
   const url=`${CLOUD_DB_URL}/${encodeURIComponent(key)}.json`;
   for(let intento=1; intento<=5; intento++){
     try{
@@ -1979,7 +2009,19 @@ function pedirPermisoNotificaciones(){
 // notificación real a este dispositivo aunque la app esté cerrada, igual que
 // una red social. En iPhone, Apple (iOS 16.4+) solo lo permite si la app se
 // ha "Añadido a pantalla de inicio" y se abre desde ese icono, no desde Safari.
-const VAPID_PUBLIC_KEY = 'BK4XKAYQuVEGPc6Zj0XQVfJi5-dBSpOrGsTDcv4T2f-3ugbM22X5ePvnToYVBNytiFZ4cmOwx5-oTEBr95mkcMw';
+async function clavePushTest(){
+  const r=await window.fetch('/api/push-test?tipo=config',{cache:'no-store'});
+  if(!r.ok)throw Error('Push TEST no configurado');
+  const {publicKey}=await r.json();
+  if(!publicKey)throw Error('Clave push TEST ausente');
+  return publicKey;
+}
+function coincideClavePushTest(sub,key){
+  const actual=sub?.options?.applicationServerKey;
+  if(!actual)return false;
+  const a=new Uint8Array(actual),b=urlBase64ToUint8Array(key);
+  return a.length===b.length&&a.every((v,i)=>v===b[i]);
+}
 const PUSH_SUBS_KEY = 'lasala-push-subs-v1';
 function urlBase64ToUint8Array(base64String){
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -1999,13 +2041,19 @@ async function activarNotificacionesPush(){
     if(permiso!=='granted'){ showToast('No se han activado los avisos'); return; }
     const reg=await navigator.serviceWorker.register('sw.js');
     await navigator.serviceWorker.ready;
-    let sub=await reg.pushManager.getSubscription();
-    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+    const publicKey=await clavePushTest();
+    let sub=await reg.pushManager.getSubscription(),anterior=null;
+    if(sub&&!coincideClavePushTest(sub,publicKey)){
+      anterior=sub.endpoint;
+      if(!await sub.unsubscribe())throw Error('No se pudo renovar la suscripción');
+      sub=null;
+    }
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(publicKey)});
     const json=sub.toJSON();
     const tx=await actualizarStorageJsonConEtag(PUSH_SUBS_KEY,{},cloud=>{
       if(!cloud||typeof cloud!=='object'||Array.isArray(cloud)) cloud={};
-      const lista=Array.isArray(cloud[currentUser])?cloud[currentUser].slice():[];
-      if(!lista.some(x=>x.endpoint===json.endpoint)) lista.push(json);
+      const lista=(Array.isArray(cloud[currentUser])?cloud[currentUser]:[]).filter(x=>x.endpoint!==anterior);
+      if(!lista.some(x=>x.endpoint===json.endpoint))lista.push(json);
       cloud[currentUser]=lista;
       return cloud;
     });
@@ -2044,7 +2092,9 @@ async function estaPushActivado(){
     const reg = await navigator.serviceWorker.getRegistration('sw.js');
     if(!reg) return false;
     const sub = await reg.pushManager.getSubscription();
-    return !!sub;
+    if(!sub||!currentUser||!coincideClavePushTest(sub,await clavePushTest()))return false;
+    const {value}=await leerPushTest();
+    return Array.isArray(value[currentUser])&&value[currentUser].some(x=>x.endpoint===sub.endpoint);
   }catch(e){ return false; }
 }
 async function toggleAvisosPush(){
@@ -2060,15 +2110,14 @@ async function actualizarBotonAvisosPush(){
 // Migrado de la función de Netlify (pausada por límite de uso, 2026-08-03) a
 // un Cloudflare Worker — misma lógica de envío, solo cambia el endpoint (ver
 // O:\COMUN\Vigueras\Paula\cloudflare-push\src\index.js).
-const SEND_PUSH_URL = 'https://lasala-send-push.lasala-send-push.workers.dev';
-async function enviarPushA(target, title, body){
+async function enviarPushA(target,title,body){
   try{
-    await appFetch(SEND_PUSH_URL, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({target, title, body})
-    });
-  }catch(e){}
+    await ensureFirebaseIdTokenFresh();
+    if(!firebaseIdToken)return;
+    await window.fetch('/api/push-test?tipo=enviar',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+      body:JSON.stringify({target,title,body})});
+  }catch(_){}
 }
 // ── AVISOS GENÉRICOS A UN USUARIO CONCRETO ──────────────────────────────
 // Mismo patrón que HOJAS_MARCADAS_KEY/avisarHojasMarcadas, pero genérico para
