@@ -107,7 +107,7 @@ def _tunnel_rows(payload: Any, operational_day: date) -> list[dict[str, Any]]:
         variety = _text(row.get("tipo_siembra")) or _text(row.get("PAR_NMSM"))
         greenhouses = _text(row.get("invernaderos_gs"))
         greenhouse_code = _text(row.get("PAR_CAS") or row.get("par_cas"))
-        street = _number(row.get("PIN_LOCA") or row.get("pin_loca"))
+        street = _number(row.get("PIN_LOCA") if row.get("PIN_LOCA") is not None else row.get("pin_loca"))
         trays = _number(row.get("bandejas"))
         item_id = _safe_id("tunel", source_id)
         item = {
