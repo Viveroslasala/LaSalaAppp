@@ -6459,7 +6459,7 @@ let controlFotosDataCargada = false;
 async function loadControlFotosData(forzar){
   if(forzar===false && controlFotosDataCargada) return;
   try{
-    const idx = await window.storage.get(CONTROL_FOTOS_SHARDS_INDEX_KEY);
+    const idx = await leerNodoFotosLegacyPrd(CONTROL_FOTOS_SHARDS_INDEX_KEY);
     // Si esta lectura falla, idx es null — igual que si el índice de
     // shards no existiera todavía (primer arranque). NO se puede tratar
     // igual: hay ~115 shards reales, y sustituir la lista por el valor por
@@ -6489,10 +6489,18 @@ async function loadControlFotosData(forzar){
 // descargar y parsear ESE shard (no los otros 28).
 const CONTROL_FOTOS_INDICE_KEY = 'lasala-control-fotos-indice-v1';
 let controlFotosIndiceIdShard = null;
+async function leerNodoFotosLegacyPrd(nodo){
+  if(!await ensureFirebaseIdTokenFresh()||!firebaseIdToken)throw Error('Sesion no valida');
+  const r=await window.fetch('/api/fotos-legacy?nodo='+encodeURIComponent(nodo),{
+    headers:{Authorization:'Bearer '+firebaseIdToken},cache:'no-store'});
+  if(!r.ok)throw Error('Lectura historica: HTTP '+r.status);
+  const data=await r.json();
+  return data.value==null?null:{value:data.value};
+}
 async function cargarIndiceFotosPartida(){
   if(controlFotosIndiceIdShard) return controlFotosIndiceIdShard;
   try{
-    const r = await window.storage.get(CONTROL_FOTOS_INDICE_KEY);
+    const r = await leerNodoFotosLegacyPrd(CONTROL_FOTOS_INDICE_KEY);
     controlFotosIndiceIdShard = r ? JSON.parse(r.value) : {};
   }catch(e){ controlFotosIndiceIdShard = {}; }
   return controlFotosIndiceIdShard;
@@ -6539,7 +6547,7 @@ async function fetchFotoPartidaPorId(id){
   }
   const promesa = (async ()=>{
     try{
-      const r = await window.storage.get(shardConocido);
+      const r = await leerNodoFotosLegacyPrd(shardConocido);
       if(r){
         const obj = JSON.parse(r.value);
         Object.keys(obj).forEach(otroId=>{ controlFotosData[otroId] = obj[otroId]; controlFotosShardDeId[otroId] = shardConocido; });
