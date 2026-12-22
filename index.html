@@ -14878,9 +14878,10 @@ async function publicarEventoRiego(invId, puntos, accion, avisoSupervisor){
     ts:Date.now()
   };
   try{
-    const r = await fetchConReintentos(riegoSyncUrl(invId), {
-      method:'PUT',
-      headers:{'Content-Type':'application/json'},
+    await ensureFirebaseIdTokenFresh();
+    if(!firebaseIdToken)throw Error('Sesión no válida');
+    const r=await appFetch('/api/riego-sync',{
+      method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
       body:JSON.stringify(evento)
     });
     if(r && r.ok===false) throw new Error('HTTP '+r.status);
@@ -15278,6 +15279,14 @@ async function leerRiegoV2Nodo(invId, modoGuardado){
     return {ok:false, exists:false, data:null};
   }
 }
+async function guardarNodoRiegoTest(key,etag,value){
+  await ensureFirebaseIdTokenFresh();
+  if(!firebaseIdToken)throw Error('Sesión no válida');
+  return appFetch('/api/admin-qc-dashboard?modo=riego-plan-write',{
+    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+firebaseIdToken},
+    body:JSON.stringify({key,etag,value}),cache:'no-store'
+  });
+}
 async function actualizarRiegoV2IndexConInv(invId){
   const url = `${CLOUD_DB_URL}/${encodeURIComponent(RIEGO_V2_INDEX_KEY)}.json`;
   const id = String(invId);
@@ -15293,11 +15302,7 @@ async function actualizarRiegoV2IndexConInv(invId){
       if(!Array.isArray(ids)){ avisarFalloGuardado(); return false; }
       if(ids.map(String).includes(id)) return true;
       ids.push(id);
-      const putRes = await appFetch(url, {
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(ids))
-      });
+      const putRes=await guardarNodoRiegoTest(RIEGO_V2_INDEX_KEY,etag,JSON.stringify(ids));
       if(putRes.ok) return true;
       if(putRes.status!==412) throw new Error('HTTP '+putRes.status);
       // Otro usuario actualizó el índice entre GET y PUT: releer y reintentar.
@@ -15555,11 +15560,7 @@ async function saveRiegoInvPatch(invId, extraDeletes, incluirDirty){
         if(cloud[d] && Object.keys(cloud[d]).length===0) delete cloud[d];
       });
 
-      const putRes = await appFetch(url, {
-        method:'PUT',
-        headers:{'Content-Type':'application/json','if-match':etag},
-        body:JSON.stringify(JSON.stringify(cloud))
-      });
+      const putRes=await guardarNodoRiegoTest(riegoV2Key(invId),etag,JSON.stringify(cloud));
       if(putRes.ok){
         cloudGuardado = cloud;
         break;
