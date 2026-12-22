@@ -4,26 +4,26 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateTaskWrite } = require('../lib/tasks-write-policy');
 
-const roles = { ADMIN: 'ADMIN', TECH: 'TECNICO', PEON1: 'PEON', REGANTE1: 'REGANTE', REGANTE2: 'REGANTE', REGANTE3: 'REGANTE', PEON2: 'PEON' };
+const roles = { ADMIN: 'ADMIN', TECH: 'TECNICO', MANAGER: 'TECNICO_TAREAS', PEON1: 'PEON', REGANTE1: 'REGANTE', REGANTE2: 'REGANTE', REGANTE3: 'REGANTE', PEON2: 'PEON' };
 const task = (overrides = {}) => ({
   id: 't-1', titulo: 'Revisar', categoria: 'manual', origenTarea: 'manual',
   asignadoA: 'PEON1', estado: 'pendiente', visto: false, ...overrides
 });
-const allow = (before, after, actor = 'TECH', role = 'TECNICO') =>
+const allow = (before, after, actor = 'MANAGER', role = 'TECNICO_TAREAS') =>
   validateTaskWrite({ before, after, actor, role, roles });
 const deny = (before, after, actor = 'PEON1', role = 'PEON') =>
   assert.throws(() => validateTaskWrite({ before, after, actor, role, roles }), { httpStatus: 403 });
 
-test('ADMIN/TÉCNICO crea una tarea manual con un único responsable elegible', () => {
+test('ADMIN/gestor crea una tarea manual con un único responsable elegible', () => {
   assert.equal(allow([], [task()]), true);
 });
 
 test('rechaza tareas con varios destinatarios o rol incompatible', () => {
-  deny([], [task({ asignados: ['PEON1', 'PEON2'] })], 'TECH', 'TECNICO');
+  deny([], [task({ asignados: ['PEON1', 'PEON2'] })], 'MANAGER', 'TECNICO_TAREAS');
   assert.throws(() => allow([], [task({ asignadoA: 'REGANTE1', categoria: 'riego', origenTarea: 'riego' })]));
 });
 
-test('solo ADMIN/TÉCNICO puede reasignar una tarea pendiente', () => {
+test('solo ADMIN/gestor puede reasignar una tarea pendiente', () => {
   const before = [task()];
   const after = [task({ asignadoA: 'REGANTE1' })];
   assert.equal(allow(before, after), true);
@@ -50,11 +50,12 @@ test('REGANTE sincroniza un específico vinculado a Partidas sin reasignarlo', (
   deny([before], [{ ...after, asignadoA: 'REGANTE2' }], 'REGANTE1', 'REGANTE');
 });
 
-test('Específicos automáticos se crean y fusionan solo dentro de la sala del REGANTE', () => {
+test('Regantes pueden crear específicos de cualquier sala sin asignar tareas', () => {
   const created = task({ categoria: 'especifico', origenTarea: 'especificos', asignadoA: 'REGANTE1', inv: '28' });
-  assert.equal(allow([], [created], 'REGANTE1', 'REGANTE'), true);
-  assert.equal(allow([], [{ ...created, id: 't-2', asignadoA: 'REGANTE2', inv: '10A' }], 'REGANTE2', 'REGANTE'), true);
-  assert.throws(() => allow([], [{ ...created, id: 't-3', inv: '10A' }], 'REGANTE1', 'REGANTE'));
+  assert.throws(() => allow([], [created], 'REGANTE1', 'REGANTE'));
+  assert.equal(allow([], [{ ...created, asignadoA: null }], 'REGANTE1', 'REGANTE'), true);
+  assert.equal(allow([], [{ ...created, id: 't-2', asignadoA: null, inv: '10A' }], 'REGANTE2', 'REGANTE'), true);
+  assert.throws(() => allow([], [{ ...created, id: 't-3', asignadoA: null, inv: 'desconocido' }], 'REGANTE1', 'REGANTE'));
   assert.equal(allow([created], [{ ...created, calles: 'C/1-C/2' }], 'REGANTE1', 'REGANTE'), true);
   assert.throws(() => validateTaskWrite({ before: [created], after: [{ ...created, titulo: 'Cambio ajeno' }],
     actor: 'REGANTE1', role: 'REGANTE', roles }));
@@ -103,7 +104,15 @@ test('conciliación de anulación Pistola archiva solo la jornada previamente re
 });
 
 test('la regeneración solo puede retirar tareas pendientes de Riego', () => {
-  assert.equal(allow([task({ categoria: 'riego', origenTarea: 'riego' })], []), true);
+  assert.throws(() => allow([task({ categoria: 'riego', origenTarea: 'riego' })], []), { code: 'TASK_DELETE_FORBIDDEN' });
   assert.throws(() => allow([task()], []));
   assert.throws(() => allow([task({ categoria: 'riego', origenTarea: 'riego', estado: 'iniciada' })], []));
+});
+
+test('Un regante nuevo puede registrar específicos en las cinco salas', () => {
+  for (const inv of ['0A','12','31','40','51']) {
+    const nueva = task({ categoria: 'especifico', asignadoA: null, inv });
+    assert.equal(validateTaskWrite({before: [], after: [nueva], actor: 'LPEREZ',
+      role: 'REGANTE', roles: {...roles, LPEREZ: 'REGANTE'}}), true);
+  }
 });

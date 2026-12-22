@@ -22,18 +22,18 @@ window.abrirFitoManualCelda=function(inv,dia,calles){
   const safe=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   modal.style.zIndex=2300;
   modal.innerHTML='<div role="dialog" aria-modal="true" style="width:min(520px,94vw);max-height:85vh;overflow:auto;background:#fff;border-radius:10px;padding:14px;box-shadow:0 12px 35px rgba(0,0,0,.28)">'
-   +'<div style="font-size:15px;font-weight:800;color:#1558a0;margin-bottom:8px">Aplicaciones registradas · INV '+safe(inv)+' · '+safe(riegoDiaLabelCorto(dia))+'</div>'
+   +'<div style="font-size:15px;font-weight:800;color:#3e7751;margin-bottom:8px">Aplicaciones registradas · INV '+safe(inv)+' · '+safe(riegoDiaLabelCorto(dia))+'</div>'
    +'<div style="display:grid;gap:7px">'+apps.map(app=>{
     const parsed=parsearTextoFito(app.texto||'');
     const title=[parsed.trat,parsed.dosis].filter(Boolean).join(' ');
     const detail=[app.horario||parsed.horario,app.tipoTrat].filter(Boolean).join(' · ');
     return '<button type="button" '+(app.serieId&&app.jornadaId?'onclick="editarJornadaFitoConsultaV3(\''+safe(app.serieId)+'\',\''+safe(app.jornadaId)+'\')"':'disabled')
-     +' style="text-align:left;padding:9px 10px;border:1px solid #d5e3f2;border-radius:7px;background:#fff;color:#17324e"><b>'+safe(title||app.texto)+'</b>'
+     +' style="text-align:left;padding:9px 10px;border:1px solid #dfebde;border-radius:7px;background:#fff;color:#234e34"><b>'+safe(title||app.texto)+'</b>'
      +(detail?'<div style="font-size:12px;margin-top:3px">'+safe(detail)+'</div>':'')+'</button>';
    }).join('')+'</div>'
    +'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">'
-   +'<button type="button" onclick="document.getElementById(\'fito-aplicaciones-overlay\').style.display=\'none\'" style="padding:8px 12px;border:1px solid #a8c4e8;border-radius:7px;background:#fff;color:#1558a0">Cerrar</button>'
-   +'<button type="button" onclick="document.getElementById(\'fito-aplicaciones-overlay\').style.display=\'none\';anadirOtraAplicacionFitoUbicacionV3(\''+safe(inv)+'\','+Number(dia)+',['+calles.map(Number).join(',')+'])" style="padding:8px 12px;border:1px solid #1558a0;border-radius:7px;background:#1558a0;color:#fff;font-weight:800">Añadir otra aplicación</button>'
+   +'<button type="button" onclick="document.getElementById(\'fito-aplicaciones-overlay\').style.display=\'none\'" style="padding:8px 12px;border:1px solid #c2dac1;border-radius:7px;background:#fff;color:#3e7751">Cerrar</button>'
+   +'<button type="button" onclick="document.getElementById(\'fito-aplicaciones-overlay\').style.display=\'none\';anadirOtraAplicacionFitoUbicacionV3(\''+safe(inv)+'\','+Number(dia)+',['+calles.map(Number).join(',')+'])" style="padding:8px 12px;border:1px solid #3e7751;border-radius:7px;background:#3e7751;color:#fff;font-weight:800">Añadir otra aplicación</button>'
    +'</div></div>';
   modal.style.display='flex';
   return;
@@ -221,16 +221,16 @@ window.showFitoManualForm=function(){
  }
  const options=listSeries().map(s=>'<option value="'+esc(s.id)+'">'+esc(s.start+' · '+parsearTextoFito(s.text).trat.slice(0,65)+' · '+s.journals.size+' días')+'</option>').join('');
  const card=document.createElement('div');card.id='fm-serie-v3';
- card.style.cssText='padding:10px;background:#f6f9fe;border:1px solid #c6d9ee;border-radius:8px;display:flex;flex-direction:column;gap:8px';
- card.innerHTML='<div style="font-size:12px;color:#1558a0;font-weight:800">Seguimiento del tratamiento</div>'
+ card.style.cssText='padding:10px;background:#f6f9fe;border:1px solid #d5e5d4;border-radius:8px;display:flex;flex-direction:column;gap:8px';
+ card.innerHTML='<div style="font-size:12px;color:#3e7751;font-weight:800">Seguimiento del tratamiento</div>'
  +'<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;font-weight:700">'
  +'<label><input type="radio" name="fm-serie-modo" value="nuevo" checked onchange="elegirModoSerieFitoV3(\'nuevo\')"> Nuevo tratamiento</label>'
  +'<label><input type="radio" name="fm-serie-modo" value="continuar" onchange="elegirModoSerieFitoV3(\'continuar\')"> Continuar tratamiento</label></div>'
- +'<div id="fm-serie-select-wrap" style="display:none"><select id="fm-serie-id" onchange="elegirSerieFitoV3()" style="width:100%;min-height:38px;padding:8px;border:1px solid #a8c4e8;border-radius:7px;background:#fff;font-size:12px"><option value="">— Selecciona un tratamiento anterior —</option>'
+ +'<div id="fm-serie-select-wrap" style="display:none"><select id="fm-serie-id" onchange="elegirSerieFitoV3()" style="width:100%;min-height:38px;padding:8px;border:1px solid #c2dac1;border-radius:7px;background:#fff;font-size:12px"><option value="">— Selecciona un tratamiento anterior —</option>'
  +options+'</select>'
- +'<button type="button" onclick="verHistorialFitoV3(document.getElementById(\'fm-serie-id\').value)" style="margin-top:8px;padding:7px;border:1px solid #a8c4e8;border-radius:6px;background:#fff;color:#1558a0;font-size:12px">Ver jornadas anteriores</button></div>'
- +'<div id="fm-serie-info" style="font-size:11px;color:#1558a0"></div>'
- +'<button id="fm-anadir-aplicacion" type="button" onclick="anadirOtraAplicacionFitoV3()" style="display:none;align-self:flex-start;padding:7px 10px;border:1px solid #1558a0;border-radius:7px;background:#fff;color:#1558a0;font-size:12px;font-weight:800">+ Añadir otra aplicación en estas calles</button>';
+ +'<button type="button" onclick="verHistorialFitoV3(document.getElementById(\'fm-serie-id\').value)" style="margin-top:8px;padding:7px;border:1px solid #c2dac1;border-radius:6px;background:#fff;color:#3e7751;font-size:12px">Ver jornadas anteriores</button></div>'
+ +'<div id="fm-serie-info" style="font-size:11px;color:#3e7751"></div>'
+ +'<button id="fm-anadir-aplicacion" type="button" onclick="anadirOtraAplicacionFitoV3()" style="display:none;align-self:flex-start;padding:7px 10px;border:1px solid #3e7751;border-radius:7px;background:#fff;color:#3e7751;font-size:12px;font-weight:800">+ Añadir otra aplicación en estas calles</button>';
  content.insertBefore(card,content.firstChild);
  updateSeriesUI(false);
  const add=document.getElementById('fm-anadir-aplicacion');
@@ -444,7 +444,7 @@ window.verHistorialFitoV3=function(id){
     +(continuations.length?'<div>Continúan: '+esc(rangeText(continuations))+'</div>':'')
     +'</div>';
   }).join('');
-  return '<div style="border:1px solid #c6d9ee;border-radius:8px;padding:10px;margin-bottom:8px">'
+  return '<div style="border:1px solid #d5e5d4;border-radius:8px;padding:10px;margin-bottom:8px">'
    +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'
    +'<strong>'+esc(j.date)+'</strong><span style="font-size:12px">'+firstCount+' calle(s) que empiezan</span></div>'
    +'<div style="font-size:12px;margin:5px 0">'+esc(j.examples)+'</div>'+invDetails+'</div>';
@@ -508,7 +508,7 @@ function construirConsultaFitoV3(mod){
    lines.push('<div style="font-weight:750">INV '+esc(inv)+' · '+esc(formatCallesConEnteroParaImprimir(inv,all))+'</div>');
    if(firstStreets.length)lines.push('<span style="color:#6a1b9a">Primer día: '+esc(formatCallesConEnteroParaImprimir(inv,firstStreets))+'</span>');
    if(further.length)lines.push('<span>Continúan: '+esc(formatCallesConEnteroParaImprimir(inv,further))+'</span>');
-   locations.push('<div style="box-sizing:border-box;width:100%;padding:9px 11px;border:1px solid #dce6f2;border-radius:8px;background:#fff;display:flex;flex-direction:column;gap:3px;font-size:12px;line-height:1.5">'+lines.join('')+'</div>');
+   locations.push('<div style="box-sizing:border-box;width:100%;padding:9px 11px;border:1px solid #e2ede1;border-radius:8px;background:#fff;display:flex;flex-direction:column;gap:3px;font-size:12px;line-height:1.5">'+lines.join('')+'</div>');
   }
   j.detail=locations.join('');
   j.location=j.invIds.map(inv=>'INV '+inv).join(', ');
@@ -524,7 +524,7 @@ function construirConsultaFitoV3(mod){
   for(const inv of invs){
    const byObs=f.porInv[inv];
    const calles=[...new Set(Object.values(byObs).flat().map(Number))].sort((a,b)=>a-b);
-   ranges.push('<div style="box-sizing:border-box;width:100%;padding:9px 11px;border:1px solid #dce6f2;border-radius:8px;background:#fff;font-size:12px;line-height:1.5">'
+   ranges.push('<div style="box-sizing:border-box;width:100%;padding:9px 11px;border:1px solid #e2ede1;border-radius:8px;background:#fff;font-size:12px;line-height:1.5">'
      +'<b>INV '+esc(inv)+'</b> · '+esc(formatCallesConEnteroParaImprimir(inv,calles))+'</div>');
   }
   rows.push({
@@ -542,7 +542,7 @@ function construirConsultaFitoV3(mod){
  const invsPorSala=[['Sala 1',Object.keys(INV_LAYOUT_SALA1)],
   ['Sala 2',Object.keys(INV_LAYOUT_SALA2)],['Sala 3',Object.keys(INV_LAYOUT_SALA3)],
   ['Sala 4',Object.keys(INV_LAYOUT_SALA4)],['Sala 5',Object.keys(INV_LAYOUT_SALA5)]];
- const boxSelect='box-sizing:border-box;min-height:40px;width:100%;padding:7px 9px;border:1px solid #b5c9df;border-radius:8px;background:#fff;color:#263344;font-size:13px';
+ const boxSelect='box-sizing:border-box;min-height:40px;width:100%;padding:7px 9px;border:1px solid #c5dbc4;border-radius:8px;background:#fff;color:#245036;font-size:13px';
  const filtDia='<select aria-label="Día" onchange="cambiarResumenQuincenaDiaFiltro(\'fito\',this.value)" style="'+boxSelect+'">'
   +'<option value="">Todos los días</option>'
   +dias.map(d=>'<option value="'+d+'"'+(filtroDia===d?' selected':'')+'>'+esc(riegoDiaLabelCorto(d))+' · '+esc(riegoDiaSemana(d))+'</option>').join('')+'</select>';
@@ -564,7 +564,7 @@ function construirConsultaFitoV3(mod){
   const printOnclick=linkedRow
    ?'imprimirJornadaFitoConsultaV3(this.dataset.serie,this.dataset.jornada)'
    :'imprimirHojaResumen(\'fito\','+row.idx+')';
-  const buttonStyle='box-sizing:border-box;min-height:44px;height:44px;border:1px solid #1558a0;border-radius:8px;background:#1558a0;color:#fff;font-size:13px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center';
+  const buttonStyle='box-sizing:border-box;min-height:44px;height:44px;border:1px solid #3e7751;border-radius:8px;background:#3e7751;color:#fff;font-size:13px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center';
   // Impresión solo si la jornada ya contiene los datos necesarios para el parte.
   const piezas=linkedRow?(row.items||[]):[];
   const faltaCaldo=linkedRow&&piezas.some(x=>!Number.isFinite(Number(x.raw?.caldoLitros))||Number(x.raw.caldoLitros)<=0);
@@ -582,26 +582,26 @@ function construirConsultaFitoV3(mod){
    +(linkedRow?'Editar jornada':'Editar registro')+'</button>'
    +printAction;
   const taskAction=linkedRow&&row.method==='Pistola'&&['ADMIN','TECNICO','TECNICO_TAREAS'].includes(currentUserRole)
-   ?'<button type="button"'+attrs+' onclick="consultarTareaJornadaFitoV3(this.dataset.serie,this.dataset.jornada)" style="'+buttonStyle+';background:#fff;color:#1558a0;width:100%;margin-top:7px">Estado de tarea</button>'
+   ?'<button type="button"'+attrs+' onclick="consultarTareaJornadaFitoV3(this.dataset.serie,this.dataset.jornada)" style="'+buttonStyle+';background:#fff;color:#3e7751;width:100%;margin-top:7px">Estado de tarea</button>'
    :'';
   const badges=[row.method,row.broth].filter(Boolean).join(' · ');
   const detailsText=[row.dose,row.time,badges].filter(Boolean).map(x=>esc(x)).join(' · ');
   const location=esc(row.location)+(row.count?' · '+row.count+' calles':'');
   const visible=!buscar||limpiarBusquedaFitoV3(row.search).includes(buscar);
   return '<details data-fito-consulta-registro data-busqueda="'+esc(limpiarBusquedaFitoV3(row.search))+'"'
-   +(visible?'':' hidden')+' style="box-sizing:border-box;width:100%;border:1px solid #cfdeec;border-radius:10px;background:#fff;overflow:hidden">'
-   +'<summary style="cursor:pointer;list-style:none;display:block;padding:11px 13px;min-height:54px;color:#1a2e42">'
+   +(visible?'':' hidden')+' style="box-sizing:border-box;width:100%;border:1px solid #d9e7d8;border-radius:10px;background:#fff;overflow:hidden">'
+   +'<summary style="cursor:pointer;list-style:none;display:block;padding:11px 13px;min-height:54px;color:#204931">'
    +'<div style="display:grid;grid-template-columns:minmax(0,1fr) 24px;gap:8px;align-items:start">'
    +'<div style="min-width:0">'
    +'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:4px">'
-   +'<span style="font-size:12px;font-weight:800;color:#1558a0">'+dateLabel+'</span>'
-   +(note?'<span style="font-size:11px;color:#53677d">'+note+'</span>':'')+'</div>'
+   +'<span style="font-size:12px;font-weight:800;color:#3e7751">'+dateLabel+'</span>'
+   +(note?'<span style="font-size:11px;color:#49865b">'+note+'</span>':'')+'</div>'
    +'<div style="font-size:14px;font-weight:800;overflow-wrap:anywhere">'+esc(row.title)+'</div>'
-   +(detailsText?'<div style="font-size:12px;color:#455c74;margin-top:4px;overflow-wrap:anywhere">'+detailsText+'</div>':'')
-   +'<div style="font-size:12px;color:#455c74;margin-top:4px">'+location+'</div></div>'
-   +'<i class="ti ti-chevron-down fito-consulta-toggle" aria-hidden="true" style="justify-self:center;margin-top:2px;font-size:17px;color:#1558a0;transition:transform .18s"></i>'
+   +(detailsText?'<div style="font-size:12px;color:#3f7a53;margin-top:4px;overflow-wrap:anywhere">'+detailsText+'</div>':'')
+   +'<div style="font-size:12px;color:#3f7a53;margin-top:4px">'+location+'</div></div>'
+   +'<i class="ti ti-chevron-down fito-consulta-toggle" aria-hidden="true" style="justify-self:center;margin-top:2px;font-size:17px;color:#3e7751;transition:transform .18s"></i>'
    +'</div></summary>'
-   +'<div style="box-sizing:border-box;width:100%;background:#f6f9fd;border-top:1px solid #dce6f2;padding:10px 12px">'
+   +'<div style="box-sizing:border-box;width:100%;background:#f6f9fd;border-top:1px solid #e2ede1;padding:10px 12px">'
    +'<div style="display:flex;flex-direction:column;width:100%;gap:7px">'+row.detail+'</div>'
    +'<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(127px,auto);gap:8px;width:100%;margin-top:10px">'+action+'</div>'
    +taskAction+'</div></details>';
@@ -610,32 +610,32 @@ function construirConsultaFitoV3(mod){
  return '<div id="resumen-quincena-fito" style="box-sizing:border-box;width:100%;max-width:950px;margin:0 auto">'
   +'<style>#resumen-quincena-fito summary::-webkit-details-marker{display:none}#resumen-quincena-fito details[open] .fito-consulta-toggle{transform:rotate(180deg)}</style>'
   // Mismo paginador que Marcar riego: flechas 36×36, borde y texto fluido.
-  +'<div style="box-sizing:border-box;width:100%;padding:.45rem .75rem;background:#e8f0fb;border-bottom:1px solid #b0c8e0;margin-bottom:9px">'
+  +'<div style="box-sizing:border-box;width:100%;padding:.45rem .75rem;background:#eaf2e8;border-bottom:1px solid #c2dac1;margin-bottom:9px">'
   +'<div style="display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:8px;width:100%">'
   +'<button type="button" onclick="changeFitoQuincena(-1)"'+(fitoQuincenaOffset<=0?' disabled':'')
-  +' title="Quincena anterior" aria-label="Quincena anterior" style="background:'+(fitoQuincenaOffset<=0?'#d6dbe1':'#1558a0')
-  +';border:1px solid '+(fitoQuincenaOffset<=0?'#b8c0ca':'#1558a0')+';color:'+(fitoQuincenaOffset<=0?'#68727d':'#fff')
+  +' title="Quincena anterior" aria-label="Quincena anterior" style="background:'+(fitoQuincenaOffset<=0?'#d6dbe1':'#3e7751')
+  +';border:1px solid '+(fitoQuincenaOffset<=0?'#b8c0ca':'#3e7751')+';color:'+(fitoQuincenaOffset<=0?'#68727d':'#fff')
   +';border-radius:7px;width:36px;height:36px;cursor:'+(fitoQuincenaOffset<=0?'default':'pointer')+';font-size:20px;font-weight:700;line-height:1">&#8249;</button>'
-  +'<span style="min-width:0;font-size:clamp(12px,3.3vw,15px);font-weight:800;color:#1558a0;line-height:1.3;text-align:center;white-space:nowrap">'+esc(riegoQuincenaLabel(fitoQuincenaOffset))+'</span>'
+  +'<span style="min-width:0;font-size:clamp(12px,3.3vw,15px);font-weight:800;color:#3e7751;line-height:1.3;text-align:center;white-space:nowrap">'+esc(riegoQuincenaLabel(fitoQuincenaOffset))+'</span>'
   +'<button type="button" onclick="changeFitoQuincena(1)" title="Quincena siguiente" aria-label="Quincena siguiente"'
-  +' style="background:#1558a0;border:1px solid #1558a0;color:#fff;border-radius:7px;width:36px;height:36px;cursor:pointer;font-size:20px;font-weight:700;line-height:1">&#8250;</button>'
+  +' style="background:#3e7751;border:1px solid #3e7751;color:#fff;border-radius:7px;width:36px;height:36px;cursor:pointer;font-size:20px;font-weight:700;line-height:1">&#8250;</button>'
   +'</div></div>'
-  +'<div style="box-sizing:border-box;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:7px;padding:9px;background:#eaf1fa;border:1px solid #cbdcef;border-radius:9px;margin-bottom:8px">'
-  +'<label style="min-width:0;font-size:11px;font-weight:750;color:#1558a0">Día'+filtDia+'</label>'
-  +'<label style="min-width:0;font-size:11px;font-weight:750;color:#1558a0">Sala'+filtSala+'</label>'
-  +'<label style="min-width:0;font-size:11px;font-weight:750;color:#1558a0">Invernadero'+filtInv+'</label>'
-  +'<div style="min-width:0"><label for="fito-consulta-buscar" style="display:block;font-size:11px;font-weight:750;color:#1558a0">Buscar</label>'
+  +'<div style="box-sizing:border-box;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:7px;padding:9px;background:#ebf2e9;border:1px solid #d8e7d7;border-radius:9px;margin-bottom:8px">'
+  +'<label style="min-width:0;font-size:11px;font-weight:750;color:#3e7751">Día'+filtDia+'</label>'
+  +'<label style="min-width:0;font-size:11px;font-weight:750;color:#3e7751">Sala'+filtSala+'</label>'
+  +'<label style="min-width:0;font-size:11px;font-weight:750;color:#3e7751">Invernadero'+filtInv+'</label>'
+  +'<div style="min-width:0"><label for="fito-consulta-buscar" style="display:block;font-size:11px;font-weight:750;color:#3e7751">Buscar</label>'
   +'<span style="display:flex;align-items:stretch;gap:5px;max-width:100%;min-width:0;margin-top:2px">'
   +'<input type="search" id="fito-consulta-buscar" value="'+esc(busquedaFitoV3)+'" placeholder="Tratamiento" autocomplete="off"'
   +' onkeydown="if(event.key===\'Enter\'){event.preventDefault();filtrarConsultaFitoV3(this.value)}"'
-  +' style="box-sizing:border-box;min-width:0;flex:1;width:100%;height:40px;padding:7px 8px;border:1px solid #b5c9df;border-radius:8px;background:#fff;color:#263344;font-size:13px">'
+  +' style="box-sizing:border-box;min-width:0;flex:1;width:100%;height:40px;padding:7px 8px;border:1px solid #c5dbc4;border-radius:8px;background:#fff;color:#245036;font-size:13px">'
   +'<button type="button" aria-label="Buscar" title="Buscar" onclick="filtrarConsultaFitoV3(document.getElementById(\'fito-consulta-buscar\').value)"'
-  +' style="flex:0 0 40px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:1px solid #1558a0;border-radius:8px;background:#1558a0;color:#fff;cursor:pointer">'
+  +' style="flex:0 0 40px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:1px solid #3e7751;border-radius:8px;background:#3e7751;color:#fff;cursor:pointer">'
   +'<i class="ti ti-search" aria-hidden="true" style="font-size:17px"></i></button></span></div>'
   +'</div>'
-  +'<div id="fito-consulta-conteo" aria-live="polite" style="font-size:12px;font-weight:750;color:#53677d;margin:0 0 7px">'+shown+' '+(shown===1?'registro':'registros')+'</div>'
+  +'<div id="fito-consulta-conteo" aria-live="polite" style="font-size:12px;font-weight:750;color:#49865b;margin:0 0 7px">'+shown+' '+(shown===1?'registro':'registros')+'</div>'
   +'<div style="display:flex;flex-direction:column;gap:8px;width:100%">'+cards+'</div>'
-  +'<div id="fito-consulta-vacio"'+(shown?' hidden':'')+' style="font-size:13px;text-align:center;padding:24px 8px;color:#53677d">'
+  +'<div id="fito-consulta-vacio"'+(shown?' hidden':'')+' style="font-size:13px;text-align:center;padding:24px 8px;color:#49865b">'
   +'No hay tratamientos.</div>'
   +'</div>';
 }
@@ -785,16 +785,16 @@ function confirmarFitoAccionV3({titulo,detalle,accion='Confirmar',destructivo=fa
   modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2600;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box';
   modal.setAttribute('role','presentation');
   modal.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="fito-v3-confirmar-titulo" style="width:min(440px,100%);max-width:100%;min-width:0;max-height:85vh;overflow:auto;box-sizing:border-box;border-radius:12px;background:#fff;padding:16px;box-shadow:0 9px 35px rgba(0,0,0,.25)">'
-   +'<div id="fito-v3-confirmar-titulo" style="font-size:16px;font-weight:800;color:#1558a0;overflow-wrap:anywhere"></div>'
-   +'<div id="fito-v3-confirmar-detalle" style="font-size:13px;line-height:1.55;color:#263344;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;margin:12px 0 18px"></div>'
+   +'<div id="fito-v3-confirmar-titulo" style="font-size:16px;font-weight:800;color:#3e7751;overflow-wrap:anywhere"></div>'
+   +'<div id="fito-v3-confirmar-detalle" style="font-size:13px;line-height:1.55;color:#245036;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;margin:12px 0 18px"></div>'
    +'<div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px">'
-   +(soloConsulta?'':'<button type="button" id="fito-v3-cancelar" style="padding:10px 14px;min-height:40px;border:1px solid #b5c5d6;background:#fff;color:#1558a0;border-radius:8px;font-weight:700">Cancelar</button>')
+   +(soloConsulta?'':'<button type="button" id="fito-v3-cancelar" style="padding:10px 14px;min-height:40px;border:1px solid #bfd8bf;background:#fff;color:#3e7751;border-radius:8px;font-weight:700">Cancelar</button>')
    +'<button type="button" id="fito-v3-aceptar" style="padding:10px 14px;min-height:40px;border:0;border-radius:8px;font-weight:800;color:#fff"></button>'
    +'</div></div>';
   modal.querySelector('#fito-v3-confirmar-titulo').textContent=titulo;
   modal.querySelector('#fito-v3-confirmar-detalle').textContent=detalle;
   const yes=modal.querySelector('#fito-v3-aceptar');
-  yes.textContent=accion;yes.style.background=destructivo?'#b91c1c':'#1558a0';
+  yes.textContent=accion;yes.style.background=destructivo?'#b91c1c':'#3e7751';
   let finished=false;
   const done=ok=>{
    if(finished)return;
