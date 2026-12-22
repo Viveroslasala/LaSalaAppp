@@ -307,6 +307,7 @@ async function verifyAdmin(req){
   return {actor,token};
 }
 module.exports=async function handler(req,res){
+  if(req.query?.modo==='planificaciones-write')return require('../lib/planificaciones-write-handler')(req,res);
   if(req.query?.modo==='control-write')return require('../lib/control-write-handler')(req,res);
   if(req.query?.modo==='tareas-write')return require('../lib/tasks-write-handler')(req,res);
   if(req.query?.modo==='riego-plan-write')return require('../lib/riego-plan-write-handler')(req,res);
