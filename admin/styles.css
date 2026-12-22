@@ -188,3 +188,8 @@ td:last-child{text-align:right}
     border-color:#b7d2b7;
   }
 }
+
+/* TEST: cabeceras en rojo teja */
+body .topbar{background:linear-gradient(120deg,#814744,#95524d 55%,#a45a50)!important;border-bottom-color:#a45a50;color:#fff;box-shadow:0 2px 10px rgba(104,48,42,.18)}
+body .topbar .breadcrumbs,body .topbar .breadcrumbs span,body .topbar .session-user{color:#fff!important}
+body .page-head{border-left:3px solid #a45a50;padding-left:10px}
