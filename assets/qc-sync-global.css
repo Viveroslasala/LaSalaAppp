@@ -2,24 +2,24 @@
 #avisos-sync-anchor{width:100%}
 .qc-sync-trigger{position:relative;padding-right:34px}
 .qc-sync-trigger>i{font-size:21px;flex-shrink:0}
-.qc-sync-trigger:focus-visible,.qc-sync-action:focus-visible{outline:3px solid #85b4e1;outline-offset:2px}
+.qc-sync-trigger:focus-visible,.qc-sync-action:focus-visible{outline:3px solid #a9c9aa;outline-offset:2px}
 .qc-sync-dot{position:absolute;right:12px;top:11px;width:10px;height:10px;background:#d92332;
  border:2px solid #fff;border-radius:50%;pointer-events:none}
 #avisos-sync-panel:empty{display:none}
 .qc-sync-panel{box-sizing:border-box;max-width:630px;margin:0 auto 12px;padding:14px;
- border:1px solid #abc8e5;border-radius:10px;background:#f7fbff;
- color:#173d6b;box-shadow:0 4px 15px rgba(21,88,160,.1)}
+ border:1px solid #c2dac1;border-radius:10px;background:#f7fbff;
+ color:#2b5c3f;box-shadow:0 4px 15px rgba(62,119,81,.1)}
 .qc-sync-panel h3{margin:0 0 7px;font-size:15px}
 .qc-sync-panel p{font-size:13px;margin:6px 0 12px;line-height:1.45}
 .qc-sync-details{display:flex;flex-direction:column;gap:5px;margin:9px 0 12px}
 .qc-sync-row{display:flex;justify-content:space-between;align-items:center;gap:12px;
- font-size:13px;border-bottom:1px solid #dfebf6;padding:6px 1px}
+ font-size:13px;border-bottom:1px solid #e5eee4;padding:6px 1px}
 .qc-sync-action{display:inline-flex;align-items:center;justify-content:center;
- padding:11px 18px;border-radius:8px;border:1px solid #1558a0;background:#1558a0;
+ padding:11px 18px;border-radius:8px;border:1px solid #3e7751;background:#3e7751;
  color:white;font:800 13px system-ui,sans-serif;cursor:pointer}
-.qc-sync-action:disabled{background:#8ba1b7;border-color:#8ba1b7;cursor:not-allowed}
+.qc-sync-action:disabled{background:#8fb793;border-color:#8fb793;cursor:not-allowed}
 .qc-sync-warning{font-weight:700;color:#995a00}
-.qc-sync-status{font-size:12px!important;color:#426382!important;margin:9px 0 0!important}
+.qc-sync-status{font-size:12px!important;color:#448057!important;margin:9px 0 0!important}
 .qc-sync-errors{font-size:12px;margin-top:8px;color:#9a2424}
 .qc-sync-errors summary{cursor:pointer;font-weight:800}
 .qc-sync-errors p{margin:5px 0 0!important;font-size:12px!important;overflow-wrap:anywhere}
