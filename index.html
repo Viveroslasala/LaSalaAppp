@@ -15743,20 +15743,13 @@ function renderDashboardInvernaderos(modulo){
       </div>
     </div>`;
 
-  // Filtrar por sala si es REGANTE
-  const SALAS_DASHBOARD = [
-    [Object.keys(INV_LAYOUT_SALA1), 'SALA 1', 'REGANTE1'],
-    [Object.keys(INV_LAYOUT_SALA2), 'SALA 2', 'REGANTE2'],
-    [Object.keys(INV_LAYOUT_SALA3), 'SALA 3', 'REGANTE3'],
-    [Object.keys(INV_LAYOUT_SALA4), 'SALA 4', 'REGANTE3'],
-    [Object.keys(INV_LAYOUT_SALA5), 'SALA 5', 'REGANTE3'],
+  const salasAMostrar = [
+    [Object.keys(INV_LAYOUT_SALA1), 'SALA 1'],
+    [Object.keys(INV_LAYOUT_SALA2), 'SALA 2'],
+    [Object.keys(INV_LAYOUT_SALA3), 'SALA 3'],
+    [Object.keys(INV_LAYOUT_SALA4), 'SALA 4'],
+    [Object.keys(INV_LAYOUT_SALA5), 'SALA 5'],
   ];
-  let salasAMostrar = [];
-  if(currentUserRole==='REGANTE'){
-    salasAMostrar = SALAS_DASHBOARD.filter(([,,regante])=>regante===currentUser).map(([invIds,label])=>[invIds,label]);
-  } else {
-    salasAMostrar = SALAS_DASHBOARD.map(([invIds,label])=>[invIds,label]);
-  }
 
   const miniaturasHTML = `<div style="padding:1.5rem 0">
     ${salasAMostrar.map(([invIds, label])=>fila(invIds, label)).join('')}
@@ -16302,7 +16295,7 @@ function showRiegoModule(soloLectura){
 
         <!-- Selector por sala: una única selección activa. -->
         <div id="riego-inv-selector-wrap" style="display:block">
-        ${(currentUserRole!=='REGANTE' || currentUser==='REGANTE1') ? `
+        
         <div style="padding:.5rem 1.25rem;background:#eaf2e8;border-bottom:1px solid #c2dac1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex-shrink:0">
           <label for="riego-sala-1" style="font-size:14px;font-weight:700;color:#3e7751;min-width:64px">Sala 1</label>
           <select id="riego-sala-1" data-riego-sala="1" onchange="if(this.value) selectRiegoInv(this.value)"
@@ -16310,8 +16303,8 @@ function showRiegoModule(soloLectura){
             <option value="" disabled selected>Elegir invernadero…</option>
             ${Object.keys(INV_LAYOUT_SALA1).sort((a,b)=>a.localeCompare(b,'es',{numeric:true})).map(id=>`<option value="${id}">${id}</option>`).join('')}
           </select>
-        </div>` : ''}
-        ${(currentUserRole!=='REGANTE' || currentUser==='REGANTE2') ? `
+        </div>
+        
         <div style="padding:.5rem 1.25rem;background:#eaf2e8;border-bottom:1px solid #c2dac1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex-shrink:0">
           <label for="riego-sala-2" style="font-size:14px;font-weight:700;color:#3e7751;min-width:64px">Sala 2</label>
           <select id="riego-sala-2" data-riego-sala="2" onchange="if(this.value) selectRiegoInv(this.value)"
@@ -16319,8 +16312,8 @@ function showRiegoModule(soloLectura){
             <option value="" disabled selected>Elegir invernadero…</option>
             ${Object.keys(INV_LAYOUT_SALA2).sort((a,b)=>a.localeCompare(b,'es',{numeric:true})).map(id=>`<option value="${id}">${id}</option>`).join('')}
           </select>
-        </div>` : ''}
-        ${(currentUserRole!=='REGANTE' || currentUser==='REGANTE3') ? `
+        </div>
+        
         <div style="padding:.5rem 1.25rem;background:#eaf2e8;border-bottom:1px solid #c2dac1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex-shrink:0">
           <label for="riego-sala-3" style="font-size:14px;font-weight:700;color:#3e7751;min-width:64px">Sala 3</label>
           <select id="riego-sala-3" data-riego-sala="3" onchange="if(this.value) selectRiegoInv(this.value)"
@@ -16328,8 +16321,8 @@ function showRiegoModule(soloLectura){
             <option value="" disabled selected>Elegir invernadero…</option>
             ${Object.keys(INV_LAYOUT_SALA3).sort((a,b)=>a.localeCompare(b,'es',{numeric:true})).map(id=>`<option value="${id}">${id}</option>`).join('')}
           </select>
-        </div>` : ''}
-        ${(currentUserRole!=='REGANTE' || currentUser==='REGANTE3') ? `
+        </div>
+        
         <div style="padding:.5rem 1.25rem;background:#eaf2e8;border-bottom:1px solid #c2dac1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex-shrink:0">
           <label for="riego-sala-4" style="font-size:14px;font-weight:700;color:#3e7751;min-width:64px">Sala 4</label>
           <select id="riego-sala-4" data-riego-sala="4" onchange="if(this.value) selectRiegoInv(this.value)"
@@ -16337,8 +16330,8 @@ function showRiegoModule(soloLectura){
             <option value="" disabled selected>Elegir invernadero…</option>
             ${Object.keys(INV_LAYOUT_SALA4).sort((a,b)=>a.localeCompare(b,'es',{numeric:true})).map(id=>`<option value="${id}">${id}</option>`).join('')}
           </select>
-        </div>` : ''}
-        ${(currentUserRole!=='REGANTE' || currentUser==='REGANTE3') ? `
+        </div>
+        
         <div style="padding:.5rem 1.25rem;background:#eaf2e8;border-bottom:1px solid #c2dac1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex-shrink:0">
           <label for="riego-sala-5" style="font-size:14px;font-weight:700;color:#3e7751;min-width:64px">Sala 5</label>
           <select id="riego-sala-5" data-riego-sala="5" onchange="if(this.value) selectRiegoInv(this.value)"
@@ -16346,7 +16339,7 @@ function showRiegoModule(soloLectura){
             <option value="" disabled selected>Elegir invernadero…</option>
             ${Object.keys(INV_LAYOUT_SALA5).sort((a,b)=>a.localeCompare(b,'es',{numeric:true})).map(id=>`<option value="${id}">${id}</option>`).join('')}
           </select>
-        </div>` : ''}
+        </div>
         </div>
 
         <div id="riego-selection-bar" style="display:none;padding:.65rem 1.25rem;background:#e5eee3;border-bottom:1px solid #c2dac1;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0">
@@ -17652,7 +17645,6 @@ function showFitoModule(){
   // El dashboard/resumen necesita todos los INV visibles para el usuario.
   // ADMIN/TÉCNICO siguen necesitando el global completo; un REGANTE solo ve
   // su(s) sala(s), así que carga únicamente esos shards Fito v2.
-  const SALAS_REGANTE_FITO={};
   const cargaFito = currentUserRole==='REGANTE'
     ? loadFitoInvsData(riegoInvIdsDeSalas(['sala1','sala2','sala3','sala4','sala5']), false)
     : loadFitoData(false);
@@ -21279,7 +21271,6 @@ function renderIndiceAbonos(embebido=false){
 }
 // Los accesos anteriores se conservan para enlaces existentes. El menú del regante los integra en Mis tareas.
 async function showIndiceAbonosReganteModule(){
-  const SALAS_REGANTE = {REGANTE1:['sala1'], REGANTE2:['sala2'], REGANTE3:['sala3','sala4','sala5']};
   const salas = ['sala1','sala2','sala3','sala4','sala5'];
   const resultados = await Promise.all([
     loadRiegoInvsData(riegoInvIdsDeSalas(salas), false),
@@ -21827,12 +21818,7 @@ function mostrarNotificarProblemaRiego(){
   let aguas = recolectarAguaAbonoDia(hoy,'agua').sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario));
   let abonos = recolectarAguaAbonoDia(hoy,'abono').sort((a,b)=>prioridadHorarioIndiceAbonos(a.horario)-prioridadHorarioIndiceAbonos(b.horario));
 
-  // Filtrar por sala si es REGANTE
-  if(currentUserRole==='REGANTE'){
-    const saladRegante = {REGANTE1:['sala1'], REGANTE2:['sala2'], REGANTE3:['sala3','sala4','sala5']}[currentUser] || ['sala1'];
-    aguas = aguas.filter(a => saladRegante.includes(salaDeInv(a.invId)));
-    abonos = abonos.filter(a => saladRegante.includes(salaDeInv(a.invId)));
-  }
+
   const filaEntrada = (e, tipoInterno) => {
     const contenido = tipoInterno==='abono' ? [e.tiempo, e.producto].filter(Boolean).join(' ') : (e.tiempo + (e.sal?' SAL':''));
     return `<label style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--border);cursor:pointer">
@@ -23914,7 +23900,6 @@ function getEspecifico(invId,dia,calle){
 // showEspecificoManualForm), no se tocó esa lógica.
 function cargaEspecificosVisibleUsuario(){
   if(currentUserRole!=='REGANTE') return loadEspecificosData(false);
-  const SALAS_REGANTE_ESP={};
   return loadEspecificosInvsData(riegoInvIdsDeSalas(['sala1','sala2','sala3','sala4','sala5']),false);
 }
 function showEspecificoResumenModule(){
