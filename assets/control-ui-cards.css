@@ -1,32 +1,32 @@
 /* Vista compacta de tarjetas QC con permisos de medición; conserva operaciones originales. */
-.qc-card-compact{border:1px solid #d9e8d8;border-radius:12px;background:#fff;box-shadow:0 2px 10px rgba(37,82,56,.07);min-width:0;overflow:hidden;transition:outline .2s}
+.qc-card-compact{border:1px solid #d0dfec;border-radius:12px;background:#fff;box-shadow:0 2px 10px rgba(16,57,94,.07);min-width:0;overflow:hidden;transition:outline .2s}
 .qc-card-main{padding:13px 14px;display:flex;flex-direction:column;gap:10px}
-.qc-card-partida{display:block;color:#3e7751;font-size:19px;line-height:1.2;font-weight:900;overflow-wrap:anywhere}
-.qc-card-cliente{font-size:13px;font-weight:750;color:#27553a;overflow-wrap:anywhere}
-.qc-card-variedad{font-size:12px;color:#528e61;overflow-wrap:anywhere}
-.qc-card-facts{display:flex;gap:7px 20px;flex-wrap:wrap;font-size:12px;color:#427d56;line-height:1.4}
+.qc-card-partida{display:block;color:#1558a0;font-size:19px;line-height:1.2;font-weight:900;overflow-wrap:anywhere}
+.qc-card-cliente{font-size:13px;font-weight:750;color:#1f3955;overflow-wrap:anywhere}
+.qc-card-variedad{font-size:12px;color:#58718a;overflow-wrap:anywhere}
+.qc-card-facts{display:flex;gap:7px 20px;flex-wrap:wrap;font-size:12px;color:#486078;line-height:1.4}
 .qc-card-facts span{display:inline-flex;align-items:flex-start;gap:5px}
-.qc-card-facts i{font-size:15px;color:#3e7751;flex:none}
-.qc-card-inspect{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;gap:8px;min-height:43px;padding:10px 16px;background:#3e7751;border:0;border-radius:8px;color:#fff;font-size:13px;font-weight:800;cursor:pointer}
+.qc-card-facts i{font-size:15px;color:#1558a0;flex:none}
+.qc-card-inspect{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;gap:8px;min-height:43px;padding:10px 16px;background:#1558a0;border:0;border-radius:8px;color:#fff;font-size:13px;font-weight:800;cursor:pointer}
 .qc-card-inspect i{font-size:17px}
-.qc-card-more{border-top:1px solid #e4eee3}
-.qc-card-more summary{cursor:pointer;padding:10px 14px;font-size:12px;font-weight:750;color:#3e7751}
-.qc-card-more[open] summary{background:#f4f9fd;border-bottom:1px solid #e4eee3}
+.qc-card-more{border-top:1px solid #e0eaf3}
+.qc-card-more summary{cursor:pointer;padding:10px 14px;font-size:12px;font-weight:750;color:#1558a0}
+.qc-card-more[open] summary{background:#f4f9fd;border-bottom:1px solid #e0eaf3}
 .qc-card-details{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
 .qc-card-actionbar{display:flex;gap:8px;flex-wrap:wrap}
-.qc-card-actionbar button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:9px 11px;background:#f4f9ff;border:1px solid #c6ddc5;color:#3e7751;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+.qc-card-actionbar button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:9px 11px;background:#f4f9ff;border:1px solid #b2cce5;color:#1558a0;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
 .qc-card-actionbar button.qc-card-danger.qc-card-trash{background:#c62828;color:#fff;border:1px solid #9f1c1c;min-width:44px;width:44px;min-height:40px;flex:0 0 44px;padding:8px;box-shadow:0 1px 3px rgba(120,0,0,.18)}
 .qc-card-actionbar button.qc-card-trash i{font-size:19px;line-height:1}
 .qc-card-actionbar button.qc-card-trash:hover{background:#ac1f1f}
 .qc-card-actionbar button.qc-card-trash:focus-visible{outline:3px solid #f2a1a1;outline-offset:2px}
-.qc-card-pdf{font-size:12px;color:#427d56;overflow-wrap:anywhere}
-.qc-card-pdf a{color:#3e7751;font-weight:750}
+.qc-card-pdf{font-size:12px;color:#486078;overflow-wrap:anywhere}
+.qc-card-pdf a{color:#1558a0;font-weight:750}
 .qc-card-evidence{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
-.qc-card-observaciones{display:flex;flex-direction:column;gap:5px;flex:1 1 210px;min-width:0;color:#427d56;font-size:12px;font-weight:700}
-.qc-card-observaciones input{width:100%;min-height:41px;padding:8px 10px;border:1px solid #c8ddc7;border-radius:8px;font-size:13px}
+.qc-card-observaciones{display:flex;flex-direction:column;gap:5px;flex:1 1 210px;min-width:0;color:#486078;font-size:12px;font-weight:700}
+.qc-card-observaciones input{width:100%;min-height:41px;padding:8px 10px;border:1px solid #b7cce2;border-radius:8px;font-size:13px}
 .qc-card-photo-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .qc-card-photo{max-height:64px;max-width:120px;object-fit:cover;border-radius:7px;cursor:pointer}
-.qc-card-photo-upload{min-height:40px;display:inline-flex;align-items:center;gap:5px;padding:9px 11px;border:1px solid #c6ddc5;border-radius:8px;color:#3e7751;background:#f4f9ff;font-size:12px;font-weight:700;cursor:pointer}
+.qc-card-photo-upload{min-height:40px;display:inline-flex;align-items:center;gap:5px;padding:9px 11px;border:1px solid #b2cce5;border-radius:8px;color:#1558a0;background:#f4f9ff;font-size:12px;font-weight:700;cursor:pointer}
 .qc-card-photo-upload input{display:none}
 .qc-card-guion-group .qc-card-compact{border-radius:0 0 12px 12px}
 @media(max-width:560px){.qc-card-main{padding:11px 12px}.qc-card-facts{flex-direction:column;gap:6px}.qc-card-inspect{align-self:stretch;width:100%}.qc-card-actionbar{flex-direction:row}.qc-card-actionbar button:not(.qc-card-trash){flex:1 1 auto;min-width:0}.qc-card-actionbar button.qc-card-trash{flex:0 0 44px;width:44px}}

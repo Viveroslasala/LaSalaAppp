@@ -90,7 +90,7 @@
   const info=text('div',r.ref.partida+' · '+new Date(r.capturedAt).toLocaleString('es-ES'));
   info.style.cssText='color:white;text-align:center';
   const back=text('button','Cerrar');back.type='button';
-  back.style.cssText='padding:12px 24px;background:#fff;color:#3e7751;border:0;border-radius:8px;font-weight:700';
+  back.style.cssText='padding:12px 24px;background:#fff;color:#1558a0;border:0;border-radius:8px;font-weight:700';
   function close(){previewClose=null;URL.revokeObjectURL(url);layer.remove();}
   lock(); // Cerrar vistas anteriores sin dejar enlaces Blob abiertos.
   previewClose=close;
@@ -367,10 +367,10 @@
   const row=text('div');row.style.cssText='display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:7px';
   const button=text('button','Foto');
   button.type='button';
-  button.style.cssText='padding:8px 10px;background:#e9f1e7;color:#3e7751;border:1px solid #c2dac1;border-radius:7px;font-weight:700';
+  button.style.cssText='padding:8px 10px;background:#e6effa;color:#1558a0;border:1px solid #a8c4e8;border-radius:7px;font-weight:700';
   const indicator=text('span');indicator.style.cssText='font-size:12px;font-weight:700;color:#8c5400';
   const view=text('button','Ver última');view.type='button';
-  view.style.cssText='padding:6px 8px;color:#3e7751;background:white;border:1px solid #b9d4b9;border-radius:7px;font-size:12px;font-weight:700';
+  view.style.cssText='padding:6px 8px;color:#1558a0;background:white;border:1px solid #aac1d7;border-radius:7px;font-size:12px;font-weight:700';
   const picker=text('input');picker.type='file';picker.accept='image/*';
   picker.setAttribute('capture','environment');picker.hidden=true;
   function repaint(){
@@ -419,7 +419,7 @@
   if(!parent||!items.length)return;
   parent.replaceChildren();
   const title=text('h2','Fotografías locales pendientes');
-  title.style.cssText='font-size:17px;margin:12px 0;color:#234e34';
+  title.style.cssText='font-size:17px;margin:12px 0;color:#17324e';
   parent.append(title);
   const refs=new Map();
   for(const photo of items){
