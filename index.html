@@ -1063,6 +1063,15 @@ async function actualizarStorageJsonConEtag(key, valorInicial, mutador){
           return {ok:true,value:body.value,result};
         }catch(e){return {ok:false,error:e};}
       }
+      if(['lasala-clima-v1','lasala-clima-cuadros-v1','lasala-mantenimiento-v1',
+          'lasala-trabajos-v1','lasala-control-invernadero-v1','lasala-conteo-tuta-v1','lasala-propuestas-riego-v1',
+          'lasala-presencia-v1','lasala-indice-abonos-estado-v1','lasala-indice-abonos-orden-v1',
+          'lasala-injerto-asignacion-v1','lasala-cargas-asignacion-v1','lasala-sala-en-vivo-manual-v1','lasala-checks-v1'].includes(key)){
+        const res=await guardarNodoPlanificacionTest(key,etag,JSON.stringify(siguiente));
+        if(res.ok)return {ok:true,value:siguiente,result};
+        if(res.status===412)continue;
+        return {ok:false,error:new Error('Operaciones: HTTP '+res.status)};
+      }
       const putRes=await appFetch(url,{
         method:'PUT',
         headers:{'Content-Type':'application/json','if-match':etag},
